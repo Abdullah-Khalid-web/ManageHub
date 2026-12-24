@@ -1,18 +1,42 @@
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../db');
+const crypto = require('crypto');
 const { requirePermissionOrAdmin } = require('../middleware/roleAuth');
 
-// Middleware to get shop info
+// ============================================================
+// BRANCH HELPERS
+// ============================================================
+const isSuperAdmin = (req) => req.session.roleName === 'Super Admin';
+
+// Returns { sql, args } for branch filtering.
+// Super Admin OR no branchId => no filter (all branches).
+// Otherwise => only home_branch_id (plus legacy NULL rows).
+const branchScope = (req, alias = 'rm') => {
+    if (isSuperAdmin(req) || !req.branchId) {
+        return { sql: '', args: [] };
+    }
+    return {
+        sql: ` AND (${alias}.branch_id = ? OR ${alias}.branch_id IS NULL)`,
+        args: [req.branchId]
+    };
+};
+
+// ============================================================
+// MIDDLEWARE — shop + branch (mirrors getShopData)
+// ============================================================
 const getShopInfo = async (req, res, next) => {
     if (!req.session.userId) {
         return res.status(401).json({ success: false, message: 'Not authenticated' });
     }
 
     try {
-        // Get shop_id from user
+        // Fetch shop_id, home_branch_id, role name in one go
         const [users] = await pool.execute(
-            'SELECT BIN_TO_UUID(shop_id) as shop_id FROM users WHERE id = UUID_TO_BIN(?)',
+            `SELECT u.shop_id, u.home_branch_id, r.role_name
+             FROM users u
+             LEFT JOIN roles r ON r.id = u.role_id
+             WHERE u.id = ?`,
             [req.session.userId]
         );
 
@@ -21,10 +45,22 @@ const getShopInfo = async (req, res, next) => {
         }
 
         req.shopId = users[0].shop_id;
+        const userHomeBranchId = users[0].home_branch_id || null;
+        const roleName = users[0].role_name || req.session.roleName || '';
 
-        // Get shop details
+        // Sync roleName into session if missing
+        if (!req.session.roleName && roleName) req.session.roleName = roleName;
+
+        // Super Admin => null (all branches). Everyone else => home branch.
+        req.branchId = (roleName === 'Super Admin') ? null : userHomeBranchId;
+
+        if (req.session.branchId !== userHomeBranchId) {
+            req.session.branchId = userHomeBranchId;
+        }
+
+        // Load shop details
         const [shops] = await pool.execute(
-            'SELECT name, logo, currency, primary_color, secondary_color FROM shops WHERE id = UUID_TO_BIN(?)',
+            'SELECT * FROM shops WHERE id = ?',
             [req.shopId]
         );
 
@@ -53,1356 +89,440 @@ const getShopInfo = async (req, res, next) => {
         res.status(500).json({
             success: false,
             message: 'Server error',
-            details: (err && err.message) ? err.message : String(err),
-            errName: err && err.name,
-            errCode: err && err.code,
-            errStack: err && err.stack ? String(err.stack).split('\n').slice(0, 4) : undefined
+            details: err.message
         });
     }
 };
 
-// GET main raw materials page
+// ============================================================
+// DASHBOARD
+// ============================================================
 router.get('/', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
-        const isApiCall = req.headers['content-type'] === 'application/json' ||
-            req.headers.accept?.includes('application/json') ||
-            req.xhr;
+        const isApiCall = req.headers['content-type'] === 'application/json' || req.headers.accept?.includes('application/json') || req.xhr;
 
-        if (isApiCall) {
-            // Get dashboard statistics
-            const [materialCount] = await pool.execute(
-                `SELECT COUNT(*) as total FROM raw_materials 
-                 WHERE shop_id = UUID_TO_BIN(?) AND is_active = TRUE`,
-                [req.shopId]
-            );
+        const b = branchScope(req, 'rm');
 
-            const [lowStockCount] = await pool.execute(
-                `SELECT COUNT(*) as total FROM raw_materials 
-                 WHERE shop_id = UUID_TO_BIN(?) AND is_active = TRUE 
-                 AND current_stock <= min_stock_level AND current_stock > 0`,
-                [req.shopId]
-            );
+        const [materialCount] = await pool.execute(
+            `SELECT COUNT(*) as total FROM raw_materials rm
+             WHERE rm.shop_id = ? AND rm.is_active = 1${b.sql}`,
+            [req.shopId, ...b.args]
+        );
+        const [lowStockCount] = await pool.execute(
+            `SELECT COUNT(*) as total FROM raw_materials rm
+             WHERE rm.shop_id = ? AND rm.is_active = 1 AND rm.current_stock <= rm.min_stock_level AND rm.current_stock > 0${b.sql}`,
+            [req.shopId, ...b.args]
+        );
+        const [criticalStockCount] = await pool.execute(
+            `SELECT COUNT(*) as total FROM raw_materials rm
+             WHERE rm.shop_id = ? AND rm.is_active = 1 AND rm.current_stock = 0${b.sql}`,
+            [req.shopId, ...b.args]
+        );
 
-            const [criticalStockCount] = await pool.execute(
-                `SELECT COUNT(*) as total FROM raw_materials 
-                 WHERE shop_id = UUID_TO_BIN(?) AND is_active = TRUE 
-                 AND current_stock = 0`,
-                [req.shopId]
-            );
+        const bm = branchScope(req, 'sm');
+        const [batchesCount] = await pool.execute(
+            `SELECT COUNT(*) as total FROM raw_material_stock_movements sm
+             WHERE sm.shop_id = ? AND MONTH(sm.movement_date) = MONTH(CURDATE())${bm.sql}`,
+            [req.shopId, ...bm.args]
+        );
 
-            // Get total batches count for the month
-            const [batchesCount] = await pool.execute(
-                `SELECT COUNT(*) as total FROM raw_material_stock_movements 
-                 WHERE shop_id = UUID_TO_BIN(?) 
-                 AND YEAR(movement_date) = YEAR(CURDATE()) 
-                 AND MONTH(movement_date) = MONTH(CURDATE())`,
-                [req.shopId]
-            );
+        const stats = {
+            totalMaterials: materialCount[0].total,
+            lowStockCount: lowStockCount[0].total,
+            criticalStockCount: criticalStockCount[0].total,
+            totalBatches: batchesCount[0].total
+        };
 
-            // Get real-time stock alerts
-            const [materialsForAlerts] = await pool.execute(
-                `SELECT 
-                    BIN_TO_UUID(id) as id,
-                    name,
-                    current_stock,
-                    min_stock_level,
-                    max_stock_level
-                 FROM raw_materials 
-                 WHERE shop_id = UUID_TO_BIN(?) AND is_active = TRUE`,
-                [req.shopId]
-            );
-
-            const alerts = [];
-            materialsForAlerts.forEach(material => {
-                if (material.current_stock === 0) {
-                    alerts.push({
-                        material_id: material.id,
-                        material_name: material.name,
-                        alert_type: 'critical_stock',
-                        alert_message: `${material.name} is out of stock`,
-                        current_value: 0,
-                        threshold_value: material.min_stock_level || 0,
-                        priority: 'high'
-                    });
-                } else if (material.min_stock_level > 0 && material.current_stock <= material.min_stock_level) {
-                    alerts.push({
-                        material_id: material.id,
-                        material_name: material.name,
-                        alert_type: 'low_stock',
-                        alert_message: `${material.name} is running low on stock (${material.current_stock} left, min: ${material.min_stock_level})`,
-                        current_value: material.current_stock,
-                        threshold_value: material.min_stock_level,
-                        priority: 'medium'
-                    });
-                }
-            });
-
-            return res.json({
-                success: true,
-                dashboardStats: {
-                    totalMaterials: materialCount[0].total,
-                    lowStockCount: lowStockCount[0].total,
-                    criticalStockCount: criticalStockCount[0].total,
-                    totalBatches: batchesCount[0].total
-                },
-                realTimeAlerts: alerts
-            });
-        } else {
-            // Render the page
-            res.render('raw-materials/index', {
-                title: 'Raw Materials Management',
-                shop: req.shop
-            });
-        }
+        if (isApiCall) return res.json({ success: true, dashboardStats: stats });
+        res.render('raw-materials/index', { title: 'Raw Materials', shop: req.shop, stats: stats });
     } catch (err) {
-        console.error('Error loading raw materials dashboard:', err);
-        res.status(500).json({
-            success: false,
-            message: 'An error occurred while loading dashboard data'
-        });
+        res.status(500).render('error', { title: 'Error', message: 'Error loading page', shop: req.shop });
     }
 });
 
-// GET raw materials data (for table)
-router.get('/materials', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
+// ============================================================
+// DATATABLES — LIST
+// ============================================================
+router.post('/datatables', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const offset = (page - 1) * limit;
+        const draw = parseInt(req.body.draw) || 1;
+        const start = parseInt(req.body.start) || 0;
+        const length = parseInt(req.body.length) || 10;
+        let searchValue = req.body.search_val || '';
+        let stockStatus = req.body.stock_status || '';
 
-        const { search, category, status, stock_status, unit } = req.query;
+        const b = branchScope(req, 'rm');
+        let baseQuery = `FROM raw_materials rm WHERE rm.shop_id = ? AND rm.is_active = 1${b.sql}`;
+        let params = [req.shopId, ...b.args];
 
-        let whereClause = 'WHERE rm.shop_id = UUID_TO_BIN(?)';
-        const queryParams = [req.shopId];
-
-        if (search) {
-            whereClause += ' AND (rm.name LIKE ? OR rm.sku LIKE ? OR rm.barcode LIKE ?)';
-            queryParams.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        if (searchValue) {
+            baseQuery += ` AND (rm.name LIKE ? OR rm.sku LIKE ? OR rm.category LIKE ?)`;
+            const searchLike = `%${searchValue}%`;
+            params.push(searchLike, searchLike, searchLike);
         }
+        if (stockStatus === 'low') baseQuery += ` AND rm.current_stock <= rm.min_stock_level AND rm.current_stock > 0`;
+        else if (stockStatus === 'critical') baseQuery += ` AND rm.current_stock = 0`;
+        else if (stockStatus === 'over') baseQuery += ` AND rm.current_stock > rm.max_stock_level`;
 
-        if (category && category !== 'all') {
-            whereClause += ' AND rm.category = ?';
-            queryParams.push(category);
-        }
-
-        if (status && status !== 'all') {
-            whereClause += ' AND rm.is_active = ?';
-            queryParams.push(status === 'active');
-        }
-
-        if (stock_status && stock_status !== 'all') {
-            if (stock_status === 'low') {
-                whereClause += ' AND rm.current_stock <= rm.min_stock_level AND rm.current_stock > 0';
-            } else if (stock_status === 'critical') {
-                whereClause += ' AND rm.current_stock = 0';
-            } else if (stock_status === 'over') {
-                whereClause += ' AND rm.current_stock > rm.max_stock_level';
-            }
-        }
-
-        if (unit && unit !== 'all') {
-            whereClause += ' AND rm.unit_of_measure = ?';
-            queryParams.push(unit);
-        }
-
-        // Get materials
-        const [materials] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(rm.id) as id,
-                rm.name,
-                rm.sku,
-                rm.barcode,
-                rm.category,
-                rm.description,
-                rm.unit_of_measure,
-                rm.current_stock,
-                rm.min_stock_level,
-                rm.max_stock_level,
-                rm.cost_price,
-                rm.batch_tracking,
-                rm.expiry_tracking,
-                rm.is_active,
-                rm.created_at,
-                rm.updated_at,
-                CASE 
-                    WHEN rm.current_stock = 0 THEN 'critical'
-                    WHEN rm.min_stock_level > 0 AND rm.current_stock <= rm.min_stock_level THEN 'low'
-                    WHEN rm.max_stock_level > 0 AND rm.current_stock > rm.max_stock_level THEN 'over'
-                    ELSE 'normal'
-                END as stock_status
-             FROM raw_materials rm
-             ${whereClause}
-             ORDER BY rm.name
-             LIMIT ? OFFSET ?`,
-            [...queryParams, limit, offset]
-        );
-
-        // Get total count for pagination
         const [countResult] = await pool.execute(
-            `SELECT COUNT(*) as total FROM raw_materials rm ${whereClause}`,
-            queryParams
+            `SELECT COUNT(*) as total FROM raw_materials rm WHERE rm.shop_id = ? AND rm.is_active = 1${b.sql}`,
+            [req.shopId, ...b.args]
         );
-        const total = countResult[0].total;
+        const totalRecords = countResult[0].total;
 
-        // Get unique categories for filters
-        const [categories] = await pool.execute(
-            `SELECT DISTINCT category FROM raw_materials 
-             WHERE shop_id = UUID_TO_BIN(?) AND category IS NOT NULL 
-             ORDER BY category`,
-            [req.shopId]
-        );
+        const [filteredCount] = await pool.execute(`SELECT COUNT(*) as total ${baseQuery}`, params);
+        const filteredRecords = filteredCount[0].total;
 
-        // Get unique units for filters
-        const [units] = await pool.execute(
-            `SELECT DISTINCT unit_of_measure FROM raw_materials 
-             WHERE shop_id = UUID_TO_BIN(?) AND unit_of_measure IS NOT NULL 
-             ORDER BY unit_of_measure`,
-            [req.shopId]
-        );
+        const columns = ['rm.name', 'rm.sku', 'rm.category', 'rm.current_stock', 'rm.cost_price', 'rm.current_stock'];
+        let orderBy = 'ORDER BY rm.name ASC';
+        if (req.body.order && req.body.order.length > 0) {
+            const colIndex = parseInt(req.body.order[0].column);
+            const dir = req.body.order[0].dir.toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+            if (columns[colIndex]) orderBy = `ORDER BY ${columns[colIndex]} ${dir}`;
+        }
 
-        res.json({
-            success: true,
-            data: materials,
-            pagination: {
-                page,
-                limit,
-                total,
-                totalPages: Math.ceil(total / limit)
-            },
-            filters: {
-                categories: categories.map(c => c.category),
-                units: units.map(u => u.unit_of_measure)
-            }
-        });
+        const dataQuery = `
+            SELECT rm.id, rm.name, rm.sku, rm.barcode, rm.category, rm.unit_of_measure, rm.current_stock, rm.cost_price, rm.is_sellable,
+                   CASE WHEN rm.current_stock = 0 THEN 'critical' WHEN rm.current_stock <= rm.min_stock_level THEN 'low' WHEN rm.current_stock > rm.max_stock_level THEN 'over' ELSE 'normal' END as stock_status
+            ${baseQuery} ${orderBy} LIMIT ? OFFSET ?
+        `;
+        const [rows] = await pool.execute(dataQuery, [...params, length, start]);
+
+        res.json({ draw, recordsTotal: totalRecords, recordsFiltered: filteredRecords, data: rows });
     } catch (err) {
-        console.error('Error fetching raw materials:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching raw materials'
-        });
+        res.status(500).json({ error: err.message });
     }
 });
 
-// POST create new raw material (without price/quantity - only basic info)
+// ============================================================
+// CREATE MATERIAL — now saves branch_id
+// ============================================================
 router.post('/materials', requirePermissionOrAdmin('raw_materials.create'), getShopInfo, async (req, res) => {
     try {
-        const {
-            name,
-            sku,
-            barcode,
-            category,
-            description,
-            unit_of_measure,
-            min_stock_level,
-            max_stock_level,
-            batch_tracking,
-            expiry_tracking,
-            is_active
-        } = req.body;
+        const { name, sku, barcode, category, description, unit_of_measure, min_stock_level, max_stock_level, cost_price, supplier_id, batch_tracking, expiry_tracking, is_sellable, is_active } = req.body;
+        if (!name || !unit_of_measure) return res.status(400).json({ success: false, message: 'Name and unit are required' });
 
-        // Validation
-        if (!name || !unit_of_measure) {
-            return res.status(400).json({
-                success: false,
-                message: 'Name and unit of measure are required'
-            });
-        }
+        // Super Admin creates shop-wide material (branch_id = NULL).
+        // Regular user creates branch-scoped material.
+        const branchId = isSuperAdmin(req) ? null : (req.branchId || null);
 
-        // Insert raw material without cost_price or current_stock
-        const materialId = require('crypto').randomUUID();
         await pool.execute(
-            `INSERT INTO raw_materials
-             (id, shop_id, name, sku, barcode, category, description, unit_of_measure,
-              current_stock, min_stock_level, max_stock_level, cost_price,
-              batch_tracking, expiry_tracking, is_active, created_by, created_at)
-             VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, ?, UUID_TO_BIN(?), NOW())`,
+            `INSERT INTO raw_materials (id, shop_id, branch_id, name, sku, barcode, category, description, unit_of_measure, current_stock, min_stock_level, max_stock_level, cost_price, supplier_id, batch_tracking, expiry_tracking, is_sellable, is_active, created_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
             [
-                materialId,
-                req.shopId,
-                name,
-                sku || null,
-                barcode || null,
-                category || null,
-                description || null,
+                crypto.randomUUID(), req.shopId, branchId,
+                name, sku || null, barcode || null, category || null, description || null,
                 unit_of_measure,
-                parseFloat(min_stock_level) || 0,
-                parseFloat(max_stock_level) || 0,
-                batch_tracking === true || batch_tracking === 'true',
-                expiry_tracking === true || expiry_tracking === 'true',
-                is_active !== false && is_active !== 'false',
+                min_stock_level || 0, max_stock_level || 0, cost_price || 0,
+                supplier_id || null,
+                batch_tracking ? 1 : 0, expiry_tracking ? 1 : 0,
+                is_sellable ? 1 : 0, is_active ? 1 : 0,
                 req.session.userId
             ]
         );
-
-        res.json({
-            success: true,
-            message: 'Raw material added successfully',
-            materialId: materialId
-        });
-
+        res.json({ success: true, message: 'Material added successfully' });
     } catch (err) {
-        console.error('Error creating raw material:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error creating raw material: ' + err.message
-        });
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// POST create multiple raw materials at once
-router.post('/materials/bulk', requirePermissionOrAdmin('raw_materials.create'), getShopInfo, async (req, res) => {
+// ============================================================
+// SINGLE STOCK MOVEMENT — stamps material's branch_id
+// ============================================================
+router.post('/batches', requirePermissionOrAdmin('raw_materials.stock'), getShopInfo, async (req, res) => {
+    const connection = await pool.getConnection();
     try {
-        const materials = req.body.materials;
+        const { raw_material_id, batch_number, movement_type, quantity, unit_cost, reference_type, notes, movement_date, expiry_date, supplier_id } = req.body;
+        if (!raw_material_id || !movement_type || !quantity) return res.status(400).json({ success: false, message: 'Required fields missing' });
 
-        if (!Array.isArray(materials) || materials.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: 'Materials array is required'
-            });
-        }
+        await connection.beginTransaction();
 
-        // Validate each material
-        for (const material of materials) {
-            if (!material.name || !material.unit_of_measure) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Each material must have name and unit of measure'
-                });
-            }
-        }
-
-        const insertedIds = [];
-
-        // Insert each material
-        const crypto = require('crypto');
-        for (const material of materials) {
-            const materialId = crypto.randomUUID();
-            await pool.execute(
-                `INSERT INTO raw_materials
-                 (id, shop_id, name, sku, barcode, category, description, unit_of_measure,
-                  current_stock, min_stock_level, max_stock_level, cost_price,
-                  batch_tracking, expiry_tracking, is_active, created_by, created_at)
-                 VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, ?, UUID_TO_BIN(?), NOW())`,
-                [
-                    materialId,
-                    req.shopId,
-                    material.name,
-                    material.sku || null,
-                    material.barcode || null,
-                    material.category || null,
-                    material.description || null,
-                    material.unit_of_measure,
-                    parseFloat(material.min_stock_level) || 0,
-                    parseFloat(material.max_stock_level) || 0,
-                    material.batch_tracking === true || material.batch_tracking === 'true',
-                    material.expiry_tracking === true || material.expiry_tracking === 'true',
-                    material.is_active !== false,
-                    req.session.userId
-                ]
-            );
-
-            insertedIds.push(materialId);
-        }
-
-        res.json({
-            success: true,
-            message: `Successfully added ${materials.length} materials`,
-            materialIds: insertedIds
-        });
-
-    } catch (err) {
-        console.error('Error creating bulk materials:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error creating materials: ' + err.message
-        });
-    }
-});
-
-// GET single material for editing
-router.get('/materials/:id', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
-    try {
-        const materialId = req.params.id;
-
-        const [materials] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(id) as id,
-                name,
-                sku,
-                barcode,
-                category,
-                description,
-                unit_of_measure,
-                current_stock,
-                min_stock_level,
-                max_stock_level,
-                cost_price,
-                batch_tracking,
-                expiry_tracking,
-                is_active
-             FROM raw_materials 
-             WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [materialId, req.shopId]
+        // Get Material Info + its branch_id
+        const [material] = await connection.execute(
+            `SELECT cost_price, branch_id FROM raw_materials WHERE id = ? AND shop_id = ?`,
+            [raw_material_id, req.shopId]
         );
-
-        if (materials.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Material not found'
-            });
+        if (material.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'Material not found' });
         }
 
-        res.json({
-            success: true,
-            data: materials[0]
-        });
-    } catch (err) {
-        console.error('Error fetching material:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching material'
-        });
-    }
-});
+        const finalUnitCost = (movement_type === 'in') ? parseFloat(unit_cost || 0) : parseFloat(material[0].cost_price || 0);
+        const total_cost = parseFloat(quantity) * finalUnitCost;
+        const movementId = crypto.randomUUID();
 
-// PUT update material
-router.put('/materials/:id', requirePermissionOrAdmin('raw_materials.edit'), getShopInfo, async (req, res) => {
-    try {
-        const materialId = req.params.id;
-        const {
-            name,
-            sku,
-            barcode,
-            category,
-            description,
-            unit_of_measure,
-            min_stock_level,
-            max_stock_level,
-            batch_tracking,
-            expiry_tracking,
-            is_active
-        } = req.body;
+        // Movement inherits the material's branch (fallback to current branch)
+        const movementBranchId = material[0].branch_id || req.branchId || null;
 
-        // Validation
-        if (!name || !unit_of_measure) {
-            return res.status(400).json({
-                success: false,
-                message: 'Name and unit of measure are required'
-            });
-        }
-
-        // Check if material exists
-        const [existingMaterials] = await pool.execute(
-            `SELECT id FROM raw_materials WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [materialId, req.shopId]
-        );
-
-        if (existingMaterials.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Material not found'
-            });
-        }
-
-        // Update material (cost_price is not updated here)
-        await pool.execute(
-            `UPDATE raw_materials 
-             SET name = ?, sku = ?, barcode = ?, category = ?, description = ?, 
-                 unit_of_measure = ?, min_stock_level = ?, max_stock_level = ?, 
-                 batch_tracking = ?, expiry_tracking = ?,
-                 is_active = ?, updated_at = NOW()
-             WHERE id = UUID_TO_BIN(?)`,
+        await connection.execute(
+            `INSERT INTO raw_material_stock_movements (id, shop_id, branch_id, raw_material_id, batch_number, movement_type, quantity, unit_cost, total_cost, reference_type, notes, movement_date, expiry_date, supplier_id, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-                name,
-                sku || null,
-                barcode || null,
-                category || null,
-                description || null,
-                unit_of_measure,
-                parseFloat(min_stock_level) || 0,
-                parseFloat(max_stock_level) || 0,
-                batch_tracking === true || batch_tracking === 'true',
-                expiry_tracking === true || expiry_tracking === 'true',
-                is_active === true || is_active === 'true',
-                materialId
+                movementId, req.shopId, movementBranchId,
+                raw_material_id, batch_number || null, movement_type,
+                quantity, finalUnitCost, total_cost,
+                reference_type || 'purchase',
+                notes || null, movement_date, expiry_date || null,
+                supplier_id || null, req.session.userId
             ]
         );
 
-        res.json({
-            success: true,
-            message: 'Material updated successfully'
-        });
-    } catch (err) {
-        console.error('Error updating material:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error updating material: ' + err.message
-        });
-    }
-});
-
-// DELETE material (soft delete)
-router.delete('/materials/:id', requirePermissionOrAdmin('raw_materials.delete'), getShopInfo, async (req, res) => {
-    try {
-        const materialId = req.params.id;
-
-        // Check if material exists
-        const [existingMaterials] = await pool.execute(
-            `SELECT name FROM raw_materials WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [materialId, req.shopId]
-        );
-
-        if (existingMaterials.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Material not found'
-            });
-        }
-
-        const materialName = existingMaterials[0].name;
-
-        // Check if material has any stock
-        const [materialStock] = await pool.execute(
-            `SELECT current_stock FROM raw_materials WHERE id = UUID_TO_BIN(?)`,
-            [materialId]
-        );
-
-        // Only allow deletion if stock is zero
-        if (materialStock[0].current_stock > 0) {
-            return res.status(400).json({
-                success: false,
-                message: 'Cannot delete material with existing stock. Please use all stock first.'
-            });
-        }
-
-        // Check if material has any stock movements
-        const [movements] = await pool.execute(
-            `SELECT COUNT(*) as movement_count FROM raw_material_stock_movements 
-             WHERE raw_material_id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [materialId, req.shopId]
-        );
-
-        const hasMovements = movements[0].movement_count > 0;
-
-        if (hasMovements) {
-            // Soft delete - set is_active to false
-            await pool.execute(
-                `UPDATE raw_materials 
-                 SET is_active = FALSE, updated_at = NOW()
-                 WHERE id = UUID_TO_BIN(?)`,
-                [materialId]
-            );
+        if (movement_type === 'in') {
+            await connection.execute(`UPDATE raw_materials SET current_stock = current_stock + ? WHERE id = ?`, [quantity, raw_material_id]);
+            if (supplier_id) {
+                await connection.execute(`UPDATE supplier_balance SET total_debit = total_debit + ? WHERE supplier_id = ? AND shop_id = ?`, [total_cost, supplier_id, req.shopId]);
+            }
         } else {
-            // Hard delete if no movements
-            await pool.execute(
-                `DELETE FROM raw_materials 
-                 WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-                [materialId, req.shopId]
-            );
+            await connection.execute(`UPDATE raw_materials SET current_stock = current_stock - ? WHERE id = ?`, [quantity, raw_material_id]);
         }
 
-        res.json({
-            success: true,
-            message: 'Material deleted successfully',
-            materialName: materialName,
-            hadMovements: hasMovements
-        });
-
+        await connection.commit();
+        res.json({ success: true, message: 'Movement recorded' });
     } catch (err) {
-        console.error('Error deleting material:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error deleting material: ' + err.message
-        });
+        await connection.rollback();
+        res.status(500).json({ success: false, message: err.message });
+    } finally {
+        connection.release();
     }
 });
 
-// Add this route after your other routes in the controller
-// GET stock ledger for a specific material
-router.get('/materials/:id/ledger', requirePermissionOrAdmin('raw_materials.history'), getShopInfo, async (req, res) => {
+// ============================================================
+// BULK STOCK MOVEMENT — stamps branch per row
+// ============================================================
+router.post('/batches/bulk', requirePermissionOrAdmin('raw_materials.stock'), getShopInfo, async (req, res) => {
+    const connection = await pool.getConnection();
     try {
-        const materialId = req.params.id;
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 20;
-        const offset = (page - 1) * limit;
+        const { batches } = req.body;
+        if (!Array.isArray(batches) || batches.length === 0) return res.status(400).json({ success: false, message: 'No batches provided' });
 
-        // Check if material exists and belongs to shop
-        const [material] = await pool.execute(
-            `SELECT name FROM raw_materials 
-             WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [materialId, req.shopId]
-        );
-
-        if (material.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Material not found'
-            });
-        }
-
-        // Get stock ledger (movements) for this material
-        const [ledger] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(sm.id) as id,
-                sm.movement_type,
-                sm.quantity,
-                sm.unit_cost,
-                sm.total_cost,
-                sm.reference_type,
-                sm.reference_id,
-                sm.notes,
-                sm.movement_date,
-                sm.batch_number,
-                sm.expiry_date,
-                s.name as supplier_name,
-                sm.created_at,
-                CASE 
-                    WHEN sm.movement_type = 'in' THEN 'positive'
-                    WHEN sm.movement_type = 'out' THEN 'negative'
-                    ELSE 'neutral'
-                END as impact
-             FROM raw_material_stock_movements sm
-             LEFT JOIN suppliers s ON sm.supplier_id = s.id
-             WHERE sm.raw_material_id = UUID_TO_BIN(?) AND sm.shop_id = UUID_TO_BIN(?)
-             ORDER BY sm.movement_date DESC, sm.created_at DESC
-             LIMIT ? OFFSET ?`,
-            [materialId, req.shopId, limit, offset]
-        );
-
-        // Get total count for pagination
-        const [countResult] = await pool.execute(
-            `SELECT COUNT(*) as total FROM raw_material_stock_movements 
-             WHERE raw_material_id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [materialId, req.shopId]
-        );
-        const total = countResult[0].total;
-
-        // Get material summary
-        const [summary] = await pool.execute(
-            `SELECT 
-                current_stock,
-                cost_price,
-                unit_of_measure,
-                SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE 0 END) as total_in,
-                SUM(CASE WHEN movement_type = 'out' THEN quantity ELSE 0 END) as total_out,
-                SUM(CASE WHEN movement_type = 'in' THEN total_cost ELSE 0 END) as total_in_value,
-                SUM(CASE WHEN movement_type = 'out' THEN total_cost ELSE 0 END) as total_out_value
-             FROM raw_materials rm
-             LEFT JOIN raw_material_stock_movements sm ON rm.id = sm.raw_material_id
-             WHERE rm.id = UUID_TO_BIN(?) AND rm.shop_id = UUID_TO_BIN(?)
-             GROUP BY rm.id`,
-            [materialId, req.shopId]
-        );
-
-        res.json({
-            success: true,
-            data: {
-                material: material[0],
-                ledger: ledger,
-                summary: summary[0] || {
-                    current_stock: 0,
-                    cost_price: 0,
-                    total_in: 0,
-                    total_out: 0,
-                    total_in_value: 0,
-                    total_out_value: 0
-                }
-            },
-            pagination: {
-                page,
-                limit,
-                total,
-                totalPages: Math.ceil(total / limit)
-            }
-        });
-    } catch (err) {
-        console.error('Error fetching stock ledger:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching stock ledger'
-        });
-    }
-});
-
-// GET stock movements (batches)
-router.get('/batches', requirePermissionOrAdmin('raw_materials.batches'), getShopInfo, async (req, res) => {
-    try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const offset = (page - 1) * limit;
-
-        const { search, material_id, reference_type, movement_type } = req.query;
-
-        let whereClause = 'WHERE sm.shop_id = UUID_TO_BIN(?)';
-        const queryParams = [req.shopId];
-
-        if (search) {
-            whereClause += ' AND (sm.batch_number LIKE ? OR sm.reference_id LIKE ? OR rm.name LIKE ?)';
-            queryParams.push(`%${search}%`, `%${search}%`, `%${search}%`);
-        }
-
-        if (material_id && material_id !== 'all') {
-            whereClause += ' AND sm.raw_material_id = UUID_TO_BIN(?)';
-            queryParams.push(material_id);
-        }
-
-        if (reference_type && reference_type !== 'all') {
-            whereClause += ' AND sm.reference_type = ?';
-            queryParams.push(reference_type);
-        }
-
-        if (movement_type && movement_type !== 'all') {
-            whereClause += ' AND sm.movement_type = ?';
-            queryParams.push(movement_type);
-        }
-
-        // Get stock movements with material information
-        const [batches] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(sm.id) as id,
-                sm.batch_number,
-                sm.movement_type,
-                sm.quantity,
-                sm.unit_cost,
-                sm.total_cost,
-                sm.reference_type,
-                sm.reference_id,
-                sm.notes,
-                sm.movement_date,
-                sm.expiry_date,
-                sm.supplier_id,
-                sm.created_at,
-                BIN_TO_UUID(rm.id) as raw_material_id,
-                rm.name as material_name,
-                rm.unit_of_measure,
-                s.name as supplier_name
-             FROM raw_material_stock_movements sm
-             LEFT JOIN raw_materials rm ON sm.raw_material_id = rm.id
-             LEFT JOIN suppliers s ON sm.supplier_id = s.id
-             ${whereClause}
-             ORDER BY sm.movement_date DESC, sm.created_at DESC
-             LIMIT ? OFFSET ?`,
-            [...queryParams, limit, offset]
-        );
-
-        // Get total count for pagination
-        const [countResult] = await pool.execute(
-            `SELECT COUNT(*) as total FROM raw_material_stock_movements sm ${whereClause}`,
-            queryParams
-        );
-        const total = countResult[0].total;
-
-        res.json({
-            success: true,
-            data: batches,
-            pagination: {
-                page,
-                limit,
-                total,
-                totalPages: Math.ceil(total / limit)
-            }
-        });
-    } catch (err) {
-        console.error('Error fetching batches:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching batches'
-        });
-    }
-});
-
-// POST create stock movement (with supplier and ledger updates)
-router.post('/batches', requirePermissionOrAdmin('raw_materials.stock'), getShopInfo, async (req, res) => {
-    try {
-        const {
-            raw_material_id,
-            batch_number,
-            movement_type,
-            quantity,
-            unit_cost,
-            reference_type,
-            reference_id,
-            notes,
-            movement_date,
-            expiry_date,
-            supplier_id
-        } = req.body;
-
-        // Validation
-        if (!raw_material_id || !movement_type || !quantity || !movement_date || !unit_cost) {
-            return res.status(400).json({
-                success: false,
-                message: 'Material, movement type, quantity, unit cost, and date are required'
-            });
-        }
-
-        if (movement_type === 'in' && !supplier_id) {
-            return res.status(400).json({
-                success: false,
-                message: 'Supplier is required for stock in movements'
-            });
-        }
-
-        const total_cost = parseFloat(quantity) * parseFloat(unit_cost);
-
-        // Start transaction
-        const connection = await pool.getConnection();
         await connection.beginTransaction();
 
-        try {
-            // Get current cost price and stock for the material
-            const [materialInfo] = await connection.execute(
-                `SELECT cost_price, current_stock FROM raw_materials WHERE id = UUID_TO_BIN(?)`,
-                [raw_material_id]
+        for (const b of batches) {
+            if (!b.raw_material_id || !b.quantity) continue;
+
+            // Fetch material's branch to stamp the movement
+            const [mat] = await connection.execute(
+                `SELECT branch_id FROM raw_materials WHERE id = ? AND shop_id = ?`,
+                [b.raw_material_id, req.shopId]
             );
+            if (mat.length === 0) continue;
 
-            let newCostPrice = parseFloat(unit_cost);
-            if (materialInfo.length > 0 && materialInfo[0].current_stock > 0) {
-                // Weighted average cost calculation
-                const currentValue = materialInfo[0].cost_price * materialInfo[0].current_stock;
-                const newValue = total_cost;
-                const newTotalStock = materialInfo[0].current_stock + parseFloat(quantity);
-                newCostPrice = (currentValue + newValue) / newTotalStock;
-            }
+            const movementBranchId = mat[0].branch_id || req.branchId || null;
+            const movementId = crypto.randomUUID();
+            const total_cost = parseFloat(b.quantity) * parseFloat(b.unit_cost || 0);
 
-            // Insert stock movement
-            const movementId = require('crypto').randomUUID();
             await connection.execute(
-                `INSERT INTO raw_material_stock_movements
-                 (id, shop_id, raw_material_id, batch_number, movement_type, quantity,
-                  unit_cost, total_cost, reference_type, reference_id, notes, movement_date, expiry_date, supplier_id, created_by, created_at)
-                 VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), UUID_TO_BIN(?), ?, ?, ?, ?, ?, ?, UUID_TO_BIN(?), ?, ?, ?, UUID_TO_BIN(?), UUID_TO_BIN(?), NOW())`,
+                `INSERT INTO raw_material_stock_movements (id, shop_id, branch_id, raw_material_id, batch_number, movement_type, quantity, unit_cost, total_cost, reference_type, notes, movement_date, expiry_date, supplier_id, created_by)
+                 VALUES (?, ?, ?, ?, ?, 'in', ?, ?, ?, 'purchase', ?, ?, ?, ?, ?)`,
                 [
-                    movementId,
-                    req.shopId,
-                    raw_material_id,
-                    batch_number || null,
-                    movement_type,
-                    parseFloat(quantity),
-                    parseFloat(unit_cost),
-                    total_cost,
-                    reference_type || 'purchase',
-                    reference_id || null,
-                    notes || null,
-                    movement_date,
-                    expiry_date || null,
-                    supplier_id || null,
-                    req.session.userId
+                    movementId, req.shopId, movementBranchId,
+                    b.raw_material_id, b.batch_number || null,
+                    b.quantity, b.unit_cost || 0, total_cost,
+                    b.notes || 'Bulk Stock In',
+                    b.movement_date, b.expiry_date || null,
+                    b.supplier_id || null, req.session.userId
                 ]
             );
 
-            // Update material stock level and cost price
-            if (movement_type === 'in') {
-                await connection.execute(
-                    `UPDATE raw_materials 
-                     SET current_stock = current_stock + ?, cost_price = ?, updated_at = NOW()
-                     WHERE id = UUID_TO_BIN(?)`,
-                    [parseFloat(quantity), newCostPrice, raw_material_id]
-                );
+            await connection.execute(`UPDATE raw_materials SET current_stock = current_stock + ? WHERE id = ?`, [b.quantity, b.raw_material_id]);
 
-                // Update supplier balance and create transaction
-                if (supplier_id) {
-                    // Create supplier transaction (debit - we owe money)
-                    await connection.execute(
-                        `INSERT INTO supplier_transactions
-                         (id, shop_id, supplier_id, type, amount, description, reference_type, reference_id, created_by, created_at)
-                         VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(?), UUID_TO_BIN(?), 'debit', ?, ?, 'stock_in', UUID_TO_BIN(?), UUID_TO_BIN(?), NOW())`,
-                        [
-                            req.shopId,
-                            supplier_id,
-                            total_cost,
-                            `Raw material purchase: ${batch_number || 'No batch'}`,
-                            movementId,
-                            req.session.userId
-                        ]
-                    );
-
-                    // Update supplier balance (portable upsert: SQLite has no ON DUPLICATE KEY UPDATE)
-                    const [existingBalance] = await connection.execute(
-                        `SELECT id FROM supplier_balance WHERE shop_id = UUID_TO_BIN(?) AND supplier_id = UUID_TO_BIN(?)`,
-                        [req.shopId, supplier_id]
-                    );
-
-                    if (existingBalance.length === 0) {
-                        await connection.execute(
-                            `INSERT INTO supplier_balance (id, shop_id, supplier_id, total_debit, total_credit)
-                             VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(?), UUID_TO_BIN(?), ?, 0)`,
-                            [req.shopId, supplier_id, total_cost]
-                        );
-                    } else {
-                        await connection.execute(
-                            `UPDATE supplier_balance
-                             SET total_debit = total_debit + ?, updated_at = NOW()
-                             WHERE shop_id = UUID_TO_BIN(?) AND supplier_id = UUID_TO_BIN(?)`,
-                            [total_cost, req.shopId, supplier_id]
-                        );
-                    }
-                }
-            } else {
-                // For stock out or adjustment
-                await connection.execute(
-                    `UPDATE raw_materials 
-                     SET current_stock = current_stock - ?, updated_at = NOW()
-                     WHERE id = UUID_TO_BIN(?)`,
-                    [parseFloat(quantity), raw_material_id]
-                );
+            if (b.supplier_id) {
+                await connection.execute(`UPDATE supplier_balance SET total_debit = total_debit + ? WHERE supplier_id = ? AND shop_id = ?`, [total_cost, b.supplier_id, req.shopId]);
             }
-
-            await connection.commit();
-            connection.release();
-
-            res.json({
-                success: true,
-                message: 'Stock movement recorded successfully',
-                newCostPrice: newCostPrice
-            });
-        } catch (error) {
-            await connection.rollback();
-            connection.release();
-            throw error;
         }
+
+        await connection.commit();
+        res.json({ success: true, message: 'Bulk stock added successfully' });
     } catch (err) {
-        console.error('Error creating stock movement:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error creating stock movement: ' + err.message
-        });
+        await connection.rollback();
+        res.status(500).json({ success: false, message: err.message });
+    } finally {
+        connection.release();
     }
 });
 
-// GET suppliers for dropdown
+// ============================================================
+// DROPDOWNS
+// ============================================================
+router.get('/materials/all', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
+    try {
+        const b = branchScope(req, 'rm');
+        const [materials] = await pool.execute(
+            `SELECT rm.id, rm.name FROM raw_materials rm
+             WHERE rm.shop_id = ? AND rm.is_active = 1${b.sql}
+             ORDER BY rm.name`,
+            [req.shopId, ...b.args]
+        );
+        res.json({ success: true, data: materials });
+    } catch (err) { res.status(500).json({ success: false, message: 'Error' }); }
+});
+
 router.get('/suppliers', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
+        const b = branchScope(req, 's');
         const [suppliers] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(id) as id,
-                name,
-                phone,
-                email,
-                (SELECT balance FROM supplier_balance WHERE supplier_id = suppliers.id AND shop_id = UUID_TO_BIN(?) LIMIT 1) as balance
-             FROM suppliers 
-             WHERE shop_id = UUID_TO_BIN(?) AND status = 'active'
-             ORDER BY name`,
-            [req.shopId, req.shopId]
+            `SELECT s.id, s.name
+             FROM suppliers s
+             WHERE s.shop_id = ? AND s.status = 'active'${b.sql}
+             ORDER BY s.name`,
+            [req.shopId, ...b.args]
         );
-
-        res.json({
-            success: true,
-            data: suppliers
-        });
-    } catch (err) {
-        console.error('Error fetching suppliers:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching suppliers'
-        });
-    }
+        res.json({ success: true, data: suppliers });
+    } catch (err) { res.status(500).json({ success: false, message: 'Error' }); }
 });
 
-// GET single batch for editing
-router.get('/batches/:id', requirePermissionOrAdmin('raw_materials.batches'), getShopInfo, async (req, res) => {
+// ============================================================
+// LEDGER
+// ============================================================
+router.get('/materials/:id/ledger', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
-        const batchId = req.params.id;
+        const b = branchScope(req, 'rm');
+        const [material] = await pool.execute(
+            `SELECT rm.name, rm.current_stock, rm.cost_price, rm.unit_of_measure
+             FROM raw_materials rm
+             WHERE rm.id = ? AND rm.shop_id = ?${b.sql}`,
+            [req.params.id, req.shopId, ...b.args]
+        );
+        if (material.length === 0) return res.status(404).json({ success: false, message: 'Not found' });
 
-        const [batches] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(sm.id) as id,
-                BIN_TO_UUID(sm.raw_material_id) as raw_material_id,
-                sm.batch_number,
-                sm.movement_type,
-                sm.quantity,
-                sm.unit_cost,
-                sm.total_cost,
-                sm.reference_type,
-                sm.reference_id,
-                sm.notes,
-                sm.movement_date,
-                sm.expiry_date,
-                BIN_TO_UUID(sm.supplier_id) as supplier_id,
-                rm.name as material_name,
-                rm.unit_of_measure,
-                s.name as supplier_name
-             FROM raw_material_stock_movements sm
-             LEFT JOIN raw_materials rm ON sm.raw_material_id = rm.id
+        const [ledger] = await pool.execute(
+            `SELECT sm.*, s.name as supplier_name FROM raw_material_stock_movements sm
              LEFT JOIN suppliers s ON sm.supplier_id = s.id
-             WHERE sm.id = UUID_TO_BIN(?) AND sm.shop_id = UUID_TO_BIN(?)`,
-            [batchId, req.shopId]
+             WHERE sm.raw_material_id = ? AND sm.shop_id = ?
+             ORDER BY sm.movement_date DESC, sm.created_at DESC`,
+            [req.params.id, req.shopId]
         );
 
-        if (batches.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Batch not found'
-            });
-        }
+        const [summary] = await pool.execute(
+            `SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE 0 END) as total_in,
+                    SUM(CASE WHEN movement_type = 'out' THEN quantity ELSE 0 END) as total_out
+             FROM raw_material_stock_movements WHERE raw_material_id = ?`,
+            [req.params.id]
+        );
 
-        res.json({
-            success: true,
-            data: batches[0]
-        });
+        res.json({ success: true, data: { material: material[0], ledger: ledger, summary: summary[0] } });
     } catch (err) {
-        console.error('Error fetching batch:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching batch'
-        });
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// PUT update batch
-router.put('/batches/:id', requirePermissionOrAdmin('raw_materials.stock'), getShopInfo, async (req, res) => {
+// ============================================================
+// REPORTS PAGE
+// ============================================================
+router.get('/reports', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
-        const batchId = req.params.id;
-        const {
-            raw_material_id,
-            batch_number,
-            movement_type,
-            quantity,
-            unit_cost,
-            reference_type,
-            reference_id,
-            notes,
-            movement_date,
-            expiry_date,
-            supplier_id
-        } = req.body;
+        const bm = branchScope(req, 'sm');
+        const brm = branchScope(req, 'rm');
 
-        // Validation
-        if (!raw_material_id || !movement_type || !quantity || !movement_date || !unit_cost) {
-            return res.status(400).json({
-                success: false,
-                message: 'Material, movement type, quantity, unit cost, and date are required'
-            });
-        }
-
-        // Check if batch exists
-        const [existingBatches] = await pool.execute(
-            `SELECT * FROM raw_material_stock_movements 
-             WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [batchId, req.shopId]
+        const [expiringCount] = await pool.execute(
+            `SELECT COUNT(DISTINCT sm.raw_material_id) as total
+             FROM raw_material_stock_movements sm
+             WHERE sm.shop_id = ? AND sm.movement_type = 'in' AND sm.expiry_date IS NOT NULL
+             AND sm.expiry_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) AND sm.expiry_date >= CURDATE()${bm.sql}`,
+            [req.shopId, ...bm.args]
+        );
+        const [outOfStock] = await pool.execute(
+            `SELECT COUNT(*) as total FROM raw_materials rm WHERE rm.shop_id = ? AND rm.current_stock = 0${brm.sql}`,
+            [req.shopId, ...brm.args]
+        );
+        const [todayUsage] = await pool.execute(
+            `SELECT SUM(sm.quantity) as total FROM raw_material_stock_movements sm
+             WHERE sm.shop_id = ? AND sm.movement_type = 'out' AND DATE(sm.movement_date) = CURDATE()${bm.sql}`,
+            [req.shopId, ...bm.args]
+        );
+        const [chartData] = await pool.execute(
+            `SELECT DATE(sm.movement_date) as date,
+                SUM(CASE WHEN sm.movement_type = 'in' THEN sm.quantity ELSE 0 END) as total_in,
+                SUM(CASE WHEN sm.movement_type = 'out' THEN sm.quantity ELSE 0 END) as total_out
+             FROM raw_material_stock_movements sm
+             WHERE sm.shop_id = ? AND sm.movement_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)${bm.sql}
+             GROUP BY DATE(sm.movement_date) ORDER BY date ASC`,
+            [req.shopId, ...bm.args]
         );
 
-        if (existingBatches.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Batch not found'
-            });
-        }
-
-        const oldBatch = existingBatches[0];
-        const total_cost = parseFloat(quantity) * parseFloat(unit_cost);
-
-        // Start transaction
-        const connection = await pool.getConnection();
-        await connection.beginTransaction();
-
-        try {
-            // First, reverse the old stock movement
-            const reverseQuery = oldBatch.movement_type === 'in'
-                ? `UPDATE raw_materials SET current_stock = current_stock - ?, cost_price = ? WHERE id = ?`
-                : `UPDATE raw_materials SET current_stock = current_stock + ? WHERE id = ?`;
-
-            // For stock in reversal, we need to recalculate cost price
-            if (oldBatch.movement_type === 'in') {
-                const [materialInfo] = await connection.execute(
-                    `SELECT cost_price, current_stock FROM raw_materials WHERE id = ?`,
-                    [oldBatch.raw_material_id]
-                );
-
-                let newCostPrice = oldBatch.unit_cost;
-                if (materialInfo.length > 0 && materialInfo[0].current_stock > oldBatch.quantity) {
-                    const currentValue = materialInfo[0].cost_price * materialInfo[0].current_stock;
-                    const oldValue = oldBatch.total_cost;
-                    const newTotalStock = materialInfo[0].current_stock - oldBatch.quantity;
-                    newCostPrice = newTotalStock > 0 ? (currentValue - oldValue) / newTotalStock : 0;
-                }
-
-                await connection.execute(reverseQuery, [oldBatch.quantity, newCostPrice, oldBatch.raw_material_id]);
-
-                // Reverse supplier transaction if old movement was stock in
-                if (oldBatch.supplier_id) {
-                    await connection.execute(
-                        `DELETE FROM supplier_transactions 
-                         WHERE reference_type = 'stock_in' AND reference_id = UUID_TO_BIN(?)`,
-                        [batchId]
-                    );
-
-                    await connection.execute(
-                        `UPDATE supplier_balance 
-                         SET total_debit = total_debit - ?, updated_at = NOW()
-                         WHERE supplier_id = ? AND shop_id = UUID_TO_BIN(?)`,
-                        [oldBatch.total_cost, oldBatch.supplier_id, req.shopId]
-                    );
-                }
-            } else {
-                await connection.execute(reverseQuery, [oldBatch.quantity, oldBatch.raw_material_id]);
-            }
-
-            // Update the batch record
-            await connection.execute(
-                `UPDATE raw_material_stock_movements 
-                 SET raw_material_id = UUID_TO_BIN(?), batch_number = ?, movement_type = ?, quantity = ?, 
-                     unit_cost = ?, total_cost = ?, reference_type = ?, reference_id = ?, 
-                     notes = ?, movement_date = ?, expiry_date = ?, supplier_id = UUID_TO_BIN(?)
-                 WHERE id = UUID_TO_BIN(?)`,
-                [
-                    raw_material_id,
-                    batch_number || null,
-                    movement_type,
-                    parseFloat(quantity),
-                    parseFloat(unit_cost),
-                    total_cost,
-                    reference_type || 'purchase',
-                    reference_id || null,
-                    notes || null,
-                    movement_date,
-                    expiry_date || null,
-                    supplier_id || null,
-                    batchId
-                ]
-            );
-
-            // Apply the new stock movement
-            if (movement_type === 'in') {
-                // Get material info for new cost price calculation
-                const [materialInfo] = await connection.execute(
-                    `SELECT cost_price, current_stock FROM raw_materials WHERE id = UUID_TO_BIN(?)`,
-                    [raw_material_id]
-                );
-
-                let newCostPrice = parseFloat(unit_cost);
-                if (materialInfo.length > 0 && materialInfo[0].current_stock > 0) {
-                    const currentValue = materialInfo[0].cost_price * materialInfo[0].current_stock;
-                    const newValue = total_cost;
-                    const newTotalStock = materialInfo[0].current_stock + parseFloat(quantity);
-                    newCostPrice = (currentValue + newValue) / newTotalStock;                }
-
-                await connection.execute(
-                    `UPDATE raw_materials 
-                     SET current_stock = current_stock + ?, cost_price = ?, updated_at = NOW()
-                     WHERE id = UUID_TO_BIN(?)`,
-                    [parseFloat(quantity), newCostPrice, raw_material_id]
-                );
-
-                // Update supplier balance and create transaction
-                if (supplier_id) {
-                    await connection.execute(
-                        `INSERT INTO supplier_transactions 
-                         (id, shop_id, supplier_id, type, amount, description, reference_type, reference_id, created_by, created_at)
-                         VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(?), UUID_TO_BIN(?), 'debit', ?, ?, 'stock_in', UUID_TO_BIN(?), UUID_TO_BIN(?), NOW())`,
-                        [
-                            req.shopId,
-                            supplier_id,
-                            total_cost,
-                            `Raw material purchase: ${batch_number || 'No batch'}`,
-                            batchId,
-                            req.session.userId
-                        ]
-                    );
-
-                    const [existingBalance] = await connection.execute(
-                        `SELECT id FROM supplier_balance WHERE shop_id = UUID_TO_BIN(?) AND supplier_id = UUID_TO_BIN(?)`,
-                        [req.shopId, supplier_id]
-                    );
-
-                    if (existingBalance.length === 0) {
-                        await connection.execute(
-                            `INSERT INTO supplier_balance (id, shop_id, supplier_id, total_debit, total_credit)
-                             VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(?), UUID_TO_BIN(?), ?, 0)`,
-                            [req.shopId, supplier_id, total_cost]
-                        );
-                    } else {
-                        await connection.execute(
-                            `UPDATE supplier_balance
-                             SET total_debit = total_debit + ?, updated_at = NOW()
-                             WHERE shop_id = UUID_TO_BIN(?) AND supplier_id = UUID_TO_BIN(?)`,
-                            [total_cost, req.shopId, supplier_id]
-                        );
-                    }
-                }
-            } else {
-                // For stock out or adjustment
-                await connection.execute(
-                    `UPDATE raw_materials
-                     SET current_stock = current_stock - ?, updated_at = NOW()
-                     WHERE id = UUID_TO_BIN(?)`,
-                    [parseFloat(quantity), raw_material_id]
-                );
-            }
-
-            await connection.commit();
-            connection.release();
-
-            res.json({
-                success: true,
-                message: 'Batch updated successfully'
-            });
-        } catch (error) {
-            await connection.rollback();
-            connection.release();
-            throw error;
-        }
-    } catch (err) {
-        console.error('Error updating batch:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error updating batch: ' + err.message
+        res.render('raw-materials/reports', {
+            title: 'Raw Material Reports',
+            shop: req.shop,
+            stats: { expiringCount: expiringCount[0].total, outOfStock: outOfStock[0].total, todayUsage: todayUsage[0].total || 0 },
+            chartData: JSON.stringify(chartData)
         });
+    } catch (err) {
+        res.status(500).render('error', { title: 'Error', message: 'Error loading reports', shop: req.shop });
     }
 });
 
-// DELETE batch
-router.delete('/batches/:id', requirePermissionOrAdmin('raw_materials.stock'), getShopInfo, async (req, res) => {
+// ============================================================
+// REPORT APIs
+// ============================================================
+router.post('/api/reports/today_usage', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
-        const batchId = req.params.id;
-
-        // Check if batch exists
-        const [existingBatches] = await pool.execute(
-            `SELECT * FROM raw_material_stock_movements 
-             WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [batchId, req.shopId]
+        const bm = branchScope(req, 'sm');
+        const [rows] = await pool.execute(
+            `SELECT sm.id, rm.name as material_name, sm.quantity, rm.unit_of_measure, sm.notes,
+                    DATE_FORMAT(sm.created_at, '%h:%i %p') as time,
+                    sm.reference_type
+             FROM raw_material_stock_movements sm
+             JOIN raw_materials rm ON sm.raw_material_id = rm.id
+             WHERE sm.shop_id = ? AND sm.movement_type = 'out'
+             AND (DATE(sm.movement_date) = CURDATE() OR DATE(sm.created_at) = CURDATE())${bm.sql}
+             ORDER BY sm.created_at DESC`,
+            [req.shopId, ...bm.args]
         );
-
-        if (existingBatches.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Batch not found'
-            });
-        }
-
-        const batch = existingBatches[0];
-        const materialId = batch.raw_material_id;
-
-        // Start transaction
-        const connection = await pool.getConnection();
-        await connection.beginTransaction();
-
-        try {
-            // Reverse the stock movement
-            if (batch.movement_type === 'in') {
-                // For stock in reversal, need to recalculate cost price
-                const [materialInfo] = await connection.execute(
-                    `SELECT cost_price, current_stock FROM raw_materials WHERE id = ?`,
-                    [materialId]
-                );
-
-                let newCostPrice = batch.unit_cost;
-                if (materialInfo.length > 0 && materialInfo[0].current_stock > batch.quantity) {
-                    const currentValue = materialInfo[0].cost_price * materialInfo[0].current_stock;
-                    const batchValue = batch.total_cost;
-                    const newTotalStock = materialInfo[0].current_stock - batch.quantity;
-                    newCostPrice = newTotalStock > 0 ? (currentValue - batchValue) / newTotalStock : 0;
-                }
-
-                await connection.execute(
-                    `UPDATE raw_materials 
-                     SET current_stock = current_stock - ?, cost_price = ?, updated_at = NOW()
-                     WHERE id = ?`,
-                    [batch.quantity, newCostPrice, materialId]
-                );
-
-                // Reverse supplier transaction
-                if (batch.supplier_id) {
-                    await connection.execute(
-                        `DELETE FROM supplier_transactions 
-                         WHERE reference_type = 'stock_in' AND reference_id = UUID_TO_BIN(?)`,
-                        [batchId]
-                    );
-
-                    await connection.execute(
-                        `UPDATE supplier_balance 
-                         SET total_debit = total_debit - ?, updated_at = NOW()
-                         WHERE supplier_id = ? AND shop_id = UUID_TO_BIN(?)`,
-                        [batch.total_cost, batch.supplier_id, req.shopId]
-                    );
-                }
-            } else {
-                await connection.execute(
-                    `UPDATE raw_materials 
-                     SET current_stock = current_stock + ?, updated_at = NOW()
-                     WHERE id = ?`,
-                    [batch.quantity, materialId]
-                );
-            }
-
-            // Delete the batch record
-            await connection.execute(
-                `DELETE FROM raw_material_stock_movements WHERE id = UUID_TO_BIN(?)`,
-                [batchId]
-            );
-
-            await connection.commit();
-            connection.release();
-
-            res.json({
-                success: true,
-                message: 'Batch deleted successfully'
-            });
-        } catch (error) {
-            await connection.rollback();
-            connection.release();
-            throw error;
-        }
+        res.json({ data: rows });
     } catch (err) {
-        console.error('Error deleting batch:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error deleting batch: ' + err.message
-        });
+        res.status(500).json({ error: err.message });
     }
 });
 
-// GET real-time stock alerts
-router.get('/alerts/real-time', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
+router.post('/api/reports/expiring', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
     try {
-        const [materials] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(id) as id,
-                name,
-                current_stock,
-                min_stock_level,
-                max_stock_level
-             FROM raw_materials 
-             WHERE shop_id = UUID_TO_BIN(?) AND is_active = TRUE`,
-            [req.shopId]
+        const bm = branchScope(req, 'sm');
+        const [rows] = await pool.execute(
+            `SELECT sm.id, rm.name, sm.batch_number, sm.expiry_date, DATEDIFF(sm.expiry_date, CURDATE()) as days_left, sm.quantity, s.name as supplier_name
+             FROM raw_material_stock_movements sm
+             JOIN raw_materials rm ON sm.raw_material_id = rm.id
+             LEFT JOIN suppliers s ON sm.supplier_id = s.id
+             WHERE sm.shop_id = ? AND sm.expiry_date IS NOT NULL AND sm.expiry_date <= DATE_ADD(CURDATE(), INTERVAL 60 DAY)${bm.sql}
+             ORDER BY sm.expiry_date ASC`,
+            [req.shopId, ...bm.args]
         );
-
-        const alerts = [];
-        materials.forEach(material => {
-            if (material.current_stock === 0) {
-                alerts.push({
-                    material_id: material.id,
-                    material_name: material.name,
-                    alert_type: 'critical_stock',
-                    alert_message: `${material.name} is out of stock`,
-                    current_value: 0,
-                    threshold_value: material.min_stock_level || 0,
-                    priority: 'high'
-                });
-            } else if (material.min_stock_level > 0 && material.current_stock <= material.min_stock_level) {
-                alerts.push({
-                    material_id: material.id,
-                    material_name: material.name,
-                    alert_type: 'low_stock',
-                    alert_message: `${material.name} is running low on stock (${material.current_stock} left, min: ${material.min_stock_level})`,
-                    current_value: material.current_stock,
-                    threshold_value: material.min_stock_level,
-                    priority: 'medium'
-                });
-            }
-        });
-
-        res.json({
-            success: true,
-            data: alerts,
-            total: alerts.length
-        });
+        res.json({ data: rows });
     } catch (err) {
-        console.error('Error fetching real-time alerts:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching alerts'
-        });
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/api/reports/out_of_stock', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
+    try {
+        const b = branchScope(req, 'rm');
+        const [rows] = await pool.execute(
+            `SELECT rm.id, rm.name, rm.sku, rm.category, rm.unit_of_measure, rm.min_stock_level, rm.current_stock
+             FROM raw_materials rm
+             WHERE rm.shop_id = ? AND rm.current_stock <= 0 AND rm.is_active = 1${b.sql}
+             ORDER BY rm.name ASC`,
+            [req.shopId, ...b.args]
+        );
+        res.json({ data: rows });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/api/reports/suppliers', requirePermissionOrAdmin('raw_materials.view'), getShopInfo, async (req, res) => {
+    try {
+        const bm = branchScope(req, 'sm');
+        const [rows] = await pool.execute(
+            `SELECT sm.id, s.name as supplier_name, rm.name as material_name, sm.quantity, sm.unit_cost, sm.total_cost, sm.movement_date, sm.batch_number
+             FROM raw_material_stock_movements sm
+             JOIN suppliers s ON sm.supplier_id = s.id
+             JOIN raw_materials rm ON sm.raw_material_id = rm.id
+             WHERE sm.shop_id = ? AND sm.movement_type = 'in'${bm.sql}
+             ORDER BY sm.movement_date DESC LIMIT 100`,
+            [req.shopId, ...bm.args]
+        );
+        res.json({ data: rows });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
 });
 

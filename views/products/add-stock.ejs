@@ -1,65 +1,97 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Stock - <%= shop.name %></title>
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+
     <style>
         :root {
-            --primary: #4e73df;
-            --success: #1cc88a;
-            --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
-            --secondary: #858796;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
+            --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
+            --shop-secondary: <%=(shop && shop.secondary_color) || '#592d86' %>;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --border-color: #e5e7eb;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --success: #16a36a;
+            --danger: #dc3545;
+            --warning: #e9a23b;
+            --info: #2698b8;
+        }
+
+        html[data-theme="dark"] {
+            --surface: #1e293b;
+            --surface-alt: #263449;
+            --border-color: #334155;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            background-color: #f5f7fa;
+            background: #f5f7fa;
+            color: var(--text-main);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
+        html[data-theme="dark"] body {
+            background: #0f172a;
+        }
+
         .dashboard-container {
-            padding: 80px 20px;
-            background-color: #f5f7fa;
+            padding: 80px 20px 30px;
             min-height: calc(100vh - 70px);
+            background: var(--page-bg, #f5f7fa);
         }
 
         .dashboard-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            gap: 15px;
+            margin-bottom: 24px;
+            padding: 20px 22px;
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: 0 3px 14px rgba(0,0,0,.035);
         }
 
         .dashboard-header h1 {
-            font-size: 1.8rem;
+            font-size: 1.65rem;
+            font-weight: 750;
             margin: 0;
-            color: var(--dark);
+            background: linear-gradient(120deg, var(--shop-primary), var(--shop-secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         .datetime {
-            color: var(--secondary);
-            font-size: 0.9rem;
-            margin-top: 5px;
+            color: var(--text-muted);
+            font-size: .85rem;
+            margin: 5px 0 0;
         }
 
         .shop-info {
             text-align: right;
+            color: var(--text-muted);
+            font-weight: 600;
         }
 
         .card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 3px 14px rgba(0,0,0,.035);
             margin-bottom: 20px;
         }
 
@@ -67,36 +99,243 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
         }
 
         .section-header h2 {
-            font-size: 1.2rem;
-            margin: 0;
             display: flex;
             align-items: center;
-            color: var(--dark);
+            gap: 10px;
+            font-size: 1.08rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-main);
         }
 
         .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
+            color: var(--shop-primary);
+        }
+
+        .form-label {
+            font-size: .85rem;
+            font-weight: 650;
+            color: var(--text-main);
+            margin-bottom: 7px;
+        }
+
+        .form-control,
+        .form-select {
+            border: 1px solid var(--border-color);
+            background-color: var(--surface);
+            color: var(--text-main);
+            border-radius: 9px;
+            min-height: 42px;
+            font-size: .9rem;
+        }
+
+        textarea.form-control {
+            min-height: auto;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--shop-primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--shop-primary) 15%, transparent);
+            background-color: var(--surface);
+            color: var(--text-main);
+        }
+
+        .form-control::placeholder {
+            color: var(--text-muted);
+            opacity: .8;
+        }
+
+        .input-group-text {
+            background: var(--surface-alt);
+            color: var(--text-muted);
+            border-color: var(--border-color);
+        }
+
+        .btn {
+            border-radius: 9px;
+            font-weight: 600;
+            padding: 9px 17px;
+            font-size: .88rem;
+            transition: .2s ease;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(120deg, var(--shop-primary), var(--shop-secondary));
+            color: #fff;
+            border: none;
+        }
+
+        .btn-gradient:hover {
+            color: #fff;
+            opacity: .9;
+            transform: translateY(-1px);
+        }
+
+        .btn-outline-gradient {
+            color: var(--shop-primary);
+            border: 1px solid var(--shop-primary);
+            background: transparent;
+        }
+
+        .btn-outline-gradient:hover {
+            color: #fff;
+            background: linear-gradient(120deg, var(--shop-primary), var(--shop-secondary));
+        }
+
+        .btn-outline-secondary {
+            color: var(--text-muted);
+            border-color: var(--border-color);
+        }
+
+        .btn-outline-secondary:hover {
+            background: var(--surface-alt);
+            color: var(--text-main);
+        }
+
+        .btn-success {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .action-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            text-decoration: none;
+            color: var(--text-main);
+            background: var(--surface-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 11px;
+            transition: .2s;
+            cursor: pointer;
+        }
+
+        .action-card:hover {
+            border-color: var(--shop-primary);
+            color: var(--shop-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,.06);
+        }
+
+        .action-icon {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        }
+
+        .action-card p {
+            margin: 0;
+            font-size: .85rem;
+            font-weight: 650;
+        }
+
+        .badge {
+            border-radius: 7px;
+            font-size: .75rem;
+            font-weight: 650;
+            padding: 6px 9px;
         }
 
         .stock-row {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            border-left: 4px solid var(--primary);
-            transition: all 0.3s;
+            padding: 18px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--shop-primary);
+            border-radius: 11px;
+            background: var(--surface-alt);
+            transition: .2s;
         }
 
         .stock-row:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 5px 16px rgba(0,0,0,.05);
+        }
+
+        .stock-row .form-control {
+            background: var(--surface);
+        }
+
+        .buying-price-input {
+            border-left: 3px solid var(--warning) !important;
+        }
+
+        .remove-row {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .remove-row:hover {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box > i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            z-index: 2;
+        }
+
+        .search-box .form-control {
+            padding-left: 43px;
+            height: 48px;
+        }
+
+        .product-list {
+            display: none;
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            max-height: 320px;
+            overflow-y: auto;
+            z-index: 1050;
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 8px 25px rgba(0,0,0,.12);
+        }
+
+        .product-item {
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            color: var(--text-main);
+            transition: .15s;
+        }
+
+        .product-item:hover {
+            background: var(--surface-alt);
+        }
+
+        .product-item:last-child {
+            border-bottom: none;
         }
 
         .product-search-results {
@@ -107,261 +346,202 @@
             z-index: 1050;
             max-height: 260px;
             overflow-y: auto;
-            background: #fff;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
-            margin-top: 2px;
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: 9px;
+            box-shadow: 0 6px 16px rgba(0,0,0,.12);
+            margin-top: 4px;
         }
 
         .product-search-item {
-            padding: 8px 12px;
+            padding: 10px 12px;
             cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
+            color: var(--text-main);
         }
 
         .product-search-item:hover {
-            background: #f1f5ff;
+            background: var(--surface-alt);
         }
 
         .product-search-empty {
-            padding: 10px 12px;
-            color: #6b7280;
-            font-size: 0.9rem;
-        }
-
-        .remove-row {
-            color: var(--danger);
-            cursor: pointer;
-            transition: color 0.3s;
-        }
-
-        .remove-row:hover {
-            color: #c82333;
-        }
-
-        .total-card {
-            background: linear-gradient(135deg, var(--primary) 0%, #764ba2 100%);
-            color: white;
-            border-radius: 10px;
-            padding: 20px;
-            margin-top: 20px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .total-card h4 {
-            margin: 0;
-            font-size: 1.8rem;
-        }
-
-        .total-card .label {
-            font-size: 0.9rem;
-            opacity: 0.9;
-        }
-
-        .search-box {
-            position: relative;
-            margin-bottom: 20px;
-        }
-
-        .search-box .form-control {
-            padding-left: 40px;
-            border-radius: 8px;
-            border: 1px solid #e5e7eb;
-        }
-
-        .search-box i {
-            position: absolute;
-            left: 15px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--secondary);
-        }
-
-        .product-list {
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            margin-top: 10px;
-            background: white;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            position: absolute;
-            width: 100%;
-            z-index: 1000;
-            display: none;
-        }
-
-        .product-item {
-            padding: 12px 15px;
-            border-bottom: 1px solid #eee;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-
-        .product-item:hover {
-            background: #f8f9fa;
-        }
-
-        .product-item:last-child {
-            border-bottom: none;
-        }
-
-        .badge {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35em 0.65em;
-        }
-
-        .stock-badge {
-            min-width: 70px;
+            padding: 12px;
+            color: var(--text-muted);
+            font-size: .9rem;
         }
 
         .empty-state {
             text-align: center;
-            padding: 3rem 0;
+            padding: 45px 15px;
+            color: var(--text-muted);
         }
 
         .empty-state-icon {
             font-size: 3rem;
-            color: var(--secondary);
-            margin-bottom: 1rem;
+            margin-bottom: 14px;
+            color: var(--shop-primary);
+            opacity: .65;
         }
 
-        .action-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
+        .total-card {
+            padding: 22px;
+            margin: 20px 0;
+            border-radius: 14px;
+            color: #fff;
+            background: linear-gradient(120deg, var(--shop-primary), var(--shop-secondary));
+            box-shadow: 0 5px 18px rgba(0,0,0,.12);
         }
 
-        .action-card {
-            background: white;
-            border-radius: 8px;
-            padding: 15px 10px;
-            text-align: center;
-            text-decoration: none;
-            color: var(--dark);
-            transition: all 0.3s;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            border: 1px solid #eee;
-            cursor: pointer;
+        .total-card .label {
+            font-size: .8rem;
+            opacity: .85;
+            margin-bottom: 7px;
         }
 
-        .action-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary);
-            color: var(--primary);
-        }
-
-        .action-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            font-size: 1.2rem;
-            color: white;
-        }
-
-        .form-control, .form-select {
-            border-radius: 8px;
-            border: 1px solid #e5e7eb;
-            transition: border-color 0.3s;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
-        }
-
-        .btn {
-            border-radius: 8px;
-            font-weight: 500;
-            padding: 8px 20px;
-        }
-
-        .btn-primary {
-            background-color: var(--primary);
-            border-color: var(--primary);
-        }
-
-        .btn-primary:hover {
-            background-color: #2e59d9;
-            border-color: #2e59d9;
-        }
-
-        .btn-success {
-            background-color: var(--success);
-            border-color: var(--success);
-        }
-
-        .btn-outline-secondary {
-            color: var(--secondary);
-            border-color: var(--secondary);
-        }
-
-        .price-info {
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 6px;
-            margin-top: 5px;
-            border-left: 3px solid var(--success);
-        }
-
-        .price-info small {
-            display: block;
-            margin-bottom: 3px;
-        }
-
-        .buying-price-input {
-            border-left: 3px solid var(--warning) !important;
+        .total-card h4 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 750;
+            overflow-wrap: anywhere;
         }
 
         .supplier-balance-card {
-            background: linear-gradient(135deg, var(--info) 0%, #17a2b8 100%);
+            padding: 17px;
+            border-radius: 11px;
+            background: linear-gradient(120deg, var(--shop-secondary), var(--shop-primary));
             color: white;
-            border-radius: 10px;
-            padding: 15px;
-            margin-top: 10px;
         }
 
         .supplier-balance-card .label {
-            font-size: 0.8rem;
-            opacity: 0.9;
+            font-size: .8rem;
+            opacity: .85;
         }
 
         .supplier-balance-card h5 {
-            margin: 0;
-            font-size: 1.2rem;
-        }
-
-        .optional-field {
-            opacity: 0.8;
+            font-size: 1.3rem;
+            font-weight: 750;
+            margin: 3px 0;
         }
 
         .optional-field label:after {
             content: " (Optional)";
-            font-size: 0.8em;
-            color: var(--secondary);
+            color: var(--text-muted);
+            font-size: .78em;
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        .stock-badge {
+            min-width: 65px;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 13px;
+        }
+
+        @media(max-width: 992px) {
+            .action-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .total-card h4 {
+                font-size: 1.15rem;
+            }
+        }
+
+        @media(max-width: 768px) {
+            .dashboard-container {
+                padding: 75px 12px 20px;
+            }
+
+            .dashboard-header {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 17px;
+            }
+
+            .dashboard-header h1 {
+                font-size: 1.4rem;
+            }
+
+            .shop-info {
+                text-align: left;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .section-header {
+                align-items: flex-start;
+            }
+
+            .stock-row {
+                padding: 14px;
+            }
+
+            .stock-row .row > div {
+                margin-bottom: 12px;
+            }
+
+            .total-card .row > div {
+                margin-bottom: 17px;
+            }
+
+            .total-card h4 {
+                font-size: 1.15rem;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .action-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 9px;
+            }
+
+            .action-card {
+                padding: 11px 9px;
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .action-card p {
+                font-size: .78rem;
+            }
+
+            .section-header h2 {
+                font-size: .95rem;
+            }
+
+            .action-buttons {
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+                width: 100%;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+            }
         }
 
         @media print {
             .no-print {
                 display: none !important;
             }
-            
+
             body {
                 font-size: 12pt;
-                padding: 0;
             }
-            
+
             .card {
                 box-shadow: none;
                 border: 1px solid #ddd;
@@ -369,1129 +549,1002 @@
         }
     </style>
 </head>
+
 <body>
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="dashboard-header">
-            <div>
-                <h1><i class="fas fa-plus-circle me-2"></i>Add Stock</h1>
-                <p class="datetime" id="datetime"></p>
+<div class="dashboard-container">
+
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="fas fa-plus-circle me-2"></i>Add Stock</h1>
+            <p class="datetime" id="datetime"></p>
+        </div>
+        <div class="shop-info">
+            <p class="mb-0"><i class="fas fa-store me-1"></i> <%= shop.name %></p>
+        </div>
+    </div>
+
+    <!-- Stock Information -->
+    <div class="card">
+        <div class="section-header">
+            <h2><i class="fas fa-info-circle"></i> Stock Information</h2>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <label class="form-label">Batch Number</label>
+                <input type="text" class="form-control" id="batchNumber"
+                       placeholder="Optional - batch tracking">
+                <small class="text-muted">Leave empty for auto-generated batch</small>
             </div>
-            <div class="shop-info">
-                <p><i class="fas fa-store"></i> <%= shop.name %></p>
+
+            <div class="col-md-3 optional-field">
+                <label class="form-label">Supplier</label>
+                <select class="form-select" id="supplierSelect">
+                    <option value="">No Supplier (Self Purchase)</option>
+                    <% suppliers.forEach(function(supplier) { %>
+                        <option value="<%= supplier.id %>">
+                            <%= supplier.name %>
+                            <% if(supplier.contact_person) { %>
+                                (<%= supplier.contact_person %>)
+                            <% } %>
+                        </option>
+                    <% }); %>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Transaction Type</label>
+                <select class="form-select" id="transactionType">
+                    <option value="cash">Cash Purchase</option>
+                    <option value="credit">Credit Purchase</option>
+                    <option value="partial">Partial Payment</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Payment Amount (₨)</label>
+                <div class="input-group">
+                    <span class="input-group-text">₨</span>
+                    <input type="number" step="0.01" class="form-control"
+                           id="paymentAmount" value="0" min="0"
+                           placeholder="Amount paid now">
+                </div>
+                <small class="text-muted">For partial or cash payments</small>
             </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Notes</label>
+                <textarea class="form-control" id="notes" rows="3"
+                          placeholder="Any special notes about this stock addition"></textarea>
             </div>
-            <div class="action-grid">
-                <a href="/products" class="action-card">
-                    <div class="action-icon bg-primary">
-                        <i class="fas fa-arrow-left"></i>
-                    </div>
-                    <p>Back to Products</p>
-                </a>
-                
-                <div class="action-card" onclick="document.getElementById('productSearch').focus()">
-                    <div class="action-icon bg-success">
-                        <i class="fas fa-search"></i>
-                    </div>
-                    <p>Search Products</p>
-                </div>
-                
-                <a href="/raw" class="action-card">
-                    <div class="action-icon bg-info">
-                        <i class="fas fa-flask"></i>
-                    </div>
-                    <p>Raw Materials</p>
-                </a>
-                
-                <a href="/suppliers" class="action-card">
-                    <div class="action-icon bg-warning">
-                        <i class="fas fa-truck"></i>
-                    </div>
-                    <p>Suppliers</p>
-                </a>
-            </div>
-        </div>
 
-        <!-- Stock Information Card -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-info-circle"></i> Stock Information</h2>
-            </div>
-            <div class="row g-3 mb-4">
-                <div class="col-md-3">
-                    <label class="form-label">Batch Number</label>
-                    <input type="text" class="form-control" id="batchNumber" 
-                           placeholder="Optional - for batch tracking">
-                    <small class="text-muted">Leave empty for auto-generated batch</small>
-                </div>
-                <div class="col-md-3 optional-field">
-                    <label class="form-label">Supplier</label>
-                    <select class="form-select" id="supplierSelect">
-                        <option value="">No Supplier (Self Purchase)</option>
-                        <% suppliers.forEach(function(supplier) { %>
-                            <option value="<%= supplier.id %>">
-                                <%= supplier.name %> <% if(supplier.contact_person) { %>(<%= supplier.contact_person %>)<% } %>
-                            </option>
-                        <% }); %>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Transaction Type</label>
-                    <select class="form-select" id="transactionType">
-                        <option value="cash">Cash Purchase</option>
-                        <option value="credit">Credit Purchase</option>
-                        <option value="partial">Partial Payment</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Payment Amount (₨)</label>
-                    <div class="input-group">
-                        <span class="input-group-text">₨</span>
-                        <input type="number" step="0.01" class="form-control" id="paymentAmount" 
-                               value="0" min="0" placeholder="Amount paid now">
-                    </div>
-                    <small class="text-muted">For partial or cash payments</small>
-                </div>
-            </div>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label">Notes</label>
-                    <textarea class="form-control" id="notes" rows="2" 
-                              placeholder="Any special notes about this stock addition"></textarea>
-                </div>
-                <div class="col-md-6">
-                    <!-- Supplier Balance Display (Only shown when supplier is selected) -->
-                    <div id="supplierBalanceContainer" class="supplier-balance-card" style="display: none;">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="label">Supplier Balance</div>
-                                <h5 id="supplierBalance">₨0.00</h5>
-                            </div>
-                            <div id="balanceStatus" class="badge bg-info">Neutral</div>
+            <div class="col-md-6">
+                <div id="supplierBalanceContainer" class="supplier-balance-card" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="label">Supplier Balance</div>
+                            <h5 id="supplierBalance">₨0.00</h5>
                         </div>
-                        <div class="small mt-2">
-                            <span id="totalPurchaseAmount">Total Purchase: ₨0.00</span>
-                        </div>
-                        <div class="small">
-                            <span id="newBalance">New Balance: ₨0.00</span>
-                        </div>
+                        <div id="balanceStatus" class="badge bg-info">Neutral</div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Product Search Card -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-search"></i> Search & Add Products</h2>
-                <span class="badge bg-primary" id="entryCount">0 items</span>
-            </div>
-            
-            <div class="search-box">
-                <i class="fas fa-search"></i>
-                <input type="text" class="form-control" id="productSearch" 
-                       placeholder="Type product name, SKU, or category to search...">
-                <div class="product-list" id="productList">
-                    <!-- Products will be populated here -->
-                </div>
-            </div>
-        </div>
-
-        <!-- Stock Entries Card -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-list"></i> Stock Entries</h2>
-                <button class="btn btn-outline-primary btn-sm" onclick="addEmptyRow()">
-                    <i class="fas fa-plus me-1"></i>Add Empty Row
-                </button>
-            </div>
-            
-            <div id="stockEntriesContainer">
-                <!-- Stock entries will be added here -->
-                <div class="empty-state" id="emptyState">
-                    <div class="empty-state-icon">
-                        <i class="fas fa-box-open"></i>
+                    <div class="small mt-2">
+                        <span id="totalPurchaseAmount">Total Purchase: ₨0.00</span>
                     </div>
-                    <h5>No products added yet</h5>
-                    <p class="text-muted mb-3">Search and add products above or use the "Add Empty Row" button</p>
-                    <button class="btn btn-primary" onclick="document.getElementById('productSearch').focus()">
-                        <i class="fas fa-search me-2"></i>Search Products
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Totals Card -->
-        <div class="total-card">
-            <div class="row">
-                <div class="col-md-2">
-                    <div class="label">Total Products</div>
-                    <h4 id="totalProducts">0</h4>
-                </div>
-                <div class="col-md-2">
-                    <div class="label">Total Quantity</div>
-                    <h4 id="totalQuantity">0</h4>
-                </div>
-                <div class="col-md-2">
-                    <div class="label">Buying Value</div>
-                    <h4 id="totalBuyingValue">₨0.00</h4>
-                </div>
-                <div class="col-md-2">
-                    <div class="label">Selling Value</div>
-                    <h4 id="totalSellingValue">₨0.00</h4>
-                </div>
-                <div class="col-md-2">
-                    <div class="label">Total Value</div>
-                    <h4 id="totalValue">₨0.00</h4>
-                </div>
-                <div class="col-md-2">
-                    <div class="label">Profit Margin</div>
-                    <h4 id="profitMargin">0%</h4>
-                </div>
-            </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="card no-print">
-            <div class="d-flex justify-content-between">
-                <button class="btn btn-outline-secondary" onclick="window.location.href='/products'">
-                    <i class="fas fa-times me-2"></i>Cancel
-                </button>
-                <div>
-                    <button class="btn btn-outline-primary me-2" onclick="clearAllEntries()">
-                        <i class="fas fa-trash-alt me-2"></i>Clear All
-                    </button>
-                    <button class="btn btn-success" id="submitStock">
-                        <i class="fas fa-check me-2"></i>Submit Stock
-                    </button>
+                    <div class="small">
+                        <span id="newBalance">New Balance: ₨0.00</span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Loading Modal -->
-    <div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-sm">
-            <div class="modal-content">
-                <div class="modal-body text-center py-4">
-                    <div class="spinner-border text-primary mb-3" role="status"></div>
-                    <p>Processing stock addition...</p>
-                </div>
+    <!-- Product Search -->
+    <div class="card">
+        <div class="section-header">
+            <h2><i class="fas fa-search"></i> Search & Add Products</h2>
+            <span class="badge text-bg-primary" id="entryCount">0 items</span>
+        </div>
+
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" class="form-control" id="productSearch"
+                   placeholder="Type product name, SKU, or category to search...">
+            <div class="product-list" id="productList"></div>
+        </div>
+    </div>
+
+    <!-- Stock Entries -->
+    <div class="card">
+        <div class="section-header">
+            <h2><i class="fas fa-list"></i> Stock Entries</h2>
+            <button class="btn btn-outline-gradient btn-sm" onclick="addEmptyRow()">
+                <i class="fas fa-plus me-1"></i> Add Empty Row
+            </button>
+        </div>
+
+        <div id="stockEntriesContainer">
+            <div class="empty-state" id="emptyState">
+                <div class="empty-state-icon"><i class="fas fa-box-open"></i></div>
+                <h5>No products added yet</h5>
+                <p class="text-muted mb-3">
+                    Search and add products above or use the Add Empty Row button
+                </p>
+                <button class="btn btn-gradient" onclick="document.getElementById('productSearch').focus()">
+                    <i class="fas fa-search me-2"></i> Search Products
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- Products data container -->
-    <div id="productsData" data-products='<%= JSON.stringify(products || []) %>'></div>
+    <!-- Totals -->
+    <div class="total-card">
+        <div class="row">
+            <div class="col-6 col-md-2">
+                <div class="label">Total Products</div>
+                <h4 id="totalProducts">0</h4>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="label">Total Quantity</div>
+                <h4 id="totalQuantity">0</h4>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="label">Buying Value</div>
+                <h4 id="totalBuyingValue">₨0.00</h4>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="label">Selling Value</div>
+                <h4 id="totalSellingValue">₨0.00</h4>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="label">Total Value</div>
+                <h4 id="totalValue">₨0.00</h4>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="label">Profit Margin</div>
+                <h4 id="profitMargin">0%</h4>
+            </div>
+        </div>
+    </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-    <script>
-        // Toastr configuration
-        toastr.options = {
-            "closeButton": true,
-            "progressBar": true,
-            "positionClass": "toast-top-right",
-            "timeOut": "3000"
+    <!-- Actions -->
+    <div class="card no-print">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <button class="btn btn-outline-secondary" onclick="window.location.href='/products'">
+                <i class="fas fa-times me-2"></i> Cancel
+            </button>
+
+            <div class="action-buttons">
+                <button class="btn btn-outline-danger me-2" onclick="clearAllEntries()">
+                    <i class="fas fa-trash-alt me-2"></i> Clear All
+                </button>
+                <button class="btn btn-gradient" id="submitStock">
+                    <i class="fas fa-check me-2"></i> Submit Stock
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border mb-3" style="color:var(--shop-primary)" role="status"></div>
+                <p class="mb-0">Processing stock addition...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="productsData" data-products='<%= JSON.stringify(products || []) %>'></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+<script>
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: "toast-top-right",
+        timeOut: "3000"
+    };
+
+    function updateDateTime() {
+        const now = new Date();
+        const options = {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
         };
+        document.getElementById('datetime').textContent =
+            now.toLocaleDateString('en-IN', options);
+    }
 
-        // Update datetime
-        function updateDateTime() {
-            const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            };
-            document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', options);
+    setInterval(updateDateTime, 60000);
+    updateDateTime();
+
+    let products = [];
+    let stockEntries = [];
+    let entryCounter = 0;
+    let supplierBalance = 0;
+    let totalBuyingValue = 0;
+    let totalSellingValue = 0;
+
+    function parseNumber(value, defaultValue = 0) {
+        if (value === null || value === undefined || value === '') {
+            return defaultValue;
         }
-        setInterval(updateDateTime, 60000);
-        updateDateTime();
+        const num = parseFloat(value);
+        return isNaN(num) ? defaultValue : num;
+    }
 
-        // Initialize global variables
-        let products = [];
-        let stockEntries = [];
-        let entryCounter = 0;
-        let supplierBalance = 0;
-        let totalBuyingValue = 0;
-        let totalSellingValue = 0;
+    function formatCurrency(value) {
+        return parseNumber(value).toFixed(2);
+    }
 
-        // Helper function to parse numeric values safely
-        function parseNumber(value, defaultValue = 0) {
-            if (value === null || value === undefined || value === '') {
-                return defaultValue;
-            }
-            const num = parseFloat(value);
-            return isNaN(num) ? defaultValue : num;
-        }
+    function escapeHtml(unsafe) {
+        if (unsafe === null || unsafe === undefined) return '';
+        return String(unsafe)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
 
-        // Helper function to format currency
-        function formatCurrency(value) {
-            return parseNumber(value).toFixed(2);
-        }
-
-        // Helper function to escape HTML
-        function escapeHtml(unsafe) {
-            if (unsafe === null || unsafe === undefined) return '';
-            return String(unsafe)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
-
-        // Load products data
-        function loadProducts() {
-            console.log('Loading products data...');
-            
-            // Method 1: Try to get from data attribute
-            try {
-                const productsDataElement = document.getElementById('productsData');
-                if (productsDataElement) {
-                    const productsData = productsDataElement.getAttribute('data-products');
-                    if (productsData && productsData !== 'undefined' && productsData !== 'null' && productsData !== '[]') {
-                        products = JSON.parse(productsData);
-                        console.log('Products loaded from server data:', products.length);
-                        if (products.length > 0) return; // Successfully loaded
-                    }
+    function loadProducts() {
+        try {
+            const element = document.getElementById('productsData');
+            if (element) {
+                const raw = element.getAttribute('data-products');
+                if (raw && raw !== 'undefined' && raw !== 'null' && raw !== '[]') {
+                    products = JSON.parse(raw);
+                    if (products.length > 0) return;
                 }
-            } catch (error) {
-                console.warn('Could not parse products from server data:', error);
             }
+        } catch (error) {
+            console.warn('Could not parse products:', error);
+        }
 
-            // Method 2: If no products, fetch from API
-            console.log('No products in initial load, fetching from API...');
-            fetch('/products/list/active', {
-                credentials: 'include'
-            })
+        fetch('/products/list/active', { credentials: 'include' })
             .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 return response.json();
             })
             .then(data => {
                 if (data.success && Array.isArray(data.products)) {
                     products = data.products;
-                    console.log('Products loaded via API:', products.length);
-                    
-                    // Cache for next time
                     try {
                         localStorage.setItem('cachedProducts', JSON.stringify(products));
-                    } catch (e) {
-                        console.warn('Could not cache products:', e);
-                    }
+                    } catch (e) {}
                 } else {
-                    console.error('API returned error:', data.message);
                     loadFromCache();
                 }
             })
             .catch(error => {
-                console.error('Error loading products:', error);
+                console.error(error);
                 loadFromCache();
             });
-        }
+    }
 
-        // Load from cache as fallback
-        function loadFromCache() {
-            try {
-                const cached = localStorage.getItem('cachedProducts');
-                if (cached) {
-                    products = JSON.parse(cached);
-                    console.log('Loaded products from cache:', products.length);
-                } else {
-                    console.warn('No cached products available');
-                }
-            } catch (e) {
-                console.error('Error loading from cache:', e);
-            }
+    function loadFromCache() {
+        try {
+            const cached = localStorage.getItem('cachedProducts');
+            if (cached) products = JSON.parse(cached);
+        } catch (e) {
+            console.error(e);
         }
+    }
 
-        // Initialize on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            loadProducts();
-            
-            // Set up event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        loadProducts();
+
+        document.getElementById('productSearch').addEventListener('input', searchProducts);
+        document.getElementById('supplierSelect').addEventListener('change', updateSupplierBalance);
+        document.getElementById('transactionType').addEventListener('change', updatePaymentField);
+        document.getElementById('paymentAmount').addEventListener('input', updateBalanceDisplay);
+        document.getElementById('submitStock').addEventListener('click', submitStock);
+
+        document.addEventListener('click', function(e) {
+            const productList = document.getElementById('productList');
             const searchInput = document.getElementById('productSearch');
-            if (searchInput) {
-                searchInput.addEventListener('input', searchProducts);
+
+            if (productList && searchInput &&
+                !searchInput.contains(e.target) && !productList.contains(e.target)) {
+                productList.style.display = 'none';
             }
-            
-            const supplierSelect = document.getElementById('supplierSelect');
-            if (supplierSelect) {
-                supplierSelect.addEventListener('change', updateSupplierBalance);
-            }
-            
-            const transactionType = document.getElementById('transactionType');
-            if (transactionType) {
-                transactionType.addEventListener('change', updatePaymentField);
-            }
-            
-            const paymentAmount = document.getElementById('paymentAmount');
-            if (paymentAmount) {
-                paymentAmount.addEventListener('input', updateBalanceDisplay);
-            }
-            
-            const submitBtn = document.getElementById('submitStock');
-            if (submitBtn) {
-                submitBtn.addEventListener('click', submitStock);
-            }
-            
-            // Close search results when clicking outside
-            document.addEventListener('click', function(e) {
-                const productList = document.getElementById('productList');
-                const searchInput = document.getElementById('productSearch');
-                
-                if (productList && searchInput && 
-                    !searchInput.contains(e.target) && !productList.contains(e.target)) {
-                    productList.style.display = 'none';
-                }
-            });
-            
-            // Initialize payment field
-            updatePaymentField();
         });
 
-        // Update payment field based on transaction type
-        function updatePaymentField() {
-            const transactionType = document.getElementById('transactionType').value;
-            const paymentAmountInput = document.getElementById('paymentAmount');
-            const supplierSelect = document.getElementById('supplierSelect');
-            const hasSupplier = supplierSelect.value !== '';
-            
-            if (transactionType === 'cash') {
+        updatePaymentField();
+    });
+
+    function updatePaymentField() {
+        const transactionType = document.getElementById('transactionType').value;
+        const paymentAmountInput = document.getElementById('paymentAmount');
+        const supplierSelect = document.getElementById('supplierSelect');
+        const hasSupplier = supplierSelect.value !== '';
+
+        if (transactionType === 'cash') {
+            paymentAmountInput.value = totalBuyingValue;
+            paymentAmountInput.readOnly = false;
+        } else if (transactionType === 'credit') {
+            paymentAmountInput.value = '0';
+            paymentAmountInput.readOnly = true;
+
+            if (!hasSupplier) {
+                document.getElementById('transactionType').value = 'cash';
                 paymentAmountInput.value = totalBuyingValue;
                 paymentAmountInput.readOnly = false;
-            } else if (transactionType === 'credit') {
-                paymentAmountInput.value = '0';
-                paymentAmountInput.readOnly = true;
-                if (!hasSupplier) {
-                    // If credit but no supplier, change to cash
-                    document.getElementById('transactionType').value = 'cash';
-                    paymentAmountInput.value = totalBuyingValue;
-                    paymentAmountInput.readOnly = false;
-                    toastr.info('Credit purchase requires a supplier. Changed to cash purchase.');
-                }
-            } else {
-                paymentAmountInput.value = '0';
-                paymentAmountInput.readOnly = false;
-                paymentAmountInput.placeholder = 'Enter partial payment amount';
+                toastr.info('Credit purchase requires a supplier. Changed to cash purchase.');
             }
-            
-            if (supplierSelect.value) {
-                updateBalanceDisplay();
-            }
+        } else {
+            paymentAmountInput.value = '0';
+            paymentAmountInput.readOnly = false;
+            paymentAmountInput.placeholder = 'Enter partial payment amount';
         }
 
-        // Search products function
-        function searchProducts() {
-            const searchTerm = this.value.toLowerCase().trim();
-            const productList = document.getElementById('productList');
-            
-            if (!productList) return;
-            
-            if (searchTerm.length < 2) {
-                productList.style.display = 'none';
-                productList.innerHTML = '';
-                return;
-            }
+        if (supplierSelect.value) updateBalanceDisplay();
+    }
 
-            console.log('Searching for:', searchTerm);
-            
-            if (!Array.isArray(products) || products.length === 0) {
-                productList.innerHTML = '<div class="p-3 text-center text-muted">Loading products...</div>';
-                productList.style.display = 'block';
-                
-                loadProducts();
-                setTimeout(() => searchProducts(), 500);
-                return;
-            }
+    function searchProducts() {
+        const searchTerm = this.value.toLowerCase().trim();
+        const productList = document.getElementById('productList');
 
-            const filteredProducts = products.filter(product => {
-                if (!product || typeof product !== 'object') return false;
-                
-                const name = (product.name || '').toLowerCase();
-                const sku = (product.sku || '').toLowerCase();
-                const category = (product.category || '').toLowerCase();
-                const brand = (product.brand || '').toLowerCase();
-                
-                return name.includes(searchTerm) || 
-                       sku.includes(searchTerm) || 
-                       category.includes(searchTerm) || 
-                       brand.includes(searchTerm);
-            });
-
-            console.log('Found products:', filteredProducts.length);
-
-            if (filteredProducts.length > 0) {
-                productList.innerHTML = filteredProducts.map(product => {
-                    const name = escapeHtml(product.name || 'Unnamed Product');
-                    const sku = product.sku ? escapeHtml(product.sku) : '';
-                    const category = product.category ? escapeHtml(product.category) : '';
-                    const currentStock = parseNumber(product.current_stock);
-                    const stockBadgeClass = currentStock <= 5 ? 'bg-warning' : 'bg-info';
-                    
-                    return `
-                        <div class="product-item" onclick="addProductToStock('${product.id}')">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>${name}</strong>
-                                    ${sku ? `<small class="text-muted ms-2">SKU: ${sku}</small>` : ''}
-                                    ${category ? `<div class="small text-muted">${category}</div>` : ''}
-                                </div>
-                                <div>
-                                    <span class="badge stock-badge ${stockBadgeClass}">
-                                        <i class="fas fa-cube me-1"></i>${currentStock}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-                productList.style.display = 'block';
-            } else {
-                productList.innerHTML = '<div class="p-3 text-center text-muted">No products found. Try a different search term.</div>';
-                productList.style.display = 'block';
-            }
+        if (searchTerm.length < 2) {
+            productList.style.display = 'none';
+            productList.innerHTML = '';
+            return;
         }
 
-        // Add product to stock entries
-        window.addProductToStock = async function(productId) {
-            console.log('Adding product to stock:', productId);
-            
-            try {
-                // Hide search results
-                const searchInput = document.getElementById('productSearch');
-                const productList = document.getElementById('productList');
-                if (searchInput) searchInput.value = '';
-                if (productList) {
-                    productList.style.display = 'none';
-                    productList.innerHTML = '';
-                }
+        if (!Array.isArray(products) || products.length === 0) {
+            productList.innerHTML = '<div class="p-3 text-center text-muted">Loading products...</div>';
+            productList.style.display = 'block';
+            loadProducts();
+            setTimeout(() => searchProducts.call(this), 500);
+            return;
+        }
 
-                // Check if product already exists in entries
-                const existingEntry = stockEntries.find(entry => entry.product_id === productId);
-                if (existingEntry) {
-                    const input = document.querySelector(`[data-product-id="${productId}"] .stock-quantity`);
-                    if (input) {
-                        input.focus();
-                        input.select();
-                    }
-                    toastr.info('Product already in list. You can update the quantity.');
-                    return;
-                }
+        const filteredProducts = products.filter(product => {
+            if (!product || typeof product !== 'object') return false;
 
-                // Fetch product details
-                console.log('Fetching product details for:', productId);
-                const response = await fetch(`/products/${productId}/details`, {
-                    credentials: 'include'
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                }
-                
-                const data = await response.json();
+            const name = (product.name || '').toLowerCase();
+            const sku = (product.sku || '').toLowerCase();
+            const category = (product.category || '').toLowerCase();
+            const brand = (product.brand || '').toLowerCase();
 
-                if (!data.success) {
-                    toastr.error(data.message || 'Failed to load product details');
-                    return;
-                }
+            return name.includes(searchTerm) ||
+                sku.includes(searchTerm) ||
+                category.includes(searchTerm) ||
+                brand.includes(searchTerm);
+        });
 
-                const product = data.product;
-                
-                // Get selling price (you might need to add this to your API response)
-                const sellingPrice = parseNumber(product.selling_price) || 
-                                   (parseNumber(product.avg_cost) * 1.3); // 30% markup if no selling price
-                
-                // Use last purchase price if available, otherwise use avg cost
-                const lastPurchasePrice = parseNumber(product.last_purchase_price);
-                const avgCost = parseNumber(product.avg_cost);
+        if (filteredProducts.length > 0) {
+            productList.innerHTML = filteredProducts.map(product => {
+                const name = escapeHtml(product.name || 'Unnamed Product');
+                const sku = product.sku ? escapeHtml(product.sku) : '';
+                const category = product.category ? escapeHtml(product.category) : '';
                 const currentStock = parseNumber(product.current_stock);
-                
-                // Buying price starts as last purchase price or avg cost
-                const buyingPrice = lastPurchasePrice > 0 ? lastPurchasePrice : (avgCost > 0 ? avgCost : 0);
-                
-                // Create new entry
-                entryCounter++;
-                const entryId = `entry-${entryCounter}`;
-                
-                const entry = {
-                    id: entryId,
-                    product_id: productId,
-                    product_name: product.name,
-                    product_sku: product.sku,
-                    product_category: product.category,
-                    current_stock: currentStock,
-                    buying_price: buyingPrice,
-                    selling_price: sellingPrice,
-                    quantity: 1,
-                    buying_total: buyingPrice,
-                    selling_total: sellingPrice
-                };
+                const stockBadgeClass = currentStock <= 5 ? 'bg-warning' : 'bg-info';
 
-                stockEntries.push(entry);
-                console.log('Added entry:', entry);
-
-                // Hide empty state if shown
-                const emptyState = document.getElementById('emptyState');
-                if (emptyState) emptyState.style.display = 'none';
-
-                // Add to DOM
-                const entryElement = document.createElement('div');
-                entryElement.className = 'stock-row';
-                entryElement.id = entryId;
-                entryElement.setAttribute('data-product-id', productId);
-                entryElement.innerHTML = `
-                    <div class="row align-items-center">
-                        <div class="col-md-3">
-                            <div class="d-flex align-items-center">
-                                <div class="me-3">
-                                    <i class="fas fa-box text-primary" style="font-size: 1.5rem;"></i>
-                                </div>
-                                <div>
-                                    <strong>${escapeHtml(product.name || '')}</strong>
-                                    ${product.sku ? `<div class="small text-muted">SKU: ${escapeHtml(product.sku)}</div>` : ''}
-                                    ${product.category ? `<div class="small text-muted">${escapeHtml(product.category)}</div>` : ''}
-                                    <div class="small text-muted">
-                                        <i class="fas fa-cube me-1"></i>Current Stock: 
-                                        <span class="badge bg-secondary ms-1">${currentStock}</span>
-                                    </div>
-                                </div>
+                return `
+                    <div class="product-item" onclick="addProductToStock('${escapeHtml(product.id)}')">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${name}</strong>
+                                ${sku ? `<small class="text-muted ms-2">SKU: ${sku}</small>` : ''}
+                                ${category ? `<div class="small text-muted">${category}</div>` : ''}
                             </div>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small mb-1">Quantity *</label>
-                            <input type="number" step="0.001" class="form-control stock-quantity" 
-                                   value="1" min="0.001" onchange="updateEntry('${entryId}')" 
-                                   oninput="updateEntry('${entryId}')">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small mb-1">Buying Price (₨) *</label>
-                            <div class="input-group">
-                                <span class="input-group-text">₨</span>
-                                <input type="number" step="0.01" class="form-control stock-buying-price buying-price-input" 
-                                       value="${formatCurrency(buyingPrice)}" min="0" onchange="updateEntry('${entryId}')" 
-                                       oninput="updateEntry('${entryId}')">
-                            </div>
-                            <small class="text-muted">Cost price</small>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small mb-1">Selling Price (₨)</label>
-                            <div class="input-group">
-                                <span class="input-group-text">₨</span>
-                                <input type="number" step="0.01" class="form-control stock-selling-price" 
-                                       value="${formatCurrency(sellingPrice)}" min="0" onchange="updateEntry('${entryId}')" 
-                                       oninput="updateEntry('${entryId}')">
-                            </div>
-                            <small class="text-muted">Selling price to customers</small>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="small mb-1">Buying Total</div>
-                            <div class="fw-bold fs-5 text-warning" id="${entryId}-buying-total">₨${formatCurrency(buyingPrice)}</div>
-                        </div>
-                        <div class="col-md-1 text-end">
-                            <button class="btn btn-sm btn-outline-danger remove-row" onclick="removeEntry('${entryId}')" 
-                                    title="Remove this product">
-                                <i class="fas fa-trash"></i>
-                            </button>
+                            <span class="badge ${stockBadgeClass} stock-badge">
+                                <i class="fas fa-cube me-1"></i>${currentStock}
+                            </span>
                         </div>
                     </div>
                 `;
-
-                const container = document.getElementById('stockEntriesContainer');
-                if (container) {
-                    container.appendChild(entryElement);
-                }
-                
-                // Update totals
-                updateTotals();
-                updateEntryCount();
-
-            } catch (error) {
-                console.error('Error adding product to stock:', error);
-                toastr.error('Failed to add product. Please try again. Error: ' + error.message);
-            }
+            }).join('');
+        } else {
+            productList.innerHTML = '<div class="p-3 text-center text-muted">No products found. Try a different search term.</div>';
         }
 
-        // Add empty row
-        window.addEmptyRow = function() {
+        productList.style.display = 'block';
+    }
+
+    window.addProductToStock = async function(productId) {
+        try {
+            const searchInput = document.getElementById('productSearch');
+            const productList = document.getElementById('productList');
+
+            searchInput.value = '';
+            productList.style.display = 'none';
+            productList.innerHTML = '';
+
+            const existingEntry = stockEntries.find(entry =>
+                String(entry.product_id) === String(productId)
+            );
+
+            if (existingEntry) {
+                const input = document.querySelector(`[data-product-id="${productId}"] .stock-quantity`);
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+                toastr.info('Product already in list. You can update the quantity.');
+                return;
+            }
+
+            const response = await fetch(`/products/${productId}/details`, {
+                credentials: 'include'
+            });
+
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const data = await response.json();
+
+            if (!data.success) {
+                toastr.error(data.message || 'Failed to load product details');
+                return;
+            }
+
+            const product = data.product;
+            const sellingPrice = parseNumber(product.selling_price) ||
+                (parseNumber(product.avg_cost) * 1.3);
+
+            const lastPurchasePrice = parseNumber(product.last_purchase_price);
+            const avgCost = parseNumber(product.avg_cost);
+            const currentStock = parseNumber(product.current_stock);
+            const buyingPrice = lastPurchasePrice > 0 ? lastPurchasePrice :
+                (avgCost > 0 ? avgCost : 0);
+
             entryCounter++;
             const entryId = `entry-${entryCounter}`;
-            
+
             const entry = {
                 id: entryId,
-                product_id: '',
-                product_name: '',
-                product_sku: '',
-                current_stock: 0,
-                buying_price: 0,
-                selling_price: 0,
-                quantity: 0,
-                buying_total: 0,
-                selling_total: 0,
-                is_empty: true
+                product_id: productId,
+                product_name: product.name,
+                product_sku: product.sku,
+                product_category: product.category,
+                current_stock: currentStock,
+                buying_price: buyingPrice,
+                selling_price: sellingPrice,
+                quantity: 1,
+                buying_total: buyingPrice,
+                selling_total: sellingPrice
             };
 
             stockEntries.push(entry);
 
-            // Hide empty state if shown
             const emptyState = document.getElementById('emptyState');
             if (emptyState) emptyState.style.display = 'none';
 
-            // Add to DOM
             const entryElement = document.createElement('div');
             entryElement.className = 'stock-row';
             entryElement.id = entryId;
+            entryElement.setAttribute('data-product-id', productId);
+
             entryElement.innerHTML = `
                 <div class="row align-items-center">
                     <div class="col-md-3">
                         <div class="d-flex align-items-center">
                             <div class="me-3">
-                                <i class="fas fa-question-circle text-warning" style="font-size: 1.5rem;"></i>
+                                <i class="fas fa-box" style="font-size:1.5rem;color:var(--shop-primary)"></i>
                             </div>
-                            <div class="flex-grow-1 select-product" style="position: relative;">
-                                <input type="text" class="form-control product-search-input"
-                                       placeholder="Search product..." autocomplete="off"
-                                       data-entry-id="${entryId}" onfocus="showProductSearchResults('${entryId}')"
-                                       oninput="filterProductSearchResults('${entryId}')">
-                                <div class="product-search-results" id="${entryId}-search-results" style="display: none;"></div>
+                            <div>
+                                <strong>${escapeHtml(product.name || '')}</strong>
+                                ${product.sku ? `<div class="small text-muted">SKU: ${escapeHtml(product.sku)}</div>` : ''}
+                                ${product.category ? `<div class="small text-muted">${escapeHtml(product.category)}</div>` : ''}
+                                <div class="small text-muted">
+                                    <i class="fas fa-cube me-1"></i>Current Stock:
+                                    <span class="badge bg-secondary ms-1">${currentStock}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-md-2">
                         <label class="form-label small mb-1">Quantity *</label>
-                        <input type="number" step="0.001" class="form-control stock-quantity" 
-                               value="0" min="0.001" onchange="updateEntry('${entryId}')" 
-                               oninput="updateEntry('${entryId}')" disabled>
+                        <input type="number" step="0.001" class="form-control stock-quantity"
+                               value="1" min="0.001"
+                               onchange="updateEntry('${entryId}')"
+                               oninput="updateEntry('${entryId}')">
                     </div>
+
                     <div class="col-md-2">
                         <label class="form-label small mb-1">Buying Price (₨) *</label>
                         <div class="input-group">
                             <span class="input-group-text">₨</span>
-                            <input type="number" step="0.01" class="form-control stock-buying-price buying-price-input" 
-                                   value="0" min="0" onchange="updateEntry('${entryId}')" 
-                                   oninput="updateEntry('${entryId}')" disabled>
+                            <input type="number" step="0.01"
+                                   class="form-control stock-buying-price buying-price-input"
+                                   value="${formatCurrency(buyingPrice)}" min="0"
+                                   onchange="updateEntry('${entryId}')"
+                                   oninput="updateEntry('${entryId}')">
                         </div>
+                        <small class="text-muted">Cost price</small>
                     </div>
+
                     <div class="col-md-2">
                         <label class="form-label small mb-1">Selling Price (₨)</label>
                         <div class="input-group">
                             <span class="input-group-text">₨</span>
-                            <input type="number" step="0.01" class="form-control stock-selling-price" 
-                                   value="0" min="0" onchange="updateEntry('${entryId}')" 
-                                   oninput="updateEntry('${entryId}')" disabled>
+                            <input type="number" step="0.01"
+                                   class="form-control stock-selling-price"
+                                   value="${formatCurrency(sellingPrice)}" min="0"
+                                   onchange="updateEntry('${entryId}')"
+                                   oninput="updateEntry('${entryId}')">
                         </div>
+                        <small class="text-muted">Customer price</small>
                     </div>
+
                     <div class="col-md-2">
                         <div class="small mb-1">Buying Total</div>
-                        <div class="fw-bold fs-5 text-warning" id="${entryId}-buying-total">₨0.00</div>
+                        <div class="fw-bold fs-5" style="color:var(--warning)"
+                             id="${entryId}-buying-total">₨${formatCurrency(buyingPrice)}</div>
                     </div>
+
                     <div class="col-md-1 text-end">
-                        <button class="btn btn-sm btn-outline-danger remove-row" onclick="removeEntry('${entryId}')" 
-                                title="Remove this row">
+                        <button class="btn btn-sm btn-outline-danger remove-row"
+                                onclick="removeEntry('${entryId}')"
+                                title="Remove this product">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
                 </div>
             `;
 
-            const container = document.getElementById('stockEntriesContainer');
-            if (container) {
-                container.appendChild(entryElement);
-            }
+            document.getElementById('stockEntriesContainer').appendChild(entryElement);
+
+            updateTotals();
             updateEntryCount();
-        }
 
-        // Searchable product dropdown for empty rows (replaces the old plain <select>)
-        window.showProductSearchResults = function(entryId) {
-            closeOtherProductSearchResults(entryId);
-            renderProductSearchResults(entryId, '');
+        } catch (error) {
+            console.error('Error adding product to stock:', error);
+            toastr.error('Failed to add product. Please try again. Error: ' + error.message);
+        }
+    };
+
+    window.addEmptyRow = function() {
+        entryCounter++;
+        const entryId = `entry-${entryCounter}`;
+
+        const entry = {
+            id: entryId,
+            product_id: '',
+            product_name: '',
+            product_sku: '',
+            current_stock: 0,
+            buying_price: 0,
+            selling_price: 0,
+            quantity: 0,
+            buying_total: 0,
+            selling_total: 0,
+            is_empty: true
         };
 
-        window.filterProductSearchResults = function(entryId) {
-            const input = document.querySelector(`#${entryId} .product-search-input`);
-            renderProductSearchResults(entryId, input ? input.value.trim().toLowerCase() : '');
-        };
+        stockEntries.push(entry);
 
-        // Tabbing/clicking into a different row's search box never fires a "click outside"
-        // on the previously open dropdown, so it stays open behind/over the new one unless
-        // every other row's list is explicitly closed here first.
-        function closeOtherProductSearchResults(exceptEntryId) {
-            document.querySelectorAll('.product-search-results').forEach((el) => {
-                if (el.id !== `${exceptEntryId}-search-results`) {
-                    el.style.display = 'none';
-                }
-            });
-        }
+        const emptyState = document.getElementById('emptyState');
+        if (emptyState) emptyState.style.display = 'none';
 
-        function renderProductSearchResults(entryId, term) {
-            const resultsEl = document.getElementById(`${entryId}-search-results`);
-            if (!resultsEl) return;
+        const entryElement = document.createElement('div');
+        entryElement.className = 'stock-row';
+        entryElement.id = entryId;
 
-            const list = Array.isArray(products) ? products : [];
-            const matches = (term
-                ? list.filter(p => (p.name || '').toLowerCase().includes(term) || (p.sku || '').toLowerCase().includes(term))
-                : list
-            ).slice(0, 50);
-
-            if (matches.length === 0) {
-                resultsEl.innerHTML = `<div class="product-search-empty">No matching products</div>`;
-            } else {
-                resultsEl.innerHTML = matches.map(product => `
-                    <div class="product-search-item" onmousedown="event.preventDefault(); pickProductSearchResult('${entryId}', '${product.id}')">
-                        <span>${escapeHtml(product.name || '')}</span>
-                        ${product.sku ? `<small class="text-muted">${escapeHtml(product.sku)}</small>` : ''}
-                    </div>
-                `).join('');
-            }
-
-            resultsEl.style.display = 'block';
-        }
-
-        window.pickProductSearchResult = function(entryId, productId) {
-            const product = (products || []).find(p => String(p.id) === String(productId));
-            const input = document.querySelector(`#${entryId} .product-search-input`);
-            if (input && product) {
-                input.value = product.name + (product.sku ? ` (${product.sku})` : '');
-            }
-            const resultsEl = document.getElementById(`${entryId}-search-results`);
-            if (resultsEl) resultsEl.style.display = 'none';
-
-            selectProduct(entryId, productId);
-        };
-
-        // Close any open search dropdown when clicking elsewhere on the page
-        document.addEventListener('click', function(e) {
-            if (e.target.closest('.product-search-input') || e.target.closest('.product-search-results')) return;
-            document.querySelectorAll('.product-search-results').forEach(el => { el.style.display = 'none'; });
-        });
-
-        // Select product in empty row
-        window.selectProduct = async function(entryId, productId) {
-            console.log('Selecting product:', productId, 'for entry:', entryId);
-            const entry = stockEntries.find(e => e.id === entryId);
-            if (!entry || !productId) return;
-
-            try {
-                // Fetch product details
-                const response = await fetch(`/products/${productId}/details`, {
-                    credentials: 'include'
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-                
-                const data = await response.json();
-
-                if (!data.success) {
-                    toastr.error(data.message || 'Failed to load product details');
-                    return;
-                }
-
-                const product = data.product;
-                
-                // Get selling price
-                const sellingPrice = parseNumber(product.selling_price) || 
-                                   (parseNumber(product.avg_cost) * 1.3);
-                
-                // Get buying price
-                const lastPurchasePrice = parseNumber(product.last_purchase_price);
-                const avgCost = parseNumber(product.avg_cost);
-                const currentStock = parseNumber(product.current_stock);
-                const buyingPrice = lastPurchasePrice > 0 ? lastPurchasePrice : (avgCost > 0 ? avgCost : 0);
-
-                entry.product_id = productId;
-                entry.product_name = product.name;
-                entry.product_sku = product.sku;
-                entry.product_category = product.category;
-                entry.current_stock = currentStock;
-                entry.buying_price = buyingPrice;
-                entry.selling_price = sellingPrice;
-                entry.quantity = 1;
-                entry.buying_total = buyingPrice;
-                entry.selling_total = sellingPrice;
-                entry.is_empty = false;
-
-                const element = document.getElementById(entryId);
-                if (!element) return;
-                
-                const productSelect = element.querySelector('.select-product');
-                const quantityInput = element.querySelector('.stock-quantity');
-                const buyingPriceInput = element.querySelector('.stock-buying-price');
-                const sellingPriceInput = element.querySelector('.stock-selling-price');
-
-                // Replace select with product info
-                productSelect.style.display = 'none';
-                
-                const productInfo = document.createElement('div');
-                productInfo.innerHTML = `
+        entryElement.innerHTML = `
+            <div class="row align-items-center">
+                <div class="col-md-3">
                     <div class="d-flex align-items-center">
                         <div class="me-3">
-                            <i class="fas fa-box text-primary" style="font-size: 1.5rem;"></i>
+                            <i class="fas fa-question-circle text-warning" style="font-size:1.5rem"></i>
                         </div>
-                        <div>
-                            <strong>${escapeHtml(product.name || '')}</strong>
-                            ${product.sku ? `<div class="small text-muted">SKU: ${escapeHtml(product.sku)}</div>` : ''}
-                            ${product.category ? `<div class="small text-muted">${escapeHtml(product.category)}</div>` : ''}
-                            <div class="small text-muted">
-                                <i class="fas fa-cube me-1"></i>Current Stock: 
-                                <span class="badge bg-secondary ms-1">${currentStock}</span>
-                            </div>
+                        <div class="flex-grow-1 select-product" style="position:relative">
+                            <input type="text" class="form-control product-search-input"
+                                   placeholder="Search product..." autocomplete="off"
+                                   data-entry-id="${entryId}"
+                                   onfocus="showProductSearchResults('${entryId}')"
+                                   oninput="filterProductSearchResults('${entryId}')">
+                            <div class="product-search-results" id="${entryId}-search-results"
+                                 style="display:none"></div>
                         </div>
                     </div>
-                `;
-                
-                productSelect.parentElement.appendChild(productInfo);
-                
-                // Enable inputs and set values
-                quantityInput.disabled = false;
-                quantityInput.value = 1;
-                buyingPriceInput.disabled = false;
-                buyingPriceInput.value = formatCurrency(buyingPrice);
-                sellingPriceInput.disabled = false;
-                sellingPriceInput.value = formatCurrency(sellingPrice);
-                
-                updateEntry(entryId);
+                </div>
 
-            } catch (error) {
-                console.error('Error selecting product:', error);
-                toastr.error('Failed to load product details: ' + error.message);
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Quantity *</label>
+                    <input type="number" step="0.001" class="form-control stock-quantity"
+                           value="0" min="0.001" onchange="updateEntry('${entryId}')"
+                           oninput="updateEntry('${entryId}')" disabled>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Buying Price (₨) *</label>
+                    <div class="input-group">
+                        <span class="input-group-text">₨</span>
+                        <input type="number" step="0.01"
+                               class="form-control stock-buying-price buying-price-input"
+                               value="0" min="0" onchange="updateEntry('${entryId}')"
+                               oninput="updateEntry('${entryId}')" disabled>
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Selling Price (₨)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">₨</span>
+                        <input type="number" step="0.01" class="form-control stock-selling-price"
+                               value="0" min="0" onchange="updateEntry('${entryId}')"
+                               oninput="updateEntry('${entryId}')" disabled>
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="small mb-1">Buying Total</div>
+                    <div class="fw-bold fs-5" style="color:var(--warning)"
+                         id="${entryId}-buying-total">₨0.00</div>
+                </div>
+
+                <div class="col-md-1 text-end">
+                    <button class="btn btn-sm btn-outline-danger remove-row"
+                            onclick="removeEntry('${entryId}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('stockEntriesContainer').appendChild(entryElement);
+        updateEntryCount();
+    };
+
+    window.showProductSearchResults = function(entryId) {
+        closeOtherProductSearchResults(entryId);
+        renderProductSearchResults(entryId, '');
+    };
+
+    window.filterProductSearchResults = function(entryId) {
+        const input = document.querySelector(`#${entryId} .product-search-input`);
+        renderProductSearchResults(entryId, input ? input.value.trim().toLowerCase() : '');
+    };
+
+    function closeOtherProductSearchResults(exceptEntryId) {
+        document.querySelectorAll('.product-search-results').forEach(el => {
+            if (el.id !== `${exceptEntryId}-search-results`) {
+                el.style.display = 'none';
             }
+        });
+    }
+
+    function renderProductSearchResults(entryId, term) {
+        const resultsEl = document.getElementById(`${entryId}-search-results`);
+        if (!resultsEl) return;
+
+        const list = Array.isArray(products) ? products : [];
+
+        const matches = (term
+            ? list.filter(p =>
+                (p.name || '').toLowerCase().includes(term) ||
+                (p.sku || '').toLowerCase().includes(term))
+            : list
+        ).slice(0, 50);
+
+        if (matches.length === 0) {
+            resultsEl.innerHTML = '<div class="product-search-empty">No matching products</div>';
+        } else {
+            resultsEl.innerHTML = matches.map(product => `
+                <div class="product-search-item"
+                     onmousedown="event.preventDefault(); pickProductSearchResult('${entryId}', '${escapeHtml(product.id)}')">
+                    <span>${escapeHtml(product.name || '')}</span>
+                    ${product.sku ? `<small class="text-muted">${escapeHtml(product.sku)}</small>` : ''}
+                </div>
+            `).join('');
         }
 
-        // Update entry
-        window.updateEntry = function(entryId) {
-            const entry = stockEntries.find(e => e.id === entryId);
-            if (!entry) return;
+        resultsEl.style.display = 'block';
+    }
+
+    window.pickProductSearchResult = function(entryId, productId) {
+        const product = (products || []).find(p => String(p.id) === String(productId));
+        const input = document.querySelector(`#${entryId} .product-search-input`);
+
+        if (input && product) {
+            input.value = product.name + (product.sku ? ` (${product.sku})` : '');
+        }
+
+        const resultsEl = document.getElementById(`${entryId}-search-results`);
+        if (resultsEl) resultsEl.style.display = 'none';
+
+        selectProduct(entryId, productId);
+    };
+
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.product-search-input') ||
+            e.target.closest('.product-search-results')) return;
+
+        document.querySelectorAll('.product-search-results').forEach(el => {
+            el.style.display = 'none';
+        });
+    });
+
+    window.selectProduct = async function(entryId, productId) {
+        const entry = stockEntries.find(e => e.id === entryId);
+        if (!entry || !productId) return;
+
+        try {
+            const response = await fetch(`/products/${productId}/details`, {
+                credentials: 'include'
+            });
+
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const data = await response.json();
+
+            if (!data.success) {
+                toastr.error(data.message || 'Failed to load product details');
+                return;
+            }
+
+            const product = data.product;
+
+            const sellingPrice = parseNumber(product.selling_price) ||
+                (parseNumber(product.avg_cost) * 1.3);
+
+            const lastPurchasePrice = parseNumber(product.last_purchase_price);
+            const avgCost = parseNumber(product.avg_cost);
+            const currentStock = parseNumber(product.current_stock);
+            const buyingPrice = lastPurchasePrice > 0 ? lastPurchasePrice :
+                (avgCost > 0 ? avgCost : 0);
+
+            entry.product_id = productId;
+            entry.product_name = product.name;
+            entry.product_sku = product.sku;
+            entry.product_category = product.category;
+            entry.current_stock = currentStock;
+            entry.buying_price = buyingPrice;
+            entry.selling_price = sellingPrice;
+            entry.quantity = 1;
+            entry.buying_total = buyingPrice;
+            entry.selling_total = sellingPrice;
+            entry.is_empty = false;
 
             const element = document.getElementById(entryId);
             if (!element) return;
-            
-            const quantity = parseNumber(element.querySelector('.stock-quantity').value);
-            const buyingPrice = parseNumber(element.querySelector('.stock-buying-price').value);
-            const sellingPrice = parseNumber(element.querySelector('.stock-selling-price').value);
-            const buyingTotal = quantity * buyingPrice;
-            const sellingTotal = quantity * sellingPrice;
 
-            entry.quantity = quantity;
-            entry.buying_price = buyingPrice;
-            entry.selling_price = sellingPrice;
-            entry.buying_total = buyingTotal;
-            entry.selling_total = sellingTotal;
+            const productSelect = element.querySelector('.select-product');
+            const quantityInput = element.querySelector('.stock-quantity');
+            const buyingPriceInput = element.querySelector('.stock-buying-price');
+            const sellingPriceInput = element.querySelector('.stock-selling-price');
 
-            // Update display
-            const buyingTotalElement = document.getElementById(`${entryId}-buying-total`);
-            if (buyingTotalElement) {
-                buyingTotalElement.textContent = `₨${formatCurrency(buyingTotal)}`;
-            }
-            
-            // Update totals
-            updateTotals();
-        }
+            productSelect.style.display = 'none';
 
-        // Remove entry
-        window.removeEntry = function(entryId) {
-            // Remove from array
-            stockEntries = stockEntries.filter(entry => entry.id !== entryId);
-            
-            // Remove from DOM
-            const element = document.getElementById(entryId);
-            if (element) element.remove();
-            
-            // Show empty state if no entries
-            if (stockEntries.length === 0) {
-                const emptyState = document.getElementById('emptyState');
-                if (emptyState) emptyState.style.display = 'block';
-            }
-            
-            // Update counts
-            updateTotals();
-            updateEntryCount();
-        }
-
-        // Clear all entries
-        window.clearAllEntries = function() {
-            if (stockEntries.length === 0) return;
-            
-            if (!confirm('Are you sure you want to clear all entries?')) return;
-            
-            stockEntries = [];
-            entryCounter = 0;
-            const container = document.getElementById('stockEntriesContainer');
-            if (container) {
-                container.innerHTML = `
-                    <div class="empty-state" id="emptyState">
-                        <div class="empty-state-icon">
-                            <i class="fas fa-box-open"></i>
-                        </div>
-                        <h5>No products added yet</h5>
-                        <p class="text-muted mb-3">Search and add products above or use the "Add Empty Row" button</p>
-                        <button class="btn btn-primary" onclick="document.getElementById('productSearch').focus()">
-                            <i class="fas fa-search me-2"></i>Search Products
-                        </button>
+            const productInfo = document.createElement('div');
+            productInfo.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <i class="fas fa-box" style="font-size:1.5rem;color:var(--shop-primary)"></i>
                     </div>
-                `;
-            }
-            
-            updateTotals();
-            updateEntryCount();
+                    <div>
+                        <strong>${escapeHtml(product.name || '')}</strong>
+                        ${product.sku ? `<div class="small text-muted">SKU: ${escapeHtml(product.sku)}</div>` : ''}
+                        ${product.category ? `<div class="small text-muted">${escapeHtml(product.category)}</div>` : ''}
+                        <div class="small text-muted">
+                            <i class="fas fa-cube me-1"></i>Current Stock:
+                            <span class="badge bg-secondary ms-1">${currentStock}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            productSelect.parentElement.appendChild(productInfo);
+
+            quantityInput.disabled = false;
+            quantityInput.value = 1;
+            buyingPriceInput.disabled = false;
+            buyingPriceInput.value = formatCurrency(buyingPrice);
+            sellingPriceInput.disabled = false;
+            sellingPriceInput.value = formatCurrency(sellingPrice);
+
+            updateEntry(entryId);
+
+        } catch (error) {
+            console.error('Error selecting product:', error);
+            toastr.error('Failed to load product details: ' + error.message);
+        }
+    };
+
+    window.updateEntry = function(entryId) {
+        const entry = stockEntries.find(e => e.id === entryId);
+        if (!entry) return;
+
+        const element = document.getElementById(entryId);
+        if (!element) return;
+
+        const quantity = parseNumber(element.querySelector('.stock-quantity').value);
+        const buyingPrice = parseNumber(element.querySelector('.stock-buying-price').value);
+        const sellingPrice = parseNumber(element.querySelector('.stock-selling-price').value);
+
+        const buyingTotal = quantity * buyingPrice;
+        const sellingTotal = quantity * sellingPrice;
+
+        entry.quantity = quantity;
+        entry.buying_price = buyingPrice;
+        entry.selling_price = sellingPrice;
+        entry.buying_total = buyingTotal;
+        entry.selling_total = sellingTotal;
+
+        const buyingTotalElement = document.getElementById(`${entryId}-buying-total`);
+        if (buyingTotalElement) {
+            buyingTotalElement.textContent = `₨${formatCurrency(buyingTotal)}`;
         }
 
-        // Update totals
-        function updateTotals() {
-            let totalProducts = 0;
-            let totalQuantity = 0;
-            totalBuyingValue = 0;
-            totalSellingValue = 0;
+        updateTotals();
+    };
 
-            stockEntries.forEach(entry => {
-                if (entry.product_id && entry.quantity > 0 && entry.buying_price > 0) {
-                    totalProducts++;
-                    totalQuantity += entry.quantity || 0;
-                    totalBuyingValue += entry.buying_total || 0;
-                    totalSellingValue += entry.selling_total || 0;
-                }
+    window.removeEntry = function(entryId) {
+        stockEntries = stockEntries.filter(entry => entry.id !== entryId);
+
+        const element = document.getElementById(entryId);
+        if (element) element.remove();
+
+        if (stockEntries.length === 0) {
+            const emptyState = document.getElementById('emptyState');
+            if (emptyState) emptyState.style.display = 'block';
+        }
+
+        updateTotals();
+        updateEntryCount();
+    };
+
+    window.clearAllEntries = function() {
+        if (stockEntries.length === 0) return;
+        if (!confirm('Are you sure you want to clear all entries?')) return;
+
+        stockEntries = [];
+        entryCounter = 0;
+
+        const container = document.getElementById('stockEntriesContainer');
+
+        if (container) {
+            container.innerHTML = `
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon"><i class="fas fa-box-open"></i></div>
+                    <h5>No products added yet</h5>
+                    <p class="text-muted mb-3">Search and add products above or use the Add Empty Row button</p>
+                    <button class="btn btn-gradient"
+                            onclick="document.getElementById('productSearch').focus()">
+                        <i class="fas fa-search me-2"></i>Search Products
+                    </button>
+                </div>
+            `;
+        }
+
+        updateTotals();
+        updateEntryCount();
+    };
+
+    function updateTotals() {
+        let totalProducts = 0;
+        let totalQuantity = 0;
+
+        totalBuyingValue = 0;
+        totalSellingValue = 0;
+
+        stockEntries.forEach(entry => {
+            if (entry.product_id && entry.quantity > 0 && entry.buying_price > 0) {
+                totalProducts++;
+                totalQuantity += entry.quantity || 0;
+                totalBuyingValue += entry.buying_total || 0;
+                totalSellingValue += entry.selling_total || 0;
+            }
+        });
+
+        const totalValue = totalBuyingValue;
+        const profitMargin = totalBuyingValue > 0
+            ? ((totalSellingValue - totalBuyingValue) / totalBuyingValue * 100)
+            : 0;
+
+        document.getElementById('totalProducts').textContent = totalProducts;
+        document.getElementById('totalQuantity').textContent = totalQuantity.toFixed(3);
+        document.getElementById('totalBuyingValue').textContent = `₨${formatCurrency(totalBuyingValue)}`;
+        document.getElementById('totalSellingValue').textContent = `₨${formatCurrency(totalSellingValue)}`;
+        document.getElementById('totalValue').textContent = `₨${formatCurrency(totalValue)}`;
+        document.getElementById('profitMargin').textContent = `${profitMargin.toFixed(1)}%`;
+
+        updateBalanceDisplay();
+        updatePaymentField();
+    }
+
+    function updateEntryCount() {
+        const validEntries = stockEntries.filter(entry =>
+            entry.product_id && entry.quantity > 0 && entry.buying_price > 0
+        );
+
+        document.getElementById('entryCount').textContent =
+            `${validEntries.length} items`;
+    }
+
+    async function updateSupplierBalance() {
+        const supplierId = document.getElementById('supplierSelect').value;
+        const balanceContainer = document.getElementById('supplierBalanceContainer');
+
+        if (!supplierId) {
+            balanceContainer.style.display = 'none';
+            updatePaymentField();
+            return;
+        }
+
+        try {
+            const response = await fetch(`/products/suppliers/${supplierId}/balance`, {
+                credentials: 'include'
             });
 
-            const totalValue = totalBuyingValue; // For backward compatibility
-            const profitMargin = totalBuyingValue > 0 ? 
-                ((totalSellingValue - totalBuyingValue) / totalBuyingValue * 100) : 0;
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-            const totalProductsEl = document.getElementById('totalProducts');
-            const totalQuantityEl = document.getElementById('totalQuantity');
-            const totalBuyingValueEl = document.getElementById('totalBuyingValue');
-            const totalSellingValueEl = document.getElementById('totalSellingValue');
-            const totalValueEl = document.getElementById('totalValue');
-            const profitMarginEl = document.getElementById('profitMargin');
+            const data = await response.json();
 
-            if (totalProductsEl) totalProductsEl.textContent = totalProducts;
-            if (totalQuantityEl) totalQuantityEl.textContent = totalQuantity.toFixed(3);
-            if (totalBuyingValueEl) totalBuyingValueEl.textContent = `₨${formatCurrency(totalBuyingValue)}`;
-            if (totalSellingValueEl) totalSellingValueEl.textContent = `₨${formatCurrency(totalSellingValue)}`;
-            if (totalValueEl) totalValueEl.textContent = `₨${formatCurrency(totalValue)}`;
-            if (profitMarginEl) profitMarginEl.textContent = `${profitMargin.toFixed(1)}%`;
-            
-            // Update supplier balance display
-            updateBalanceDisplay();
-            updatePaymentField();
-        }
-
-        // Update entry count
-        function updateEntryCount() {
-            const validEntries = stockEntries.filter(entry => 
-                entry.product_id && entry.quantity > 0 && entry.buying_price > 0
-            );
-            const entryCountEl = document.getElementById('entryCount');
-            if (entryCountEl) {
-                entryCountEl.textContent = `${validEntries.length} items`;
-            }
-        }
-
-        // Supplier balance check
-        async function updateSupplierBalance() {
-            const supplierId = document.getElementById('supplierSelect').value;
-            const balanceContainer = document.getElementById('supplierBalanceContainer');
-            
-            if (!balanceContainer) return;
-            
-            if (!supplierId) {
-                balanceContainer.style.display = 'none';
+            if (data.success) {
+                supplierBalance = parseNumber(data.balance.balance);
+                balanceContainer.style.display = 'block';
+                updateBalanceDisplay();
                 updatePaymentField();
-                return;
             }
+        } catch (error) {
+            console.error('Error fetching supplier balance:', error);
+            balanceContainer.style.display = 'none';
+        }
+    }
 
-            try {
-                const response = await fetch(`/products/suppliers/${supplierId}/balance`, {
-                    credentials: 'include'
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    supplierBalance = parseNumber(data.balance.balance);
-                    balanceContainer.style.display = 'block';
-                    
-                    updateBalanceDisplay();
-                    updatePaymentField();
-                }
-            } catch (error) {
-                console.error('Error fetching supplier balance:', error);
-                balanceContainer.style.display = 'none';
-            }
+    function updateBalanceDisplay() {
+        const supplierId = document.getElementById('supplierSelect').value;
+        const balanceContainer = document.getElementById('supplierBalanceContainer');
+
+        if (!supplierId) {
+            if (balanceContainer) balanceContainer.style.display = 'none';
+            return;
         }
 
-        // Update balance display
-        function updateBalanceDisplay() {
-            const supplierId = document.getElementById('supplierSelect').value;
-            const balanceContainer = document.getElementById('supplierBalanceContainer');
-            
-            if (!supplierId) {
-                if (balanceContainer) balanceContainer.style.display = 'none';
-                return;
-            }
-            
-            const paymentAmount = parseNumber(document.getElementById('paymentAmount').value);
-            const newBalance = supplierBalance + totalBuyingValue - paymentAmount;
-            
-            const balanceElement = document.getElementById('supplierBalance');
-            const balanceStatus = document.getElementById('balanceStatus');
-            const totalPurchaseElement = document.getElementById('totalPurchaseAmount');
-            const newBalanceElement = document.getElementById('newBalance');
-            
-            if (balanceContainer) balanceContainer.style.display = 'block';
-            if (balanceElement) balanceElement.textContent = `₨${formatCurrency(supplierBalance)}`;
-            if (totalPurchaseElement) totalPurchaseElement.textContent = `Total Purchase: ₨${formatCurrency(totalBuyingValue)}`;
-            if (newBalanceElement) newBalanceElement.textContent = `New Balance: ₨${formatCurrency(newBalance)}`;
-            
-            // Update status badge
-            if (balanceStatus) {
-                if (newBalance > 0) {
-                    balanceStatus.textContent = 'You Owe';
-                    balanceStatus.className = 'badge bg-danger';
-                } else if (newBalance < 0) {
-                    balanceStatus.textContent = 'Supplier Owes';
-                    balanceStatus.className = 'badge bg-success';
-                } else {
-                    balanceStatus.textContent = 'Neutral';
-                    balanceStatus.className = 'badge bg-info';
-                }
-            }
-        }
+        const paymentAmount = parseNumber(document.getElementById('paymentAmount').value);
+        const newBalance = supplierBalance + totalBuyingValue - paymentAmount;
 
-    // Validate before submitting
+        const balanceElement = document.getElementById('supplierBalance');
+        const balanceStatus = document.getElementById('balanceStatus');
+        const totalPurchaseElement = document.getElementById('totalPurchaseAmount');
+        const newBalanceElement = document.getElementById('newBalance');
+
+        balanceContainer.style.display = 'block';
+
+        balanceElement.textContent = `₨${formatCurrency(supplierBalance)}`;
+        totalPurchaseElement.textContent = `Total Purchase: ₨${formatCurrency(totalBuyingValue)}`;
+        newBalanceElement.textContent = `New Balance: ₨${formatCurrency(newBalance)}`;
+
+        if (newBalance > 0) {
+            balanceStatus.textContent = 'You Owe';
+            balanceStatus.className = 'badge bg-danger';
+        } else if (newBalance < 0) {
+            balanceStatus.textContent = 'Supplier Owes';
+            balanceStatus.className = 'badge bg-success';
+        } else {
+            balanceStatus.textContent = 'Neutral';
+            balanceStatus.className = 'badge bg-info';
+        }
+    }
+
     function validateBeforeSubmit() {
         const supplierId = document.getElementById('supplierSelect').value;
         const transactionType = document.getElementById('transactionType').value;
-        const paymentAmount = parseNumber(document.getElementById('paymentAmount').value);
-        
-        // If supplier is selected but empty (like when placeholder is selected)
+
         if (supplierId === '' && transactionType !== 'cash') {
             toastr.error('Please select a valid supplier for credit/partial transactions');
             return false;
         }
-        
+
         return true;
     }
 
-    // Update the submitStock function to include validation
     async function submitStock() {
-        // Validate entries
-        const validEntries = stockEntries.filter(entry => 
+        const validEntries = stockEntries.filter(entry =>
             entry.product_id && entry.quantity > 0 && entry.buying_price > 0
         );
 
@@ -1500,54 +1553,48 @@
             return;
         }
 
-        // Validate form
-        if (!validateBeforeSubmit()) {
-            return;
-        }
-    
+        if (!validateBeforeSubmit()) return;
 
-        // Get supplier and payment details
         const supplierId = document.getElementById('supplierSelect').value;
         const transactionType = document.getElementById('transactionType').value;
         const paymentAmount = parseNumber(document.getElementById('paymentAmount').value);
-        
-        // Validate transaction type based on supplier selection
+
         if (transactionType === 'credit' && !supplierId) {
             toastr.error('Credit purchase requires a supplier selection');
             return;
         }
-        
-        // Validate payment amount based on transaction type
+
         if (transactionType === 'cash') {
             if (paymentAmount <= 0) {
                 toastr.error('Please enter a valid cash payment amount');
                 return;
             }
-            // For cash purchase, allow partial payments with warning
+
             if (paymentAmount < totalBuyingValue) {
-                const confirmMessage = `Cash payment (₨${formatCurrency(paymentAmount)}) is less than total buying value (₨${formatCurrency(totalBuyingValue)}). This will be recorded as partial payment. Continue?`;
-                if (!confirm(confirmMessage)) {
-                    return;
-                }
+                const confirmMessage =
+                    `Cash payment (₨${formatCurrency(paymentAmount)}) is less than total buying value (₨${formatCurrency(totalBuyingValue)}). This will be recorded as partial payment. Continue?`;
+
+                if (!confirm(confirmMessage)) return;
             }
         }
-        
+
         if (transactionType === 'partial') {
             if (!supplierId) {
                 toastr.error('Partial payment requires a supplier selection');
                 return;
             }
+
             if (paymentAmount <= 0) {
                 toastr.error('Please enter a valid partial payment amount');
                 return;
             }
+
             if (paymentAmount >= totalBuyingValue) {
                 toastr.error('Partial payment must be less than total buying value');
                 return;
             }
         }
 
-        // Prepare data - Supplier is optional now
         const stockData = {
             stock_entries: validEntries.map(entry => ({
                 product_id: entry.product_id,
@@ -1557,7 +1604,7 @@
                 buying_total: entry.buying_total,
                 selling_total: entry.selling_total
             })),
-            supplier_id: supplierId || null,  // Can be null
+            supplier_id: supplierId || null,
             batch_number: document.getElementById('batchNumber')?.value || null,
             transaction_type: transactionType,
             payment_amount: paymentAmount,
@@ -1568,7 +1615,6 @@
 
         console.log('Submitting stock data:', stockData);
 
-        // Show loading
         const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
         loadingModal.show();
 
@@ -1586,40 +1632,38 @@
 
             if (data.success) {
                 loadingModal.hide();
-            
-            // Generate receipt URL
-            const receiptUrl = `/products/stock/receipt/${data.receipt_id}?` + 
-                `batch_number=${encodeURIComponent(data.batch_number || '')}&` +
-                `supplier_id=${encodeURIComponent(stockData.supplier_id || '')}&` +
-                `total_buying_value=${encodeURIComponent(totalBuyingValue || 0)}&` +
-                `payment_amount=${encodeURIComponent(paymentAmount || 0)}&` +
-                `transaction_type=${encodeURIComponent(transactionType || '')}&` +
-                `results=${encodeURIComponent(JSON.stringify(data.results || []))}`;
-            
-            // Show success and open receipt in new tab
-            toastr.success(data.message);
-            
-            setTimeout(() => {
-                window.open(receiptUrl, '_blank');
-                
-                // Reset form after delay
+
+                const receiptUrl = `/products/stock/receipt/${data.receipt_id}?` +
+                    `batch_number=${encodeURIComponent(data.batch_number || '')}&` +
+                    `supplier_id=${encodeURIComponent(stockData.supplier_id || '')}&` +
+                    `total_buying_value=${encodeURIComponent(totalBuyingValue || 0)}&` +
+                    `payment_amount=${encodeURIComponent(paymentAmount || 0)}&` +
+                    `transaction_type=${encodeURIComponent(transactionType || '')}&` +
+                    `results=${encodeURIComponent(JSON.stringify(data.results || []))}`;
+
+                toastr.success(data.message);
+
                 setTimeout(() => {
-                    window.location.reload();
-                }, 2000);
-            }, 1000);
-            
-        } else {
+                    window.open(receiptUrl, '_blank');
+
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                }, 1000);
+
+            } else {
+                loadingModal.hide();
+                toastr.error(data.message);
+            }
+
+        } catch (error) {
             loadingModal.hide();
-            toastr.error(data.message);
+            console.error('Error:', error);
+            toastr.error('An error occurred while adding stock: ' + error.message);
         }
-    } catch (error) {
-        loadingModal.hide();
-        console.error('Error:', error);
-        toastr.error('An error occurred while adding stock: ' + error.message);
     }
-    }
-        // Debug: Log initialization
-        console.log('Add Stock page initialized');
-    </script>
+
+    console.log('Add Stock page initialized');
+</script>
 </body>
 </html>

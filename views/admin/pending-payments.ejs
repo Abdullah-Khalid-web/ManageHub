@@ -1,0 +1,85 @@
+<style>
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card-header { background: #fff; padding: 16px 22px; border-bottom: 1px solid #f1f5f9; font-weight: 700; }
+    
+    html[data-theme="dark"] .card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .card-header { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    html[data-theme="dark"] .table { color: #cbd5e1; }
+    html[data-theme="dark"] .table th { border-color: #334155; color: #94a3b8; }
+    html[data-theme="dark"] .table td { border-color: #334155; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; margin: 0;">Pending Payments</h2>
+        <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-hourglass-half text-warning me-2"></i> Invoices Awaiting Verification</span>
+            <span class="badge bg-warning text-dark"><%= pendingInvoices.length %> Pending</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Shop Name</th>
+                            <th>Plan</th>
+                            <th>Amount</th>
+                            <th>TID</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (pendingInvoices.length === 0) { %>
+                            <tr><td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-check-circle text-success fs-3 mb-2 d-block"></i> No pending payments found.
+                            </td></tr>
+                        <% } %>
+                        <% pendingInvoices.forEach(inv => { %>
+                        <tr>
+                            <td class="fw-bold"><%= inv.invoice_number %></td>
+                            <td><%= inv.shop_name %></td>
+                            <td><span class="badge bg-primary"><%= inv.plan_name %></span></td>
+                            <td class="fw-bold text-success"><%= inv.currency %> <%= Number(inv.total).toLocaleString() %></td>
+                            <td><code><%= inv.provider_reference %></code></td>
+                            <td><%= new Date(inv.created_at).toLocaleDateString() %></td>
+                            <td>
+                                <button class="btn btn-sm btn-success" onclick="verifyPayment('<%= inv.id %>', '<%= inv.shop_id %>')">
+                                    <i class="fas fa-check"></i> Approve
+                                </button>
+                            </td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function verifyPayment(invoiceId, shopId) {
+        if(!confirm('Are you sure you want to approve this payment?')) return;
+        try {
+            const res = await fetch('/admin/api/verify-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ invoiceId, shopId })
+            });
+            const data = await res.json();
+            if(data.success) {
+                alert('Payment Verified Successfully!');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        } catch (err) {
+            alert('Network Error: ' + err.message);
+        }
+    }
+</script>

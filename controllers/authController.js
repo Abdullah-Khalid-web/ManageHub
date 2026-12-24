@@ -1,269 +1,348 @@
-const crypto = require('crypto');
-const { sendEmail, getResetPasswordEmail, getPasswordResetSuccessEmail } = require('../config/email');
-const { v4: uuidv4 } = require('uuid');
+const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const { pool } = require("../db"); // Path verify kar lena
 
-// Generate random token
-function generateToken() {
-  return crypto.randomBytes(32).toString('hex');
+function isSuperAdminRole(roleName) {
+  return String(roleName || "")
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() === "super admin";
 }
 
-/* SHOW FORGOT PASSWORD PAGE */
-exports.showForgotPassword = (req, res) => {
-  if (req.session?.userId) return res.redirect('/dashboard');
-  res.render('auth/forget-password', { 
-    title: 'Forgot Password', 
-    error: null, 
-    success: null 
-  });
-};
+/* ============================================================
+   HELPER: Load permission slugs for a role
+   ============================================================ */
+async function loadPermissions(roleId) {
+  if (!roleId) return [];
+  try {
+    const [perms] = await pool.execute(
+      `SELECT p.slug FROM permissions p
+       JOIN role_permissions rp ON rp.permission_id = p.id
+       WHERE rp.role_id = ? AND p.status = 'active'`,
+      [roleId],
+    );
+    return perms.map((p) => p.slug);
+  } catch (err) {
+    console.error("loadPermissions error:", err);
+    return [];
+  }
+}
 
-/* PROCESS FORGOT PASSWORD */
-exports.forgotPassword = async (req, res) => {
-  const { email } = req.body;
+/* ============================================================
+   1. LOGIN CONTROLLER (With Role + Status + BRANCH setup)
+   ============================================================ */
+exports.login = async (req, res) => {
+  const { email, password, rememberMe } = req.body;
 
-  if (!email) {
-    return res.render('auth/forget-password', {
-      title: 'Forgot Password',
-      error: 'Email address is required',
-      success: null
+  const renderError = (msg) => {
+    return res.render("auth/login", {
+      title: "Login | ManageHub",
+      error: msg,
+      success: null,
     });
+  };
+
+  if (!email || !password) {
+    return renderError("Email and password are required.");
   }
 
   try {
-    // Check if user exists with this email
+    // 1. Fetch user + role + home branch
     const [users] = await pool.execute(
-      `SELECT BIN_TO_UUID(u.id) as id, u.name, u.email, u.status 
-       FROM users u 
-       WHERE u.email = ?`,
-      [email]
+      `SELECT 
+        u.id, u.name, u.email, u.password, u.shop_id, u.role_id, u.status,
+        u.home_branch_id,
+        r.role_name 
+       FROM users u
+       LEFT JOIN roles r ON u.role_id = r.id
+       WHERE u.email = ? LIMIT 1`,
+      [email],
     );
 
     if (!users.length) {
-      // Don't reveal if email exists for security
-      return res.render('auth/forget-password', {
-        title: 'Forgot Password',
-        success: 'If an account exists with this email, you will receive a password reset link.',
-        error: null
-      });
+      return renderError("Invalid email or password.");
     }
 
     const user = users[0];
 
-    // Check if user is active
-    if (user.status !== 'active') {
-      return res.render('auth/forget-password', {
-        title: 'Forgot Password',
-        error: 'Your account is inactive. Please contact support.',
-        success: null
-      });
-    }
-
-    // Delete any existing reset tokens for this email
-    await pool.execute(
-      'DELETE FROM password_resets WHERE email = ? AND expires_at > NOW()',
-      [email]
-    );
-
-    // Generate new token
-    const token = generateToken();
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 1); // Token expires in 1 hour
-
-    // Save token to database
-    const resetId = uuidv4();
-    await pool.execute(
-      'INSERT INTO password_resets (id, email, token, expires_at, used) VALUES (UUID_TO_BIN(?), ?, ?, ?, 0)',
-      [resetId, email, token, expiresAt]
-    );
-
-    // Generate reset link
-    const resetLink = `${process.env.APP_URL || 'http://localhost:3000'}/reset-password/${token}`;
-
-    // Send email
-    const emailResult = await sendEmail(
-      email,
-      'Password Reset Request - ManageHub',
-      getResetPasswordEmail(user.name, resetLink)
-    );
-
-    if (!emailResult.success) {
-      console.error('Failed to send reset email:', emailResult.error);
-      // Still show success message for security, but log the error
-      console.error('Email sending failed for:', email);
-    }
-
-    // Show success message
-    res.render('auth/forget-password', {
-      title: 'Forgot Password',
-      success: 'If an account exists with this email, you will receive a password reset link.',
-      error: null
-    });
-
-  } catch (err) {
-    console.error('Forgot password error:', err);
-    res.render('auth/forget-password', {
-      title: 'Forgot Password',
-      error: 'Unable to process request. Please try again later.',
-      success: null
-    });
-  }
-};
-
-/* SHOW RESET PASSWORD PAGE */
-exports.showResetPassword = async (req, res) => {
-  const { token } = req.params;
-
-  if (req.session?.userId) return res.redirect('/dashboard');
-
-  try {
-    // Check if token is valid and not expired
-    const [tokens] = await pool.execute(
-      `SELECT * FROM password_resets 
-       WHERE token = ? AND used = 0 AND expires_at > NOW()`,
-      [token]
-    );
-
-    if (!tokens.length) {
-      return res.render('auth/reset-password', {
-        title: 'Reset Password',
-        error: 'This password reset link is invalid or has expired.',
-        success: null,
-        token: null,
-        valid: false
-      });
-    }
-
-    // Valid token - show reset form
-    res.render('auth/reset-password', {
-      title: 'Reset Password',
-      error: null,
-      success: null,
-      token: token,
-      valid: true
-    });
-
-  } catch (err) {
-    console.error('Show reset password error:', err);
-    res.render('auth/reset-password', {
-      title: 'Reset Password',
-      error: 'Unable to verify reset link. Please try again.',
-      success: null,
-      token: null,
-      valid: false
-    });
-  }
-};
-
-/* PROCESS RESET PASSWORD */
-exports.resetPassword = async (req, res) => {
-  const { token } = req.params;
-  const { password, confirm_password } = req.body;
-
-  // Validate passwords
-  if (!password || !confirm_password) {
-    return res.render('auth/reset-password', {
-      title: 'Reset Password',
-      error: 'Please fill in all fields',
-      success: null,
-      token: token,
-      valid: true
-    });
-  }
-
-  if (password !== confirm_password) {
-    return res.render('auth/reset-password', {
-      title: 'Reset Password',
-      error: 'Passwords do not match',
-      success: null,
-      token: token,
-      valid: true
-    });
-  }
-
-  if (password.length < 6) {
-    return res.render('auth/reset-password', {
-      title: 'Reset Password',
-      error: 'Password must be at least 6 characters long',
-      success: null,
-      token: token,
-      valid: true
-    });
-  }
-
-  try {
-    // Verify token is valid
-    const [tokens] = await pool.execute(
-      `SELECT * FROM password_resets 
-       WHERE token = ? AND used = 0 AND expires_at > NOW()`,
-      [token]
-    );
-
-    if (!tokens.length) {
-      return res.render('auth/reset-password', {
-        title: 'Reset Password',
-        error: 'This password reset link is invalid or has expired.',
-        success: null,
-        token: null,
-        valid: false
-      });
-    }
-
-    const resetRecord = tokens[0];
-    const email = resetRecord.email;
-
-    // Hash the new password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Update user's password
-    await pool.execute(
-      'UPDATE users SET password = ?, updated_at = NOW() WHERE email = ?',
-      [hashedPassword, email]
-    );
-
-    // Mark token as used
-    await pool.execute(
-      'UPDATE password_resets SET used = 1 WHERE token = ?',
-      [token]
-    );
-
-    // Delete any other reset tokens for this email
-    await pool.execute(
-      'DELETE FROM password_resets WHERE email = ?',
-      [email]
-    );
-
-    // Get user name for email
-    const [users] = await pool.execute(
-      'SELECT name FROM users WHERE email = ?',
-      [email]
-    );
-
-    if (users.length) {
-      // Send success email
-      await sendEmail(
-        email,
-        'Password Changed Successfully - ManageHub',
-        getPasswordResetSuccessEmail(users[0].name)
+    // 2. STRICT STATUS CHECK
+    const currentStatus = user.status
+      ? user.status.toString().trim()
+      : "active";
+    if (currentStatus !== "active") {
+      console.log(`❌ LOGIN BLOCKED: User is ${currentStatus}`);
+      return renderError(
+        `Your account is currently ${currentStatus}. Please contact support.`,
       );
     }
 
-    // Show success message
-    res.render('auth/reset-password', {
-      title: 'Password Reset Success',
-      error: null,
-      success: 'Your password has been successfully reset. You can now login with your new password.',
-      token: null,
-      valid: false
-    });
+    // 3. Password Verify
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return renderError("Invalid email or password.");
+    }
 
+    // 4. Resolve branch: prefer home_branch_id, fallback to shop's main branch
+
+    // Inside exports.login — after password verification:
+
+    let branchId = user.home_branch_id || null;
+    if (!branchId && user.shop_id) {
+      const [branches] = await pool.execute(
+        `SELECT id FROM branches WHERE shop_id = ?
+         ORDER BY is_main DESC, created_at ASC LIMIT 1`,
+        [user.shop_id],
+      );
+      if (branches.length > 0) {
+        branchId = branches[0].id;
+        // Also update home_branch_id in DB so it's consistent
+        await pool.execute("UPDATE users SET home_branch_id = ? WHERE id = ?", [
+          branchId,
+          user.id,
+        ]);
+      }
+    }
+
+    const permissions = await loadPermissions(user.role_id);
+
+    req.session.userId = user.id;
+    req.session.shopId = user.shop_id;
+    req.session.roleId = user.role_id;
+    req.session.roleName = user.role_name || "User";
+    req.session.username = user.name;
+    req.session.userEmail = user.email;
+    req.session.branchId = branchId; // active = home
+    req.session.permissions = permissions;
+
+    if (rememberMe) {
+      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 Days
+    }
+
+    // 7. Save session BEFORE redirect (prevents race conditions)
+    return req.session.save((err) => {
+      if (err) {
+        console.error("❌ Session save error:", err);
+        return renderError(
+          "Login failed due to a session error. Please try again.",
+        );
+      }
+
+      console.log(
+        `✅ Login Successful: ${user.email} | role=${user.role_name} | branch=${branchId}`,
+      );
+
+      // 8. Role-based redirect
+      if (isSuperAdminRole(user.role_name)) {
+        console.log(`👑 Super Admin Login: Redirecting to Admin Dashboard`);
+        return res.redirect("/admin/dashboard");
+      }
+
+      return res.redirect("/dashboard");
+    });
   } catch (err) {
-    console.error('Reset password error:', err);
-    res.render('auth/reset-password', {
-      title: 'Reset Password',
-      error: 'Unable to reset password. Please try again.',
+    console.error("❌ Login Error:", err);
+    return renderError("Login failed due to a server error. Please try again.");
+  }
+};
+
+/* ============================================================
+   2. LOGOUT CONTROLLER
+   ============================================================ */
+exports.logout = (req, res) => {
+  const username = req.session?.username;
+  req.session.destroy((err) => {
+    if (err) console.error("Logout error:", err);
+    res.clearCookie("managehub.sid");
+    console.log(`🔒 User logged out: ${username}`);
+    res.redirect("/login");
+  });
+};
+
+/* ============================================================
+   3. FORGOT PASSWORD
+   ============================================================ */
+exports.showForgotPassword = (req, res) => {
+  if (req.session?.userId) return res.redirect("/dashboard");
+  res.render("auth/forgot-password", {
+    title: "Forgot Password | ManageHub",
+    error: null,
+    success: null,
+  });
+};
+
+exports.forgotPassword = async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.render("auth/forgot-password", {
+      title: "Forgot Password | ManageHub",
+      error: "Email is required",
       success: null,
+    });
+  }
+
+  try {
+    const [users] = await pool.execute(
+      "SELECT id, name, email, status FROM users WHERE email = ? LIMIT 1",
+      [email],
+    );
+
+    if (users.length) {
+      const user = users[0];
+
+      if (user.status !== "active") {
+        return res.render("auth/forgot-password", {
+          title: "Forgot Password",
+          error: "Your account is inactive. Please contact support.",
+          success: null,
+        });
+      }
+
+      await pool.execute(
+        "DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL",
+        [user.id],
+      );
+
+      const token = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 1);
+
+      const resetId = crypto.randomUUID();
+      await pool.execute(
+        `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+         VALUES (?, ?, ?, ?)`,
+        [resetId, user.id, tokenHash, expiresAt],
+      );
+
+      const resetUrl = `${req.protocol}://${req.get("host")}/reset-password/${token}`;
+      console.log(`🔑 Password reset link for ${email}: ${resetUrl}`);
+
+      // await sendEmail(user.email, 'Reset Password', `Click here: ${resetUrl}`);
+    }
+
+    res.render("auth/forgot-password", {
+      title: "Forgot Password",
+      error: null,
+      success:
+        "If an account exists with this email, you will receive a password reset link shortly.",
+    });
+  } catch (err) {
+    console.error("Forgot password error:", err);
+    res.render("auth/forgot-password", {
+      title: "Forgot Password",
+      error: "Unable to process request. Please try again later.",
+      success: null,
+    });
+  }
+};
+
+/* ============================================================
+   4. RESET PASSWORD
+   ============================================================ */
+exports.showResetPassword = async (req, res) => {
+  if (req.session?.userId) return res.redirect("/dashboard");
+  const { token } = req.params;
+
+  try {
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+    const [tokens] = await pool.execute(
+      `SELECT user_id FROM password_reset_tokens 
+       WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() LIMIT 1`,
+      [tokenHash],
+    );
+
+    if (!tokens.length) {
+      return res.render("auth/reset-password", {
+        title: "Reset Password",
+        error: "This password reset link is invalid or has expired.",
+        token: null,
+        valid: false,
+      });
+    }
+
+    res.render("auth/reset-password", {
+      title: "Reset Password",
+      error: null,
       token: token,
-      valid: true
+      valid: true,
+    });
+  } catch (err) {
+    console.error("Reset page error:", err);
+    res.render("auth/reset-password", {
+      title: "Reset Password",
+      error: "Unable to verify reset link. Please try again.",
+      token: null,
+      valid: false,
+    });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  const { token } = req.params;
+  const { password, confirmPassword } = req.body;
+
+  if (!password || password.length < 6) {
+    return res.render("auth/reset-password", {
+      title: "Reset Password",
+      error: "Password must be at least 6 characters",
+      token: token,
+      valid: true,
+    });
+  }
+
+  if (password !== confirmPassword) {
+    return res.render("auth/reset-password", {
+      title: "Reset Password",
+      error: "Passwords do not match",
+      token: token,
+      valid: true,
+    });
+  }
+
+  try {
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+    const [tokens] = await pool.execute(
+      `SELECT user_id FROM password_reset_tokens 
+       WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() LIMIT 1`,
+      [tokenHash],
+    );
+
+    if (!tokens.length) {
+      return res.render("auth/reset-password", {
+        title: "Reset Password",
+        error: "This password reset link is invalid or has expired.",
+        token: null,
+        valid: false,
+      });
+    }
+
+    const userId = tokens[0].user_id;
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await pool.execute(
+      "UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?",
+      [hashedPassword, userId],
+    );
+
+    await pool.execute(
+      "UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = ?",
+      [tokenHash],
+    );
+
+    res.redirect(
+      "/login?success=Password reset successfully! Please login with your new password.",
+    );
+  } catch (err) {
+    console.error("Reset password error:", err);
+    res.render("auth/reset-password", {
+      title: "Reset Password",
+      error: "Unable to reset password. Please try again.",
+      token: token,
+      valid: true,
     });
   }
 };

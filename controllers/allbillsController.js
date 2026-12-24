@@ -3,7 +3,7 @@ const router = express.Router();
 const { pool } = require('../db');
 const { requirePermissionOrAdmin } = require('../middleware/roleAuth');
 
-// Helper function to build query string (add this at the top of your controller)
+// Helper function to build query string
 const buildQueryString = (params) => {
     const queryParams = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
@@ -14,17 +14,16 @@ const buildQueryString = (params) => {
     return queryParams.toString();
 };
 
-
-
-// Middleware to get shop details
+// Middleware to get shop details (FIXED)
 const getShopDetails = async (req, res, next) => {
     if (!req.session.shopId) {
         return res.status(403).json({ success: false, message: 'Shop not identified' });
     }
 
     try {
+        // FIXED: Removed UUID_TO_BIN
         const [shops] = await pool.execute(
-            'SELECT * FROM shops WHERE id = UUID_TO_BIN(?)',
+            'SELECT * FROM shops WHERE id = ?',
             [req.session.shopId]
         );
 
@@ -36,7 +35,7 @@ const getShopDetails = async (req, res, next) => {
             id: req.session.shopId,
             name: shops[0].name || 'My Shop',
             logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
-            currency: shops[0].currency || '₹',
+            currency: shops[0].currency || 'PKR',
             primary_color: shops[0].primary_color || '#007bff',
             secondary_color: shops[0].secondary_color || '#6c757d'
         };
@@ -47,10 +46,7 @@ const getShopDetails = async (req, res, next) => {
         return res.status(500).json({
             success: false,
             message: 'Internal server error',
-            details: (err && err.message) ? err.message : String(err),
-            errName: err && err.name,
-            errCode: err && err.code,
-            errStack: err && err.stack ? String(err.stack).split('\n').slice(0, 4) : undefined
+            details: err.message
         });
     }
 };
@@ -62,8 +58,8 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
         const limit = 10;
         const offset = (page - 1) * limit;
 
-        // Build filter conditions
-        let whereConditions = ['b.shop_id = UUID_TO_BIN(?)'];
+        // FIXED: Removed UUID_TO_BIN
+        let whereConditions = ['b.shop_id = ?'];
         let queryParams = [req.shop.id];
 
         // Date filter
@@ -129,16 +125,12 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
             queryParams.push(req.query.paymentMethod);
         }
 
-        // Build WHERE clause
         const whereClause = whereConditions.length > 0 ? 'WHERE ' + whereConditions.join(' AND ') : '';
 
-        console.log('Where Clause:', whereClause);
-        console.log('Query Params:', queryParams);
-
-        // Get filtered bills with item counts
+        // FIXED: Removed BIN_TO_UUID
         const [bills] = await pool.execute(`
             SELECT 
-                BIN_TO_UUID(b.id) as id_str,
+                b.id,
                 b.bill_number,
                 b.customer_name,
                 b.customer_phone,
@@ -159,9 +151,8 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
             LIMIT ? OFFSET ?
         `, [...queryParams, limit, offset]);
 
-        // Convert amounts to numbers
         const processedBills = bills.map(bill => ({
-            id: bill.id_str, // Use the UUID string
+            id: bill.id,
             bill_number: bill.bill_number,
             customer_name: bill.customer_name,
             customer_phone: bill.customer_phone,
@@ -176,14 +167,12 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
             item_count: parseInt(bill.item_count) || 0
         }));
 
-        // Get total count for pagination
         const [[{ total }]] = await pool.execute(`
             SELECT COUNT(DISTINCT b.id) as total 
             FROM bills b
             ${whereClause}
         `, queryParams);
 
-        // Get stats - FIXED: Use correct table alias
         const [[stats]] = await pool.execute(`
             SELECT 
                 COUNT(*) as totalBills,
@@ -227,55 +216,28 @@ router.get('/:id', requirePermissionOrAdmin('bills.view'), getShopDetails, async
     try {
         const billId = req.params.id;
 
+        // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
         const [[bill]] = await pool.execute(`
-            SELECT
-                BIN_TO_UUID(id) as id_str,
-                bill_number,
-                customer_name,
-                customer_phone,
-                subtotal,
-                tax,
-                total_amount,
-                paid_amount,
-                due_amount,
-                payment_method,
-                notes,
-                created_at
+            SELECT id, bill_number, customer_name, customer_phone, subtotal, tax, total_amount, paid_amount, due_amount, payment_method, notes, created_at
             FROM bills
-            WHERE id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            WHERE id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
         const [items] = await pool.execute(`
-            SELECT
-                BIN_TO_UUID(bi.product_id) as product_id_str,
-                p.name as product_name,
-                bi.quantity,
-                bi.unit_price,
-                bi.total_price
+            SELECT bi.product_id, p.name as product_name, bi.quantity, bi.unit_price, bi.total_price
             FROM bill_items bi
             LEFT JOIN products p ON bi.product_id = p.id
-            WHERE bi.bill_id = UUID_TO_BIN(?)
-            AND bi.shop_id = UUID_TO_BIN(?)
+            WHERE bi.bill_id = ? AND bi.shop_id = ?
         `, [billId, req.shop.id]);
 
         res.json({
             success: true,
-            bill: {
-                ...bill,
-                currency: req.shop.currency
-            },
-            items: items.map(item => ({
-                ...item,
-                currency: req.shop.currency
-            }))
+            bill: { ...bill, currency: req.shop.currency },
+            items: items.map(item => ({ ...item, currency: req.shop.currency }))
         });
     } catch (err) {
         console.error('Error fetching bill details:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to load bill details'
-        });
+        res.status(500).json({ success: false, message: 'Failed to load bill details' });
     }
 });
 
@@ -288,56 +250,36 @@ router.delete('/:id', requirePermissionOrAdmin('bills.delete'), getShopDetails, 
         connection = await pool.getConnection();
         await connection.beginTransaction();
 
-        // First, get bill items and return the sold quantity to stock
-        // Note: bill_items doesn't track sale vs return separately, so a deleted
-        // bill is always treated as reversing a sale (the common case).
+        // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
         const [billItems] = await connection.execute(`
-            SELECT
-                BIN_TO_UUID(bi.product_id) as product_id,
-                bi.quantity
+            SELECT bi.product_id, bi.quantity
             FROM bill_items bi
-            WHERE bi.bill_id = UUID_TO_BIN(?)
-            AND bi.shop_id = UUID_TO_BIN(?)
+            WHERE bi.bill_id = ? AND bi.shop_id = ?
         `, [billId, req.shop.id]);
 
         for (const item of billItems) {
             await connection.execute(`
-                UPDATE inventory
-                SET current_quantity = current_quantity + ?,
-                    updated_at = NOW()
-                WHERE product_id = UUID_TO_BIN(?)
-                AND shop_id = UUID_TO_BIN(?)
+                UPDATE inventory SET current_quantity = current_quantity + ?, updated_at = NOW()
+                WHERE product_id = ? AND shop_id = ?
             `, [item.quantity, item.product_id, req.shop.id]);
         }
 
-        // Delete bill items
         await connection.execute(`
-            DELETE FROM bill_items
-            WHERE bill_id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            DELETE FROM bill_items WHERE bill_id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
-        // Delete bill
         await connection.execute(`
-            DELETE FROM bills
-            WHERE id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            DELETE FROM bills WHERE id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
         await connection.commit();
 
-        res.json({
-            success: true,
-            message: 'Bill deleted successfully'
-        });
+        res.json({ success: true, message: 'Bill deleted successfully' });
 
     } catch (err) {
         if (connection) await connection.rollback();
         console.error('Error deleting bill:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to delete bill'
-        });
+        res.status(500).json({ success: false, message: 'Failed to delete bill' });
     } finally {
         if (connection) connection.release();
     }
@@ -348,42 +290,21 @@ router.get('/:id/print', requirePermissionOrAdmin('bills.print'), getShopDetails
     try {
         const billId = req.params.id;
 
+        // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
         const [[bill]] = await pool.execute(`
-            SELECT
-                BIN_TO_UUID(id) as id_str,
-                bill_number,
-                customer_name,
-                customer_phone,
-                subtotal,
-                tax,
-                total_amount,
-                paid_amount,
-                due_amount,
-                payment_method,
-                notes,
-                created_at
-            FROM bills
-            WHERE id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            SELECT id, bill_number, customer_name, customer_phone, subtotal, tax, total_amount, paid_amount, due_amount, payment_method, notes, created_at
+            FROM bills WHERE id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
         const [items] = await pool.execute(`
-            SELECT
-                p.name as product_name,
-                bi.quantity,
-                bi.unit_price,
-                bi.total_price
+            SELECT p.name as product_name, bi.quantity, bi.unit_price, bi.total_price
             FROM bill_items bi
             LEFT JOIN products p ON bi.product_id = p.id
-            WHERE bi.bill_id = UUID_TO_BIN(?)
-            AND bi.shop_id = UUID_TO_BIN(?)
+            WHERE bi.bill_id = ? AND bi.shop_id = ?
         `, [billId, req.shop.id]);
 
         res.render('bills/print', {
-            bill: {
-                ...bill,
-                currency: req.shop.currency
-            },
+            bill: { ...bill, currency: req.shop.currency },
             items: items,
             shop: req.shop
         });
@@ -393,11 +314,9 @@ router.get('/:id/print', requirePermissionOrAdmin('bills.print'), getShopDetails
     }
 });
 
-// GET /ALLbills/export - Export bills to CSV/Excel
+// GET /ALLbills/export - Export bills
 router.get('/export', requirePermissionOrAdmin('bills.reports'), getShopDetails, async (req, res) => {
     try {
-        // Similar filtering logic as the main bills route
-        // Export implementation would go here
         res.json({ message: 'Export functionality to be implemented' });
     } catch (err) {
         console.error('Error exporting bills:', err);

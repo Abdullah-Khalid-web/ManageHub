@@ -1,520 +1,211 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <%- include('partials/admin-head') %>
-    <style>
-        .card {
-            background: var(--sa-white);
-            border-radius: 14px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            border: 1px solid var(--sa-gray-200);
-            margin-bottom: 20px;
-        }
-        .card-header {
-            background: var(--sa-white);
-            padding: 16px 22px;
-            border-bottom: 1px solid var(--sa-gray-100);
-            border-radius: 14px 14px 0 0;
-            font-weight: 700;
-        }
-        .stat-card {
-            text-align: center;
-            padding: 1.5rem;
-            border-radius: 14px;
-            background: var(--sa-white);
-            border: 1px solid var(--sa-gray-200);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            margin-bottom: 20px;
-        }
-        .stat-number {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--sa-primary);
-        }
-        .nav-tabs .nav-link {
-            border: none;
-            color: var(--sa-gray-500);
-            font-weight: 500;
-            padding: 0.75rem 1rem;
-        }
-        .nav-tabs .nav-link.active {
-            color: var(--sa-primary);
-            border-bottom: 2px solid var(--sa-primary);
-            background: transparent;
-        }
-        .info-item {
-            padding: 0.5rem 0;
-            border-bottom: 1px solid var(--sa-gray-100);
-        }
+<style>
+    /* Page Specific Styles */
+    .info-card { 
+        background: #ffffff; 
+        border-radius: 14px; 
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04); 
+        border: 1px solid #e2e8f0; 
+        margin-bottom: 20px; 
+        overflow: hidden; /* Taake borders sahi dikhein */
+    }
+    .info-card-header { 
+        background: #f8fafc; 
+        padding: 16px 22px; 
+        border-bottom: 1px solid #e2e8f0; 
+        font-weight: 700; 
+        color: #0f172a; 
+    }
+    .info-body {
+        padding: 20px 22px; /* Andar ka space */
+    }
+    .info-row { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: flex-start; /* Text upar se align rahe */
+        padding: 12px 0; 
+        border-bottom: 1px dashed #e2e8f0; 
+        gap: 15px; /* Label aur value ke darmiyan space */
+    }
+    .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+    
+    .info-label { color: #64748b; font-weight: 500; font-size: 0.9rem; }
+    .info-value { color: #0f172a; font-weight: 600; text-align: right; word-break: break-all; font-size: 0.9rem; }
+    
+    .badge-active { background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+    .badge-inactive { background-color: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+    .badge-suspended { background-color: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+    .badge-pending_setup { background-color: #f1f5f9; color: #475569; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
 
-        .info-item:last-child {
-            border-bottom: none;
-        }
-    </style>
-</head>
-<body>
-    <div class="sa-wrapper">
-        <%- include('partials/admin-sidebar') %>
-        <div class="sa-main">
-            <div class="sa-topbar">
-                <div class="d-flex align-items-center">
-                    <button class="btn btn-link sa-mobile-toggle d-md-none me-3" id="mobileMenuToggle">
-                        <i class="fas fa-bars"></i>
-                    </button>
-                    <h2 class="sa-topbar-title mb-0"><%= shop.name %> <span class="badge <%= shop.status === 'active' ? 'bg-success' : shop.status === 'blocked' ? 'bg-danger' : 'bg-secondary' %> text-white ms-2" style="font-size: 0.7rem;"><%= shop.status %></span></h2>
-                </div>
-                <div class="sa-topbar-actions">
-                    <a href="/admin/shops" class="btn sa-btn-outline me-2">
-                        <i class="fas fa-arrow-left me-1"></i>Back
-                    </a>
-                    <div class="dropdown">
-                        <button class="btn btn-light rounded-circle" type="button" data-bs-toggle="dropdown" style="width: 40px; height: 40px; padding: 0;">
-                            <i class="fas fa-user text-primary"></i>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
-                            <li><a class="dropdown-item" href="/admin/settings"><i class="fas fa-cog me-2 text-muted"></i>Settings</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="/admin/logout"><i class="fas fa-sign-out-alt me-2"></i>Sign out</a></li>
-                        </ul>
+    /* Dark Mode Overrides */
+    html[data-theme="dark"] .info-card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .info-card-header { background: #0f172a; border-color: #334155; color: #f8fafc; }
+    html[data-theme="dark"] .info-row { border-color: #334155; }
+    html[data-theme="dark"] .info-label { color: #94a3b8; }
+    html[data-theme="dark"] .info-value { color: #f8fafc; }
+    html[data-theme="dark"] .table { color: #cbd5e1; }
+    html[data-theme="dark"] .table th { border-color: #334155; color: #94a3b8; }
+    html[data-theme="dark"] .table td { border-color: #334155; }
+    html[data-theme="dark"] .table-hover tbody tr:hover { background-color: #334155; }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0" style="font-family: 'Outfit', sans-serif; font-weight: 800;">
+            <i class="fas fa-store me-2 text-primary"></i>Shop Profile
+        </h2>
+        <a href="/admin/shops" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back to Shops</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- LEFT COLUMN: Shop Info & Stats -->
+        <div class="col-lg-4">
+            <!-- Shop Info -->
+            <div class="info-card">
+                <div class="info-card-header"><i class="fas fa-info-circle me-2 text-primary"></i>Shop Information</div>
+                <div class="info-body">
+                    <div class="info-row">
+                        <span class="info-label">Shop Name</span>
+                        <span class="info-value"><%= shop.name %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">ID</span>
+                        <span class="info-value" style="font-size: 0.75rem;"><%= shop.id %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Email</span>
+                        <span class="info-value"><%= shop.email %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Phone</span>
+                        <span class="info-value"><%= shop.phone || 'N/A' %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">City</span>
+                        <span class="info-value"><%= shop.city || 'N/A' %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Country</span>
+                        <span class="info-value"><%= shop.country || 'N/A' %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Currency</span>
+                        <span class="info-value"><%= shop.currency || 'PKR' %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Status</span>
+                        <span class="badge-<%= shop.status %>"><%= shop.status %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Created</span>
+                        <span class="info-value"><%= new Date(shop.created_at).toLocaleDateString() %></span>
                     </div>
                 </div>
             </div>
-            <div class="sa-content">
 
-        <!-- Quick Stats -->
-        <div class="row">
-            <div class="col-xl-3 col-md-6">
-                <div class="stat-card">
-                    <div class="stat-number"><%= stats.totalProducts %></div>
-                    <div class="stat-label">Total Products</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="stat-card">
-                    <div class="stat-number"><%= stats.totalBills %></div>
-                    <div class="stat-label">Total Bills</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="stat-card">
-                    <div class="stat-number"><%= stats.totalRevenue %></div>
-                    <div class="stat-label">Total Revenue</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="stat-card">
-                    <div class="stat-number"><%= users.length %></div>
-                    <div class="stat-label">Total Users</div>
+            <!-- Statistics -->
+            <div class="info-card">
+                <div class="info-card-header"><i class="fas fa-chart-pie me-2 text-primary"></i>Overview Statistics</div>
+                <div class="info-body">
+                    <div class="info-row">
+                        <span class="info-label">Total Users</span>
+                        <span class="info-value"><%= users.length %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Total Products</span>
+                        <span class="info-value"><%= stats.totalProducts %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Total Bills</span>
+                        <span class="info-value"><%= stats.totalBills %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Total Revenue</span>
+                        <span class="info-value text-success"><%= shop.currency || 'PKR' %> <%= Number(stats.totalRevenue).toLocaleString() %></span>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-lg-4">
-                <!-- Shop Information -->
-                <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Shop Information</h5>
-                        <div class="dropdown">
-                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-cog"></i>
-                            </button>
-                            <ul class="dropdown-menu">
-                                <% if (shop.status !== 'active') { %>
-                                <li>
-                                    <button class="dropdown-item" onclick="updateShopStatus('active')">
-                                        <i class="fas fa-check text-success me-2"></i>Activate
-                                    </button>
-                                </li>
-                                <% } %>
-                                <% if (shop.status !== 'inactive') { %>
-                                <li>
-                                    <button class="dropdown-item" onclick="updateShopStatus('inactive')">
-                                        <i class="fas fa-pause text-warning me-2"></i>Deactivate
-                                    </button>
-                                </li>
-                                <% } %>
-                                <% if (shop.status !== 'blocked') { %>
-                                <li>
-                                    <button class="dropdown-item" onclick="updateShopStatus('blocked')">
-                                        <i class="fas fa-ban text-danger me-2"></i>Block
-                                    </button>
-                                </li>
-                                <% } %>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="info-item">
-                            <strong>Name:</strong><br>
-                            <%= shop.name %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Email:</strong><br>
-                            <%= shop.email %>
-                        </div>
-                        <% if (shop.phone) { %>
-                        <div class="info-item">
-                            <strong>Phone:</strong><br>
-                            <%= shop.phone %>
-                        </div>
-                        <% } %>
-                        <% if (shop.address) { %>
-                        <div class="info-item">
-                            <strong>Address:</strong><br>
-                            <%= shop.address %>
-                        </div>
-                        <% } %>
-                        <div class="info-item">
-                            <strong>Currency:</strong><br>
-                            <%= shop.currency %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Created:</strong><br>
-                            <%= new Date(shop.created_at).toLocaleString() %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Last Updated:</strong><br>
-                            <%= new Date(shop.updated_at).toLocaleString() %>
-                        </div>
-                    </div>
+        <!-- RIGHT COLUMN: Users & Subscriptions -->
+        <div class="col-lg-8">
+            <!-- Users List -->
+            <div class="info-card">
+                <div class="info-card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-users me-2 text-primary"></i>Users List</span>
+                    <span class="badge bg-primary"><%= users.length %> Total</span>
                 </div>
-
-                <!-- Subscription Information -->
-                <div class="card mt-4">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-credit-card me-2"></i>Subscription</h5>
-                        <% if (shop.plan_name) { %>
-                        <button class="btn btn-sm btn-outline-warning" onclick="extendSubscription()">
-                            <i class="fas fa-plus-circle me-1"></i>Extend
-                        </button>
-                        <% } %>
-                    </div>
-                    <div class="card-body">
-                        <% if (shop.plan_name) { %>
-                        <div class="info-item">
-                            <strong>Plan:</strong><br>
-                            <%= shop.plan_name %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Price:</strong><br>
-                            $<%= shop.price %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Duration:</strong><br>
-                            <%= shop.duration %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Started:</strong><br>
-                            <%= new Date(shop.started_at).toLocaleDateString() %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Expires:</strong><br>
-                            <%= new Date(shop.expires_at).toLocaleDateString() %>
-                            <% 
-                                const daysRemaining = Math.ceil((new Date(shop.expires_at) - new Date()) / (1000 * 60 * 60 * 24));
-                                if (daysRemaining <= 7) {
-                            %>
-                            <span class="badge bg-warning ms-1"><%= daysRemaining %> days left</span>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Joined</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% users.forEach(u => { %>
+                            <tr>
+                                <td class="fw-semibold"><%= u.name %></td>
+                                <td><%= u.email %></td>
+                                <td><span class="badge bg-secondary"><%= u.role_name || 'N/A' %></span></td>
+                                <td><span class="badge-<%= u.status %>"><%= u.status %></span></td>
+                                <td><%= new Date(u.created_at).toLocaleDateString() %></td>
+                            </tr>
+                            <% }); %>
+                            <% if (users.length === 0) { %>
+                            <tr><td colspan="5" class="text-center py-4 text-muted">No users found</td></tr>
                             <% } %>
-                        </div>
-                        <div class="info-item">
-                            <strong>Status:</strong><br>
-                            <span class="badge <%= shop.subscription_status === 'active' ? 'bg-success' : 'bg-warning' %>">
-                                <%= shop.subscription_status %>
-                            </span>
-                        </div>
-                        <% } else { %>
-                        <div class="text-center text-muted py-3">
-                            <i class="fas fa-credit-card fa-2x mb-2"></i>
-                            <p>No active subscription</p>
-                        </div>
-                        <% } %>
-                    </div>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="col-lg-8">
-                <!-- Navigation Tabs -->
-                <div class="card">
-                    <div class="card-body p-0">
-                        <ul class="nav nav-tabs" id="shopTabs" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button">
-                                    <i class="fas fa-users me-2"></i>Users (<%= users.length %>)
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="subscriptions-tab" data-bs-toggle="tab" data-bs-target="#subscriptions" type="button">
-                                    <i class="fas fa-history me-2"></i>Subscription History
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
+            <!-- Subscription History -->
+            <div class="info-card">
+                <div class="info-card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-credit-card me-2 text-primary"></i>Subscription History</span>
                 </div>
-
-                <!-- Tab Content -->
-                <div class="tab-content" id="shopTabsContent">
-                    <!-- Users Tab -->
-                    <div class="tab-pane fade show active" id="users" role="tabpanel">
-                        <div class="card">
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th>User</th>
-                                                <th>Role</th>
-                                                <th>Salary</th>
-                                                <th>Status</th>
-                                                <th>Last Login</th>
-                                                <th>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <% users.forEach(user => { %>
-                                            <tr>
-                                                <td>
-                                                    <div class="fw-semibold"><%= user.name %></div>
-                                                    <small class="text-muted"><%= user.email %></small>
-                                                </td>
-                                                <td>
-                                                    <span class="badge bg-info">
-                                                        <%= user.role %>
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <% if (user.salary) { %>
-                                                    $<%= user.salary %>
-                                                    <% } else { %>
-                                                    <span class="text-muted">-</span>
-                                                    <% } %>
-                                                </td>
-                                                <td>
-                                                    <span class="badge <%= user.status === 'active' ? 'bg-success' : 'bg-secondary' %>">
-                                                        <%= user.status %>
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <%= user.updated_at ? new Date(user.updated_at).toLocaleDateString() : 'Never' %>
-                                                </td>
-                                                <td>
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-outline-primary" onclick="editUser('<%= user.id %>')">
-                                                            <i class="fas fa-edit"></i>
-                                                        </button>
-                                                        <% if (user.status === 'active') { %>
-                                                        <button class="btn btn-outline-warning" onclick="updateUserStatus('<%= user.id %>', 'inactive')">
-                                                            <i class="fas fa-pause"></i>
-                                                        </button>
-                                                        <% } else { %>
-                                                        <button class="btn btn-outline-success" onclick="updateUserStatus('<%= user.id %>', 'active')">
-                                                            <i class="fas fa-play"></i>
-                                                        </button>
-                                                        <% } %>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            <% }); %>
-                                            
-                                            <% if (users.length === 0) { %>
-                                            <tr>
-                                                <td colspan="6" class="text-center py-4 text-muted">
-                                                    <i class="fas fa-users fa-2x mb-3"></i>
-                                                    <p>No users found for this shop</p>
-                                                </td>
-                                            </tr>
-                                            <% } %>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Subscription History Tab -->
-                    <div class="tab-pane fade" id="subscriptions" role="tabpanel">
-                        <div class="card">
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th>Plan</th>
-                                                <th>Price</th>
-                                                <th>Duration</th>
-                                                <th>Start Date</th>
-                                                <th>Expiry Date</th>
-                                                <th>Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <% subscriptions.forEach(sub => { %>
-                                            <tr>
-                                                <td class="fw-semibold"><%= sub.plan_name %></td>
-                                                <td>$<%= sub.price %></td>
-                                                <td><%= sub.duration %></td>
-                                                <td><%= new Date(sub.started_at).toLocaleDateString() %></td>
-                                                <td><%= new Date(sub.expires_at).toLocaleDateString() %></td>
-                                                <td>
-                                                    <span class="badge <%= sub.status === 'active' ? 'bg-success' : sub.status === 'expired' ? 'bg-warning' : 'bg-secondary' %>">
-                                                        <%= sub.status %>
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                            <% }); %>
-                                            
-                                            <% if (subscriptions.length === 0) { %>
-                                            <tr>
-                                                <td colspan="6" class="text-center py-4 text-muted">
-                                                    <i class="fas fa-credit-card fa-2x mb-3"></i>
-                                                    <p>No subscription history found</p>
-                                                </td>
-                                            </tr>
-                                            <% } %>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Plan</th>
+                                <th>Billing Cycle</th>
+                                <th>Amount</th>
+                                <th>Validity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% subscriptions.forEach(s => { %>
+                            <tr>
+                                <td class="fw-semibold"><%= s.plan_name %></td>
+                                <td><span class="text-capitalize"><%= s.billing_cycle %></span></td>
+                                <td><%= shop.currency || 'PKR' %> <%= Number(s.price_snapshot).toLocaleString() %></td>
+                                <td>
+                                    <small>
+                                        <%= s.starts_at ? new Date(s.starts_at).toLocaleDateString() : 'N/A' %> -
+                                        <%= s.ends_at ? new Date(s.ends_at).toLocaleDateString() : 'N/A' %>
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge <%= s.status === 'active' ? 'bg-success' : (s.status === 'pending' ? 'bg-warning' : 'bg-secondary') %>">
+                                        <%= s.status %>
+                                    </span>
+                                </td>
+                            </tr>
+                            <% }); %>
+                            <% if (subscriptions.length === 0) { %>
+                            <tr><td colspan="5" class="text-center py-4 text-muted">No subscriptions found</td></tr>
+                            <% } %>
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-        </div>
             </div>
         </div>
     </div>
-
-    <!-- Extend Subscription Modal -->
-    <div class="modal fade sa-modal" id="extendSubscriptionModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Extend Subscription</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <form id="extendSubscriptionForm">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Shop</label>
-                            <input type="text" class="form-control" value="<%= shop.name %>" readonly>
-                        </div>
-                        <div class="mb-3">
-                            <label for="extendDays" class="form-label">Number of Days</label>
-                            <input type="number" class="form-control" id="extendDays" name="days" min="1" max="365" value="30" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="extendReason" class="form-label">Reason (Optional)</label>
-                            <textarea class="form-control" id="extendReason" name="reason" rows="3" placeholder="Reason for extension..."></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Extend Subscription</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function extendSubscription() {
-            new bootstrap.Modal(document.getElementById('extendSubscriptionModal')).show();
-        }
-        
-        async function updateShopStatus(status) {
-            const statusText = status.charAt(0).toUpperCase() + status.slice(1);
-            
-            if (!confirm(`Are you sure you want to ${status} this shop?`)) {
-                return;
-            }
-            
-            try {
-                const response = await fetch(`/admin/api/shops/<%= shop.id %>/status`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ status })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    alert(`Shop ${status} successfully!`);
-                    location.reload();
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                alert('Error: ' + error.message);
-            }
-        }
-        
-        async function updateUserStatus(userId, status) {
-            const statusText = status.charAt(0).toUpperCase() + status.slice(1);
-            
-            if (!confirm(`Are you sure you want to ${status} this user?`)) {
-                return;
-            }
-            
-            try {
-                const response = await fetch(`/admin/api/users/${userId}/status`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ status })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    alert(`User ${status} successfully!`);
-                    location.reload();
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                alert('Error: ' + error.message);
-            }
-        }
-        
-        function editUser(userId) {
-            alert('Edit user functionality for user ID: ' + userId);
-            // You can implement a modal for editing user details
-        }
-        
-        document.getElementById('extendSubscriptionForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const days = formData.get('days');
-            const reason = formData.get('reason');
-            
-            try {
-                const response = await fetch(`/admin/api/shops/<%= shop.id %>/extend-subscription`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ days, reason })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    alert('Subscription extended successfully!');
-                    bootstrap.Modal.getInstance(document.getElementById('extendSubscriptionModal')).hide();
-                    location.reload();
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                alert('Error: ' + error.message);
-            }
-        });
-    </script>
-</body>
-</html>
+</div>

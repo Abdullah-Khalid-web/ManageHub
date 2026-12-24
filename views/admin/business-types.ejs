@@ -1,0 +1,90 @@
+<style>
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card-header { background: #fff; padding: 16px 22px; border-bottom: 1px solid #f1f5f9; font-weight: 700; }
+    .module-checkbox { margin-right: 15px; margin-bottom: 8px; display: inline-block; }
+    
+    html[data-theme="dark"] .card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .card-header { background: #1e293b; border-color: #334155; color: #f8fafc; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; margin: 0;">Business Types & Modules</h2>
+        <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Business Types List -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-briefcase me-2 text-primary"></i> Business Types</div>
+                <div class="card-body">
+                    <% if (businessTypes.length === 0) { %>
+                        <p class="text-muted">No business types found.</p>
+                    <% } %>
+                    <% businessTypes.forEach(bt => { %>
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 border rounded">
+                            <div>
+                                <h6 class="mb-1 fw-bold"><%= bt.name %></h6>
+                                <small class="text-muted">Slug: <%= bt.slug %></small>
+                            </div>
+                            <span class="badge bg-primary"><%= (businessTypeModules[bt.id] || []).length %> Modules</span>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modules List -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-puzzle-piece me-2 text-primary"></i> Available Modules</div>
+                <div class="card-body">
+                    <div class="row">
+                        <% modules.forEach(mod => { %>
+                            <div class="col-md-6 mb-2">
+                                <div class="p-2 border rounded">
+                                    <strong><%= mod.name %></strong>
+                                    <br><small class="text-muted">Slug: <%= mod.slug %></small>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Module Mapping Table -->
+    <div class="card mt-4">
+        <div class="card-header"><i class="fas fa-link me-2 text-primary"></i> Module Mapping (Business Type → Modules)</div>
+        <div class="card-body p-0">
+            <table class="table mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th>Business Type</th>
+                        <th>Supported Modules</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% businessTypes.forEach(bt => { %>
+                        <tr>
+                            <td class="fw-bold"><%= bt.name %></td>
+                            <td>
+                                <% const mods = businessTypeModules[bt.id] || []; %>
+                                <% if (mods.length === 0) { %>
+                                    <span class="text-muted">No modules assigned</span>
+                                <% } %>
+                                <% modules.forEach(mod => { %>
+                                    <% if (mods.includes(mod.id)) { %>
+                                        <span class="badge bg-success me-1 mb-1"><%= mod.name %></span>
+                                    <% } %>
+                                <% }) %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

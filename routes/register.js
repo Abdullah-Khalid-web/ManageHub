@@ -1,39 +1,43 @@
+// routes/register.js
 const express = require('express');
-const router = express.Router();
+const router  = express.Router();
+const multer  = require('multer');
+const path    = require('path');
+
 const registerController = require('../controllers/registerController');
-const stripeController = require('../controllers/stripeController');
+const draftController    = require('../controllers/draftController');
 
-// Add debug middleware to log all requests to this router
-router.use((req, res, next) => {
-    console.log('Register Router - Request:', req.method, req.path);
-    next();
+
+// Logo upload (memory me rakho, DB/disk par step 5 par jayega)
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, 'public/uploads/shop_logos/'),
+    filename:    (req, file, cb) => {
+      const safe = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname)}`;
+      cb(null, safe);
+    },
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.mimetype)) return cb(null, true);
+    cb(new Error('Only PNG/JPG/WEBP/SVG logos are allowed'));
+  },
 });
 
-// Add this at the VERY TOP of register.js, before any other routes
-router.post('/create-payment-intent', (req, res, next) => {
-    console.log('=== CREATE PAYMENT INTENT ROUTE HIT ===');
-    console.log('Body:', req.body);
-    console.log('Content-Type:', req.headers['content-type']);
-    
-    // If we get here, the route is working
-    // Pass to the actual controller
-    next();
-}, stripeController.createPaymentIntent);
+/* ---------- WIZARD PAGE ---------- */
+router.get('/register', registerController.showWizard);
 
-/* SHOW REGISTER FORM */
-router.get('/register', registerController.showRegister);
+/* ---------- SERVER DRAFTS (resume support) ---------- */
+router.post('/register/draft',        express.json(), draftController.saveDraft);
+router.get('/register/draft/:token',  draftController.getDraft);
 
-/* HANDLE REGISTER */
-router.post('/register', registerController.register);
+/* ---------- PUBLIC PLAN DATA (business type ke hisaab se) ---------- */
+router.get('/register/plans',         registerController.fetchPlansByBusinessType);
 
-// Stripe routes - Put these BEFORE the register route to ensure they match first
-router.post('/create-payment-intent', stripeController.createPaymentIntent);
-router.post('/stripe-webhook', express.raw({type: 'application/json'}), stripeController.handleWebhook);
-router.get('/payment-success', (req, res) => {
-    res.render('auth/payment-success');
-});
-router.get('/payment-failed', (req, res) => {
-    res.render('auth/payment-failed');
-});
+/* ---------- FINAL SUBMIT ---------- */
+router.post('/register', upload.single('logo'), registerController.register);
+
+/* ---------- RESULT PAGES ---------- */
+router.get('/payment-success', registerController.paymentSuccess);
 
 module.exports = router;

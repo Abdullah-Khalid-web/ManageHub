@@ -1,348 +1,223 @@
-<!DOCTYPE html>
-<html lang="en">
+<style>
+    .card { background: #ffffff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card-header { background: #ffffff; padding: 16px 22px; border-bottom: 1px solid #f1f5f9; border-radius: 14px 14px 0 0; font-weight: 700; }
+    .badge-active { background-color: #10b981; color: white; }
+    .badge-inactive { background-color: #f59e0b; color: white; }
+    .badge-blocked { background-color: #ef4444; color: white; }
+    .badge-suspended { background-color: #ef4444; color: white; }
+    .badge-pending_setup { background-color: #6b7280; color: white; }
+    
+    /* Dark mode overrides */
+    html[data-theme="dark"] .card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .card-header { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    html[data-theme="dark"] .table { color: #cbd5e1; }
+    html[data-theme="dark"] .table th { border-color: #334155; color: #94a3b8; }
+    html[data-theme="dark"] .table td { border-color: #334155; }
+    html[data-theme="dark"] .table-hover tbody tr:hover { background-color: #334155; }
+    html[data-theme="dark"] .form-control { background: #0f172a; border-color: #334155; color: #f8fafc; }
+</style>
 
-<head>
-    <%- include('partials/admin-head') %>
-    <style>
-        .card {
-            background: var(--sa-white);
-            border-radius: 14px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-            border: 1px solid var(--sa-gray-200);
-            margin-bottom: 20px;
-        }
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; margin: 0;">Manage Shops</h2>
+        <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    </div>
 
-        .card-header {
-            background: var(--sa-white);
-            padding: 16px 22px;
-            border-bottom: 1px solid var(--sa-gray-100);
-            border-radius: 14px 14px 0 0;
-            font-weight: 700;
-
-        }
-        .badge-active { background-color: #10b981; color: white; }
-        .badge-inactive { background-color: #f59e0b; color: white; }
-        .badge-blocked { background-color: #ef4444; color: white; }
-        .badge-suspended { background-color: #ef4444; color: white; }
-    </style>
-</head>
-
-<body>
-    <div class="sa-wrapper">
-        <%- include('partials/admin-sidebar') %>
-            <div class="sa-main">
-                <%- include('partials/admin-topbar') %>
-                    <div class="sa-content">
-                        <div class="container-fluid">
-                            <!-- Filters and Search -->
-                            <div class="card">
-                                <div class="card-body">
-                                    <div class="row align-items-center">
-                                        <div class="col-md-6">
-                                            <div class="status-filter">
-                                                <label class="form-label me-2">Filter by Status:</label>
-                                                <div class="btn-group" role="group">
-                                                    <a href="/admin/shops"
-                                                        class="btn <%= currentStatus === 'all' ? 'btn-primary' : 'btn-outline-primary' %>">All</a>
-                                                    <a href="/admin/shops?status=active"
-                                                        class="btn <%= currentStatus === 'active' ? 'btn-primary' : 'btn-outline-primary' %>">Active</a>
-                                                    <a href="/admin/shops?status=inactive"
-                                                        class="btn <%= currentStatus === 'inactive' ? 'btn-primary' : 'btn-outline-primary' %>">Inactive</a>
-                                                    <a href="/admin/shops?status=blocked"
-                                                        class="btn <%= currentStatus === 'blocked' ? 'btn-primary' : 'btn-outline-primary' %>">Blocked</a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <form method="GET" class="d-flex">
-                                                <input type="hidden" name="status" value="<%= currentStatus %>">
-                                                <div class="input-group search-box">
-                                                    <input type="text" class="form-control" name="search"
-                                                        placeholder="Search shops..." value="<%= searchQuery %>">
-                                                    <button class="btn btn-primary" type="submit">
-                                                        <i class="fas fa-search"></i>
-                                                    </button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Shops Table -->
-                            <div class="card">
-                                <div class="card-header">
-                                    <h5 class="mb-0">
-                                        <i class="fas fa-list me-2"></i>
-                                        Shops (<%= shops.length %> found)
-                                    </h5>
-                                </div>
-                                <div class="card-body p-0">
-                                    <div class="table-responsive">
-                                        <table class="table table-hover mb-0">
-                                            <thead>
-                                                <tr>
-                                                    <th>Shop Info</th>
-                                                    <th>Subscription</th>
-                                                    <th>Statistics</th>
-                                                    <th>Status</th>
-                                                    <th>Created</th>
-                                                    <th>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <% shops.forEach(shop=> { %>
-                                                    <tr>
-                                                        <td>
-                                                            <div class="fw-semibold">
-                                                                <%= shop.name %>
-                                                            </div>
-                                                            <small class="text-muted">
-                                                                <i class="fas fa-envelope me-1"></i>
-                                                                <%= shop.email %>
-                                                                    <% if (shop.phone) { %>
-                                                                        <br><i class="fas fa-phone me-1"></i>
-                                                                        <%= shop.phone %>
-                                                                            <% } %>
-                                                            </small>
-                                                            <div class="mt-1">
-                                                                <small class="text-muted">ID: <%= shop.id %></small>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <% if (shop.plan_name) { %>
-                                                                <div class="fw-semibold">
-                                                                    <%= shop.plan_name %>
-                                                                </div>
-                                                                <small class="text-muted">
-                                                                    Expires: <%= new
-                                                                        Date(shop.expires_at).toLocaleDateString() %>
-                                                                </small>
-                                                                <div>
-                                                                    <span
-                                                                        class="badge <%= shop.subscription_status === 'active' ? 'bg-success' : 'bg-warning' %>">
-                                                                        <%= shop.subscription_status %>
-                                                                    </span>
-                                                                </div>
-                                                                <% } else { %>
-                                                                    <span class="badge bg-secondary">No
-                                                                        Subscription</span>
-                                                                    <% } %>
-                                                        </td>
-                                                        <td>
-                                                            <div class="small">
-                                                                <div><i class="fas fa-users me-1"></i>
-                                                                    <%= shop.user_count || 0 %> Users
-                                                                </div>
-                                                                <div><i class="fas fa-box me-1"></i>
-                                                                    <%= shop.product_count || 0 %> Products
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <span class="badge badge-<%= shop.status %>">
-                                                                <%= shop.status %>
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <%= new Date(shop.created_at).toLocaleDateString() %>
-                                                        </td>
-                                                        <td>
-                                                            <div class="btn-group btn-group-sm">
-                                                                <a href="/admin/shops/<%= shop.id %>"
-                                                                    class="btn btn-outline-primary"
-                                                                    title="View Details">
-                                                                    <i class="fas fa-eye"></i>
-                                                                </a>
-                                                                <div class="dropdown">
-                                                                    <button
-                                                                        class="btn btn-outline-secondary dropdown-toggle"
-                                                                        type="button" data-bs-toggle="dropdown">
-                                                                        <i class="fas fa-cog"></i>
-                                                                    </button>
-                                                                    <ul class="dropdown-menu">
-                                                                        <% if (shop.status !=='active' ) { %>
-                                                                            <li>
-                                                                                <button class="dropdown-item"
-                                                                                    onclick="updateShopStatus('<%= shop.id %>', 'active')">
-                                                                                    <i
-                                                                                        class="fas fa-check text-success me-2"></i>Activate
-                                                                                </button>
-                                                                            </li>
-                                                                            <% } %>
-                                                                                <% if (shop.status !=='inactive' ) { %>
-                                                                                    <li>
-                                                                                        <button class="dropdown-item"
-                                                                                            onclick="updateShopStatus('<%= shop.id %>', 'inactive')">
-                                                                                            <i
-                                                                                                class="fas fa-pause text-warning me-2"></i>Deactivate
-                                                                                        </button>
-                                                                                    </li>
-                                                                                    <% } %>
-                                                                                        <% if (shop.status !=='blocked'
-                                                                                            ) { %>
-                                                                                            <li>
-                                                                                                <button
-                                                                                                    class="dropdown-item"
-                                                                                                    onclick="updateShopStatus('<%= shop.id %>', 'blocked')">
-                                                                                                    <i
-                                                                                                        class="fas fa-ban text-danger me-2"></i>Block
-                                                                                                </button>
-                                                                                            </li>
-                                                                                            <% } %>
-                                                                                                <li>
-                                                                                                    <hr
-                                                                                                        class="dropdown-divider">
-                                                                                                </li>
-                                                                                                <li>
-                                                                                                    <button
-                                                                                                        class="dropdown-item text-info"
-                                                                                                        onclick="extendSubscription('<%= shop.id %>', '<%= shop.name %>')">
-                                                                                                        <i
-                                                                                                            class="fas fa-plus-circle me-2"></i>Extend
-                                                                                                        Subscription
-                                                                                                    </button>
-                                                                                                </li>
-                                                                    </ul>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                    <% }); %>
-
-                                                        <% if (shops.length===0) { %>
-                                                            <tr>
-                                                                <td colspan="6" class="text-center py-4">
-                                                                    <div class="empty-state">
-                                                                        <i
-                                                                            class="fas fa-store fa-3x text-muted mb-3"></i>
-                                                                        <h5>No Shops Found</h5>
-                                                                        <p class="text-muted">
-                                                                            <% if (currentStatus !=='all' ||
-                                                                                searchQuery) { %>
-                                                                                Try changing your filters or search
-                                                                                criteria
-                                                                                <% } else { %>
-                                                                                    No shops have been registered yet
-                                                                                    <% } %>
-                                                                        </p>
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                            <% } %>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
+    <!-- Filters and Search -->
+    <div class="card">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="status-filter">
+                        <label class="form-label me-2 fw-bold">Filter by Status:</label>
+                        <div class="btn-group" role="group">
+                            <a href="/admin/shops" class="btn btn-sm <%= currentStatus === 'all' ? 'btn-primary' : 'btn-outline-primary' %>">All</a>
+                            <a href="/admin/shops?status=active" class="btn btn-sm <%= currentStatus === 'active' ? 'btn-primary' : 'btn-outline-primary' %>">Active</a>
+                            <a href="/admin/shops?status=inactive" class="btn btn-sm <%= currentStatus === 'inactive' ? 'btn-primary' : 'btn-outline-primary' %>">Inactive</a>
+                            <a href="/admin/shops?status=suspended" class="btn btn-sm <%= currentStatus === 'suspended' ? 'btn-primary' : 'btn-outline-primary' %>">Suspended</a>
+                            <a href="/admin/shops?status=pending_setup" class="btn btn-sm <%= currentStatus === 'pending_setup' ? 'btn-primary' : 'btn-outline-primary' %>">Pending</a>
                         </div>
-                    </div>
-            </div>
-
-            <!-- Extend Subscription Modal -->
-            <div class="modal fade sa-modal" id="extendSubscriptionModal" tabindex="-1">
-
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Extend Subscription</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <form id="extendSubscriptionForm">
-                            <div class="modal-body">
-                                <div class="mb-3">
-                                    <label class="form-label">Shop</label>
-                                    <input type="text" class="form-control" id="extendShopName" readonly>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="extendDays" class="form-label">Number of Days</label>
-                                    <input type="number" class="form-control" id="extendDays" name="days" min="1"
-                                        max="365" value="30" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="extendReason" class="form-label">Reason (Optional)</label>
-                                    <textarea class="form-control" id="extendReason" name="reason" rows="3"
-                                        placeholder="Reason for extension..."></textarea>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                                <button type="submit" class="btn btn-primary">Extend Subscription</button>
-                            </div>
-                        </form>
                     </div>
                 </div>
+                <div class="col-md-6">
+                    <form method="GET" class="d-flex">
+                        <input type="hidden" name="status" value="<%= currentStatus %>">
+                        <div class="input-group">
+                            <input type="text" class="form-control" name="search" placeholder="Search shops..." value="<%= searchQuery %>">
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                        </div>
+                    </form>
+                </div>
             </div>
+        </div>
+    </div>
 
-            <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-            <script>
-                let currentShopId = null;
+    <!-- Shops Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i> Shops (<%= shops.length %> found)</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Shop Info</th>
+                            <th>Subscription</th>
+                            <th>Statistics</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% shops.forEach(shop => { %>
+                        <tr>
+                            <td>
+                                <div class="fw-semibold"><%= shop.name %></div>
+                                <small class="text-muted">
+                                    <i class="fas fa-envelope me-1"></i><%= shop.email %>
+                                    <% if (shop.phone) { %><br><i class="fas fa-phone me-1"></i><%= shop.phone %><% } %>
+                                </small>
+                                <div class="mt-1"><small class="text-muted">ID: <%= shop.id.substring(0, 8) %>...</small></div>
+                            </td>
+                            <td>
+                                <% if (shop.plan_name) { %>
+                                    <div class="fw-semibold"><%= shop.plan_name %></div>
+                                    <small class="text-muted">Expires: <%= shop.expires_at ? new Date(shop.expires_at).toLocaleDateString() : 'N/A' %></small>
+                                    <div><span class="badge <%= shop.subscription_status === 'active' ? 'bg-success' : 'bg-warning' %>"><%= shop.subscription_status %></span></div>
+                                <% } else { %>
+                                    <span class="badge bg-secondary">No Subscription</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <div class="small">
+                                    <div><i class="fas fa-users me-1"></i> <%= shop.user_count || 0 %> Users</div>
+                                    <div><i class="fas fa-box me-1"></i> <%= shop.product_count || 0 %> Products</div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-<%= shop.status %>"><%= shop.status %></span>
+                            </td>
+                            <td><%= new Date(shop.created_at).toLocaleDateString() %></td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="/admin/shops/<%= shop.id %>" class="btn btn-outline-primary" title="View Details"><i class="fas fa-eye"></i></a>
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="fas fa-cog"></i></button>
+                                        <ul class="dropdown-menu">
+                                            <% if (shop.status !== 'active') { %>
+                                                <li><button class="dropdown-item" onclick="updateShopStatus('<%= shop.id %>', 'active')"><i class="fas fa-check text-success me-2"></i>Activate</button></li>
+                                            <% } %>
+                                            <% if (shop.status !== 'inactive') { %>
+                                                <li><button class="dropdown-item" onclick="updateShopStatus('<%= shop.id %>', 'inactive')"><i class="fas fa-pause text-warning me-2"></i>Deactivate</button></li>
+                                            <% } %>
+                                            <% if (shop.status !== 'suspended') { %>
+                                                <li><button class="dropdown-item" onclick="updateShopStatus('<%= shop.id %>', 'suspended')"><i class="fas fa-ban text-danger me-2"></i>Suspend</button></li>
+                                            <% } %>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><button class="dropdown-item text-info" onclick="extendSubscription('<%= shop.id %>', '<%= shop.name %>')"><i class="fas fa-plus-circle me-2"></i>Extend Subscription</button></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }); %>
 
-                function extendSubscription(shopId, shopName) {
-                    currentShopId = shopId;
-                    document.getElementById('extendShopName').value = shopName;
-                    new bootstrap.Modal(document.getElementById('extendSubscriptionModal')).show();
-                }
+                        <% if (shops.length === 0) { %>
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <div class="empty-state">
+                                    <i class="fas fa-store fa-3x text-muted mb-3"></i>
+                                    <h5>No Shops Found</h5>
+                                    <p class="text-muted">
+                                        <% if (currentStatus !== 'all' || searchQuery) { %>
+                                            Try changing your filters or search criteria
+                                        <% } else { %>
+                                            No shops have been registered yet
+                                        <% } %>
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 
-                async function updateShopStatus(shopId, status) {
-                    const statusText = status.charAt(0).toUpperCase() + status.slice(1);
+<!-- Extend Subscription Modal -->
+<div class="modal fade" id="extendSubscriptionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Extend Subscription</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="extendSubscriptionForm">
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">Shop</label><input type="text" class="form-control" id="extendShopName" readonly></div>
+                    <div class="mb-3"><label for="extendDays" class="form-label">Number of Days</label><input type="number" class="form-control" id="extendDays" name="days" min="1" max="365" value="30" required></div>
+                    <div class="mb-3"><label for="extendReason" class="form-label">Reason (Optional)</label><textarea class="form-control" id="extendReason" name="reason" rows="3" placeholder="Reason for extension..."></textarea></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Extend Subscription</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-                    if (!confirm(`Are you sure you want to ${status} this shop?`)) {
-                        return;
-                    }
+<script>
+    let currentShopId = null;
 
-                    try {
-                        const response = await fetch(`/admin/api/shops/${shopId}/status`, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({ status })
-                        });
+    function extendSubscription(shopId, shopName) {
+        currentShopId = shopId;
+        document.getElementById('extendShopName').value = shopName;
+        new bootstrap.Modal(document.getElementById('extendSubscriptionModal')).show();
+    }
 
-                        const data = await response.json();
+    async function updateShopStatus(shopId, status) {
+        if (!confirm(`Are you sure you want to ${status} this shop?`)) return;
+        try {
+            const response = await fetch(`/admin/api/shops/${shopId}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert(`Shop ${status} successfully!`);
+                location.reload();
+            } else throw new Error(data.message);
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
 
-                        if (data.success) {
-                            alert(`Shop ${status} successfully!`);
-                            location.reload();
-                        } else {
-                            throw new Error(data.message);
-                        }
-                    } catch (error) {
-                        alert('Error: ' + error.message);
-                    }
-                }
-
-                document.getElementById('extendSubscriptionForm').addEventListener('submit', async function (e) {
-                    e.preventDefault();
-
-                    const formData = new FormData(this);
-                    const days = formData.get('days');
-                    const reason = formData.get('reason');
-
-                    try {
-                        const response = await fetch(`/admin/api/shops/${currentShopId}/extend-subscription`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({ days, reason })
-                        });
-
-                        const data = await response.json();
-
-                        if (data.success) {
-                            alert('Subscription extended successfully!');
-                            bootstrap.Modal.getInstance(document.getElementById('extendSubscriptionModal')).hide();
-                            location.reload();
-                        } else {
-                            throw new Error(data.message);
-                        }
-                    } catch (error) {
-                        alert('Error: ' + error.message);
-                    }
-                });
-            </script>
-</body>
-
-</html>
+    document.getElementById('extendSubscriptionForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const days = formData.get('days');
+        const reason = formData.get('reason');
+        try {
+            const response = await fetch(`/admin/api/shops/${currentShopId}/extend-subscription`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ days, reason })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert('Subscription extended successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('extendSubscriptionModal')).hide();
+                location.reload();
+            } else throw new Error(data.message);
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    });
+</script>

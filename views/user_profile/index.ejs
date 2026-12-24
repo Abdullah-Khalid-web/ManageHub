@@ -1,86 +1,99 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= title %> - <%= shop.name || 'Retail Management System' %></title>
     <style>
         :root {
-            --primary: #4e73df;
-            --success: #1cc88a;
-            --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
+            /* Shop colors — from shops table */
+            --shop-primary:   <%= (shop && shop.primary_color)   || '#4e73df' %>;
+            --shop-secondary: <%= (shop && shop.secondary_color) || '#858796' %>;
+
+            --primary:   #4e73df;
+            --success:   #1cc88a;
+            --warning:   #f6c23e;
+            --danger:    #e74a3b;
+            --info:      #36b9cc;
             --secondary: #858796;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
+            --dark:      #5a5c69;
+            --light:     #f8f9fc;
+
+            /* Theme surfaces */
+            --surface:       #ffffff;
+            --surface-alt:   #f8fafc;
+            --border-color:  #e5e7eb;
+            --text-main:     #1e293b;
+            --text-muted:    #64748b;
         }
 
+        html, body { min-height: 100%; }
         body {
             background-color: #f5f7fa;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-main);
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         .dashboard-container {
-            padding: 80px 20px;
+            padding: 80px 20px 40px;
             background-color: #f5f7fa;
             min-height: 100vh;
+            transition: background-color 0.25s ease;
         }
 
+        /* ============================================================
+           HEADER
+           ============================================================ */
         .dashboard-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
+            padding: 18px 20px;
+            background: var(--surface);
+            border-radius: 12px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid var(--shop-primary);
+            transition: background 0.25s ease, border-color 0.25s ease;
         }
 
         .dashboard-header h1 {
             font-size: 1.8rem;
             margin: 0;
-            color: var(--dark);
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
-        .datetime {
-            color: var(--secondary);
-            font-size: 0.9rem;
-            margin-top: 5px;
-        }
+        .datetime { color: var(--text-muted); font-size: 0.9rem; margin-top: 5px; }
 
-        .shop-info {
-            text-align: right;
-        }
+        .shop-info { text-align: right; }
+        .shop-info p { margin: 5px 0; color: var(--text-muted); font-size: 0.9rem; }
+        .shop-info i { margin-right: 5px; color: var(--shop-primary); }
 
-        .shop-info p {
-            margin: 5px 0;
-            color: var(--dark);
-            font-size: 0.9rem;
-        }
-
-        .shop-info i {
-            margin-right: 5px;
-            color: var(--primary);
-        }
-
-        /* Card Styles */
+        /* ============================================================
+           CARDS
+           ============================================================ */
         .card {
-            background: white;
+            background: var(--surface);
             border-radius: 10px;
             padding: 20px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
             margin-bottom: 20px;
-            border: none;
+            border: 1px solid var(--border-color);
+            transition: background 0.25s ease, border-color 0.25s ease;
         }
 
         .card-header {
             background: transparent;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--border-color);
             padding: 15px 20px;
             margin: -20px -20px 20px -20px;
             border-radius: 10px 10px 0 0;
+            transition: border-color 0.25s ease;
         }
 
         .section-header {
@@ -89,7 +102,8 @@
             align-items: center;
             margin-bottom: 15px;
             padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--border-color);
+            transition: border-color 0.25s ease;
         }
 
         .section-header h2 {
@@ -97,22 +111,22 @@
             margin: 0;
             display: flex;
             align-items: center;
-            color: var(--dark);
+            color: var(--text-main);
+            font-weight: 600;
         }
 
-        .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
-        }
+        .section-header h2 i { margin-right: 10px; color: var(--shop-primary); }
 
-        /* Profile Header */
+        /* ============================================================
+           PROFILE HEADER (gradient using BOTH shop colors)
+           ============================================================ */
         .profile-header {
-            background: linear-gradient(135deg, var(--primary), #2e59d9);
+            background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
             color: white;
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 30px;
             margin-bottom: 30px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
         }
 
         .profile-avatar {
@@ -129,14 +143,11 @@
             color: white;
             overflow: hidden;
         }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-        .profile-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        /* Stats Cards */
+        /* ============================================================
+           STATS (gradient shades derived from shop colors)
+           ============================================================ */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -155,49 +166,27 @@
             position: relative;
             overflow: hidden;
         }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-        }
+        .stat-card:hover { transform: translateY(-5px); }
 
         .stat-card::after {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
             background: rgba(255, 255, 255, 0.1);
             opacity: 0;
             transition: opacity 0.3s;
         }
+        .stat-card:hover::after { opacity: 1; }
 
-        .stat-card:hover::after {
-            opacity: 1;
-        }
+        .stat-icon { font-size: 2rem; margin-right: 20px; z-index: 1; }
+        .stat-info { z-index: 1; }
+        .stat-info h3 { font-size: 1.8rem; margin: 0; }
+        .stat-info p  { margin: 5px 0 0; opacity: 0.9; font-size: 0.9rem; }
 
-        .stat-icon {
-            font-size: 2rem;
-            margin-right: 20px;
-            z-index: 1;
-        }
-
-        .stat-info {
-            z-index: 1;
-        }
-
-        .stat-info h3 {
-            font-size: 1.8rem;
-            margin: 0;
-        }
-
-        .stat-info p {
-            margin: 5px 0 0;
-            opacity: 0.9;
-            font-size: 0.9rem;
-        }
-
-        /* Quick Actions */
+        /* ============================================================
+           QUICK ACTIONS
+           ============================================================ */
         .action-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -205,22 +194,22 @@
         }
 
         .action-card {
-            background: white;
+            background: var(--surface);
             border-radius: 8px;
             padding: 15px 10px;
             text-align: center;
             text-decoration: none;
-            color: var(--dark);
+            color: var(--text-main);
             transition: all 0.3s;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            border: 1px solid #eee;
+            border: 1px solid var(--border-color);
         }
 
         .action-card:hover {
             transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary);
-            color: var(--primary);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+            border-color: var(--shop-primary);
+            color: var(--shop-primary);
             text-decoration: none;
         }
 
@@ -234,192 +223,289 @@
             margin: 0 auto 10px;
             font-size: 1.2rem;
             color: white;
+            background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
         }
 
-        .action-card p {
-            margin: 0;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
+        .action-card p { margin: 0; font-size: 0.85rem; font-weight: 500; }
 
-        /* Form Controls */
+        /* ============================================================
+           FORMS
+           ============================================================ */
         .form-control, .form-select {
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            padding: 9px 12px;
+            background: var(--surface);
+            color: var(--text-main);
+            transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
         }
-
         .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
+            border-color: var(--shop-primary);
             box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+            background: var(--surface);
+            color: var(--text-main);
         }
+        .form-control::placeholder { color: var(--text-muted); }
+        .form-label { color: var(--text-main); font-weight: 500; }
+        small.text-muted, .text-muted { color: var(--text-muted) !important; }
 
-        /* Activity Items */
+        /* ============================================================
+           ACTIVITY ITEMS
+           ============================================================ */
         .activity-item {
             padding: 15px;
-            border-left: 4px solid var(--primary);
-            background: #f8f9fa;
+            border-left: 4px solid var(--shop-primary);
+            background: var(--surface-alt);
             margin-bottom: 10px;
             border-radius: 0 8px 8px 0;
-            transition: all 0.3s;
+            transition: all 0.3s, background 0.25s ease;
         }
+        .activity-item:hover { transform: translateX(5px); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+        .activity-item h6 { color: var(--text-main); }
+        .salary-paid    { border-left-color: var(--success); }
+        .salary-pending { border-left-color: var(--warning); }
+        .loan-item      { border-left-color: var(--danger); }
 
-        .activity-item:hover {
-            transform: translateX(5px);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        }
+        /* ============================================================
+           BADGES
+           ============================================================ */
+        .badge { font-size: 0.75rem; font-weight: 500; padding: 0.35em 0.65em; }
 
-        .salary-paid {
-            border-left-color: var(--success);
-        }
-
-        .salary-pending {
-            border-left-color: var(--warning);
-        }
-
-        .loan-item {
-            border-left-color: var(--danger);
-        }
-
-        /* Badge Styles */
-        .badge {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35em 0.65em;
-        }
-
-        /* Button Styles */
+        /* ============================================================
+           BUTTONS (override bootstrap primary with shop gradient)
+           ============================================================ */
         .btn {
-            border-radius: 6px;
+            border-radius: 8px;
             font-weight: 500;
             padding: 8px 16px;
+        }
+        .btn-primary,
+        .btn-primary:focus {
+            background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+            border: none;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--shop-secondary), var(--shop-primary));
+            color: #fff;
         }
 
         .btn-outline {
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
             padding: 8px 16px;
             font-weight: 500;
-            color: #374151;
+            color: var(--text-main);
+            background: transparent;
             transition: all 0.2s ease;
         }
-
         .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
+            border-color: var(--shop-primary);
+            color: var(--shop-primary);
             background: transparent;
         }
 
-        /* Tabs */
+        /* ============================================================
+           TABS
+           ============================================================ */
+        .nav-tabs { border-bottom: 2px solid var(--border-color); gap: 4px; }
         .nav-tabs .nav-link {
             border: none;
-            color: #6c757d;
+            color: var(--text-muted);
             font-weight: 500;
             padding: 12px 20px;
-        }
-
-        .nav-tabs .nav-link.active {
-            color: var(--primary);
-            border-bottom: 3px solid var(--primary);
             background: transparent;
+            position: relative;
+            border-radius: 8px 8px 0 0;
+            transition: color 0.2s ease;
         }
-
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 3rem 2rem;
-            color: #6b7280;
+        .nav-tabs .nav-link::after {
+            content: '';
+            position: absolute;
+            left: 50%; bottom: -2px;
+            width: 0; height: 3px;
+            background: linear-gradient(90deg, var(--shop-primary), var(--shop-secondary));
+            transition: width 0.3s ease, left 0.3s ease;
+            transform: translateX(-50%);
+            border-radius: 3px 3px 0 0;
         }
-
-        .empty-state-icon {
-            font-size: 3rem;
-            color: #d1d5db;
-            margin-bottom: 1rem;
+        .nav-tabs .nav-link:hover { color: var(--shop-primary); }
+        .nav-tabs .nav-link:hover::after { width: 70%; }
+        .nav-tabs .nav-link.active {
+            color: var(--shop-primary);
+            background: transparent;
+            font-weight: 700;
         }
+        .nav-tabs .nav-link.active::after { width: 100%; }
 
-        /* Info Items */
+        /* ============================================================
+           EMPTY STATE
+           ============================================================ */
+        .empty-state { text-align: center; padding: 3rem 2rem; color: var(--text-muted); }
+        .empty-state-icon { font-size: 3rem; color: var(--border-color); margin-bottom: 1rem; }
+        .empty-state h5 { color: var(--text-main); }
+
+        /* ============================================================
+           INFO ITEMS
+           ============================================================ */
         .info-item {
             display: flex;
             justify-content: space-between;
             padding: 12px 0;
-            border-bottom: 1px solid #f8f9fa;
+            border-bottom: 1px solid var(--border-color);
+            transition: border-color 0.25s ease;
         }
+        .info-item:last-child { border-bottom: none; }
+        .info-label { font-weight: 600; color: var(--text-muted); min-width: 150px; }
+        .info-value { color: var(--text-main); }
 
-        .info-item:last-child {
-            border-bottom: none;
-        }
-
-        .info-label {
-            font-weight: 600;
-            color: var(--secondary);
-            min-width: 150px;
-        }
-
-        .info-value {
-            color: #2d3748;
-        }
-
-        /* Color Classes */
-        .bg-primary { background-color: var(--primary); }
-        .bg-success { background-color: var(--success); }
-        .bg-warning { background-color: var(--warning); }
-        .bg-danger { background-color: var(--danger); }
-        .bg-info { background-color: var(--info); }
-        .bg-secondary { background-color: var(--secondary); }
-
-        /* Profile Picture Upload */
+        /* ============================================================
+           PROFILE PICTURE
+           ============================================================ */
         .profile-picture-preview {
             width: 100px;
             height: 100px;
             border-radius: 50%;
             object-fit: cover;
-            border: 3px solid #ddd;
+            border: 3px solid var(--border-color);
             margin-bottom: 10px;
         }
 
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 6px;
+        /* ============================================================
+           SCROLLBAR
+           ============================================================ */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--surface-alt); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* ============================================================
+           DARK THEME
+           ============================================================ */
+        html[data-theme="dark"] {
+            --surface:      #1e293b;
+            --surface-alt:  #16213a;
+            --border-color: #334155;
+            --text-main:    #f1f5f9;
+            --text-muted:   #94a3b8;
+            --light:        #16213a;
         }
 
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
+        html[data-theme="dark"] body,
+        html[data-theme="dark"] .dashboard-container {
+            background-color: #0f172a !important;
+            color: var(--text-main);
         }
 
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
+        html[data-theme="dark"] .dashboard-header,
+        html[data-theme="dark"] .card {
+            background: var(--surface) !important;
+            border-color: var(--border-color) !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
         }
 
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
+        html[data-theme="dark"] .dashboard-header h1 {
+            background: linear-gradient(135deg, #7dd3fc 0%, #c4b5fd 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
+        html[data-theme="dark"] .datetime,
+        html[data-theme="dark"] .shop-info p,
+        html[data-theme="dark"] .info-label,
+        html[data-theme="dark"] .text-muted,
+        html[data-theme="dark"] small.text-muted { color: var(--text-muted) !important; }
+
+        html[data-theme="dark"] .section-header { border-bottom-color: var(--border-color) !important; }
+        html[data-theme="dark"] .section-header h2 { color: var(--text-main) !important; }
+        html[data-theme="dark"] .card-header { border-bottom-color: var(--border-color) !important; }
+
+        html[data-theme="dark"] .info-item { border-color: var(--border-color) !important; }
+        html[data-theme="dark"] .info-value { color: var(--text-main) !important; }
+
+        html[data-theme="dark"] .action-card {
+            background: var(--surface) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-main) !important;
+        }
+        html[data-theme="dark"] .action-card:hover {
+            border-color: #7dd3fc !important;
+            color: #7dd3fc !important;
+        }
+
+        html[data-theme="dark"] .activity-item {
+            background: var(--surface-alt) !important;
+            color: var(--text-main) !important;
+        }
+        html[data-theme="dark"] .activity-item h6 { color: var(--text-main) !important; }
+        html[data-theme="dark"] .activity-item p { color: var(--text-muted) !important; }
+        html[data-theme="dark"] .activity-item small { color: var(--text-muted) !important; }
+
+        html[data-theme="dark"] .empty-state-icon { color: #475569 !important; }
+        html[data-theme="dark"] .empty-state h5 { color: var(--text-main) !important; }
+
+        /* Forms */
+        html[data-theme="dark"] .form-control,
+        html[data-theme="dark"] .form-select {
+            background-color: #0f172a !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-main) !important;
+        }
+        html[data-theme="dark"] .form-control::placeholder { color: #64748b !important; }
+        html[data-theme="dark"] .form-label { color: var(--text-main) !important; }
+        html[data-theme="dark"] input[type="file"].form-control { color: var(--text-muted); }
+
+        /* Tabs */
+        html[data-theme="dark"] .nav-tabs { border-bottom-color: var(--border-color); }
+        html[data-theme="dark"] .nav-tabs .nav-link { color: var(--text-muted); }
+        html[data-theme="dark"] .nav-tabs .nav-link:hover { color: #7dd3fc; }
+        html[data-theme="dark"] .nav-tabs .nav-link.active { color: #7dd3fc !important; }
+
+        /* Bootstrap btn-outline (modal cancel) */
+        html[data-theme="dark"] .btn-outline {
+            color: var(--text-main) !important;
+            border-color: var(--border-color) !important;
+        }
+        html[data-theme="dark"] .btn-outline:hover {
+            border-color: #7dd3fc !important;
+            color: #7dd3fc !important;
+        }
+
+        /* Modals */
+        html[data-theme="dark"] .modal-content {
+            background-color: var(--surface) !important;
+            color: var(--text-main) !important;
+            border-color: var(--border-color) !important;
+        }
+        html[data-theme="dark"] .modal-header,
+        html[data-theme="dark"] .modal-footer { border-color: var(--border-color) !important; }
+        html[data-theme="dark"] .modal-header h5 { color: var(--text-main) !important; }
+        html[data-theme="dark"] .btn-close { filter: invert(1) grayscale(1); }
+
+        /* Alerts */
+        html[data-theme="dark"] .alert-success {
+            background-color: #1e4620 !important;
+            border-color: #2e7d32 !important;
+            color: #a5d6a7 !important;
+        }
+        html[data-theme="dark"] .alert-danger {
+            background-color: #4a1c1c !important;
+            border-color: #c62828 !important;
+            color: #ef9a9a !important;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
         @media (max-width: 768px) {
-            .dashboard-header {
-                flex-direction: column;
-                text-align: center;
-                gap: 10px;
-            }
-            
-            .shop-info {
-                text-align: center;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .action-grid {
-                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-            }
-            
-            .profile-avatar {
-                width: 80px;
-                height: 80px;
-                font-size: 2rem;
-            }
+            .dashboard-header { flex-direction: column; text-align: center; gap: 10px; }
+            .shop-info { text-align: center; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .action-grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+            .profile-avatar { width: 80px; height: 80px; font-size: 2rem; }
+            .nav-tabs { flex-wrap: nowrap; overflow-x: auto; }
+            .nav-tabs .nav-link { white-space: nowrap; padding: 10px 14px; font-size: 0.9rem; }
         }
     </style>
 </head>
@@ -439,14 +525,12 @@
             </div>
         </div>
 
-        <!-- Alert Messages -->
         <% if (success) { %>
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <i class="fas fa-check-circle me-2"></i> <%= success %>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <% } %>
-        
         <% if (error) { %>
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
                 <i class="fas fa-exclamation-circle me-2"></i> <%= error %>
@@ -454,14 +538,14 @@
             </div>
         <% } %>
 
-        <!-- Profile Header -->
+        <!-- Profile Header (both shop colors) -->
         <div class="profile-header">
             <div class="row align-items-center">
                 <div class="col-auto">
                     <div class="profile-avatar">
                         <% if (user.profile_picture) { %>
-                            <img src="/uploads/profiles/<%= user.profile_picture %>" 
-                                 alt="Profile Picture" 
+                            <img src="/uploads/profiles/<%= user.profile_picture %>"
+                                 alt="Profile Picture"
                                  class="profile-avatar-img"
                                  onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-user\'></i>';">
                         <% } else { %>
@@ -471,82 +555,49 @@
                 </div>
                 <div class="col">
                     <h1 class="h2 mb-2"><%= user.name %></h1>
-                    <p class="mb-1">
-                        <i class="fas fa-user-tag me-2"></i> 
-                        <span class="text-capitalize"><%= user.role || 'User' %></span>
-                    </p>
-                    <p class="mb-1">
-                        <i class="fas fa-store me-2"></i> <%= shop.name || 'My Shop' %>
-                    </p>
+                    <p class="mb-1"><i class="fas fa-user-tag me-2"></i> <span class="text-capitalize"><%= user.role || 'User' %></span></p>
+                    <p class="mb-1"><i class="fas fa-store me-2"></i> <%= shop.name || 'My Shop' %></p>
                     <p class="mb-0">
-                        <i class="fas fa-calendar me-2"></i> 
-                        Member since <%= new Date(user.created_at).toLocaleDateString('en-IN', { 
-                            year: 'numeric', 
-                            month: 'long', 
-                            day: 'numeric' 
+                        <i class="fas fa-calendar me-2"></i>
+                        Member since <%= new Date(user.created_at).toLocaleDateString('en-IN', {
+                            year: 'numeric', month: 'long', day: 'numeric'
                         }) %>
                     </p>
                 </div>
                 <div class="col-auto">
                     <span class="badge <%= user.status === 'active' ? 'bg-success' : 'bg-danger' %> fs-6 p-2">
-                        <i class="fas fa-circle me-1"></i> 
+                        <i class="fas fa-circle me-1"></i>
                         <%= user.status ? user.status.charAt(0).toUpperCase() + user.status.slice(1) : 'Active' %>
                     </span>
                 </div>
             </div>
         </div>
 
-        <!-- Stats Cards -->
+        <!-- Stats -->
         <div class="stats-grid">
-            <div class="stat-card bg-primary">
-                <div class="stat-icon">
-                    <i class="fas fa-history"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= activities.length %></h3>
-                    <p>Recent Activities</p>
-                </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));">
+                <div class="stat-icon"><i class="fas fa-history"></i></div>
+                <div class="stat-info"><h3><%= activities.length %></h3><p>Recent Activities</p></div>
             </div>
-
             <div class="stat-card bg-success">
-                <div class="stat-icon">
-                    <i class="fas fa-money-bill-wave"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= salaryHistory.filter(s => s.status === 'paid').length %></h3>
-                    <p>Paid Salaries</p>
-                </div>
+                <div class="stat-icon"><i class="fas fa-money-bill-wave"></i></div>
+                <div class="stat-info"><h3><%= salaryHistory.filter(s => s.status === 'paid').length %></h3><p>Paid Salaries</p></div>
             </div>
-
             <div class="stat-card bg-warning">
-                <div class="stat-icon">
-                    <i class="fas fa-hand-holding-usd"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= loanHistory.length %></h3>
-                    <p>Total Loans</p>
-                </div>
+                <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                <div class="stat-info"><h3><%= loanHistory.length %></h3><p>Total Loans</p></div>
             </div>
-
             <div class="stat-card bg-info">
-                <div class="stat-icon">
-                    <i class="fas fa-calendar-check"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= new Date(user.created_at).getFullYear() %></h3>
-                    <p>Member Since</p>
-                </div>
+                <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+                <div class="stat-info"><h3><%= new Date(user.created_at).getFullYear() %></h3><p>Member Since</p></div>
             </div>
         </div>
 
         <div class="row">
             <!-- Left Sidebar -->
             <div class="col-lg-4">
-                <!-- Shop Information -->
                 <div class="card">
-                    <div class="section-header">
-                        <h2><i class="fas fa-store"></i> Shop Information</h2>
-                    </div>
+                    <div class="section-header"><h2><i class="fas fa-store"></i> Shop Information</h2></div>
                     <div class="card-body">
                         <div class="info-item">
                             <span class="info-label">Shop Name:</span>
@@ -555,7 +606,8 @@
                         <div class="info-item">
                             <span class="info-label">Plan:</span>
                             <span class="info-value">
-                                <span class="badge bg-primary text-capitalize">
+                                <span class="badge text-capitalize"
+                                      style="background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary)); color:#fff;">
                                     <%= shop.plan || 'Basic' %>
                                 </span>
                             </span>
@@ -575,31 +627,12 @@
                     </div>
                 </div>
 
-                <!-- Quick Actions -->
                 <div class="card">
-                    <div class="section-header">
-                        <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
-                    </div>
+                    <div class="section-header"><h2><i class="fas fa-bolt"></i> Actions</h2></div>
                     <div class="card-body">
                         <div class="action-grid">
-                            <a href="/dashboard" class="action-card">
-                                <div class="action-icon bg-primary">
-                                    <i class="fas fa-tachometer-alt"></i>
-                                </div>
-                                <p>Dashboard</p>
-                            </a>
-                            
-                            <a href="#activity" class="action-card" onclick="switchTab('activity')">
-                                <div class="action-icon bg-info">
-                                    <i class="fas fa-history"></i>
-                                </div>
-                                <p>View Activity</p>
-                            </a>
-                            
                             <a href="#" class="action-card" data-bs-toggle="modal" data-bs-target="#passwordModal">
-                                <div class="action-icon bg-warning">
-                                    <i class="fas fa-key"></i>
-                                </div>
+                                <div class="action-icon"><i class="fas fa-key"></i></div>
                                 <p>Change Password</p>
                             </a>
                         </div>
@@ -607,66 +640,42 @@
                 </div>
             </div>
 
-            <!-- Main Content -->
+            <!-- Main -->
             <div class="col-lg-8">
-                <!-- Tabs Navigation -->
                 <div class="card">
                     <div class="card-header">
                         <ul class="nav nav-tabs" id="profileTabs">
-                            <li class="nav-item">
-                                <a class="nav-link active" data-bs-toggle="tab" href="#personal">
-                                    <i class="fas fa-user me-2"></i> Personal Info
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" data-bs-toggle="tab" href="#salary">
-                                    <i class="fas fa-money-bill me-2"></i> Salary History
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" data-bs-toggle="tab" href="#loans">
-                                    <i class="fas fa-hand-holding-usd me-2"></i> Loans
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" data-bs-toggle="tab" href="#activity">
-                                    <i class="fas fa-history me-2"></i> Recent Activity
-                                </a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#personal"><i class="fas fa-user me-2"></i>Personal Info</a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#salary"><i class="fas fa-money-bill me-2"></i>Salary History</a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#loans"><i class="fas fa-hand-holding-usd me-2"></i>Loans</a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#activity"><i class="fas fa-history me-2"></i>Recent Activity</a></li>
                         </ul>
                     </div>
                     <div class="card-body">
-                        <!-- Tabs Content -->
                         <div class="tab-content">
-                            <!-- Personal Info Tab -->
+                            <!-- Personal Info -->
                             <div class="tab-pane fade show active" id="personal">
                                 <form method="POST" action="/user_profile" enctype="multipart/form-data" id="profileForm">
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label">Full Name *</label>
-                                            <input type="text" class="form-control" name="name" 
-                                                   value="<%= user.name %>" required>
+                                            <input type="text" class="form-control" name="name" value="<%= user.name %>" required>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label">Email *</label>
-                                            <input type="email" class="form-control" name="email" 
-                                                   value="<%= user.email %>" required>
+                                            <input type="email" class="form-control" name="email" value="<%= user.email %>" required>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label">Phone</label>
-                                            <input type="tel" class="form-control" name="phone" 
-                                                   value="<%= user.phone || '' %>" 
-                                                   pattern="[0-9]{10,15}">
+                                            <input type="tel" class="form-control" name="phone" value="<%= user.phone || '' %>" pattern="[0-9]{10,15}">
                                             <small class="text-muted">Enter 10-15 digit phone number</small>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label">CNIC</label>
-                                            <input type="text" class="form-control" name="cnic" 
-                                                   value="<%= user.cnic || '' %>"
-                                                   pattern="[0-9]{13}">
+                                            <input type="text" class="form-control" name="cnic" value="<%= user.cnic || '' %>" pattern="[0-9]{13}">
                                             <small class="text-muted">Enter 13-digit CNIC without dashes</small>
                                         </div>
                                     </div>
@@ -675,8 +684,7 @@
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label">Monthly Salary (<%= shop.currency || 'PKR' %>)</label>
-                                            <input type="number" class="form-control" name="salary" 
-                                                   value="<%= user.salary || '' %>" step="0.01" min="0">
+                                            <input type="number" class="form-control" name="salary" value="<%= user.salary || '' %>" step="0.01" min="0">
                                         </div>
                                     </div>
                                     <% } %>
@@ -685,32 +693,31 @@
                                         <label class="form-label">Profile Picture</label>
                                         <% if (user.profile_picture) { %>
                                             <div class="mb-2">
-                                                <img src="/uploads/profiles/<%= user.profile_picture %>" 
-                                                     alt="Current Profile" 
+                                                <img src="/uploads/profiles/<%= user.profile_picture %>"
+                                                     alt="Current Profile"
                                                      class="profile-picture-preview"
                                                      onerror="this.style.display='none';">
                                             </div>
                                         <% } %>
-                                        <input type="file" class="form-control" name="profile_picture" 
-                                               accept="image/*" id="profilePictureInput">
+                                        <input type="file" class="form-control" name="profile_picture" accept="image/*" id="profilePictureInput">
                                         <small class="text-muted">Max 2MB. JPG, PNG, GIF allowed. Leave empty to keep current.</small>
                                         <div class="mt-2">
                                             <img id="profilePicturePreview" class="profile-picture-preview" style="display: none;">
                                         </div>
                                     </div>
 
-                                    <div class="d-flex justify-content-between">
+                                    <div class="d-flex justify-content-between flex-wrap gap-2">
                                         <button type="submit" class="btn btn-primary">
-                                            <i class="fas fa-save me-2"></i> Update Profile
+                                            <i class="fas fa-save me-2"></i>Update Profile
                                         </button>
                                         <button type="button" class="btn btn-outline" data-bs-toggle="modal" data-bs-target="#passwordModal">
-                                            <i class="fas fa-key me-2"></i> Change Password
+                                            <i class="fas fa-key me-2"></i>Change Password
                                         </button>
                                     </div>
                                 </form>
                             </div>
 
-                            <!-- Salary History Tab -->
+                            <!-- Salary History -->
                             <div class="tab-pane fade" id="salary">
                                 <% if (salaryHistory.length > 0) { %>
                                     <% salaryHistory.forEach(salary => { %>
@@ -718,19 +725,12 @@
                                             <div class="d-flex justify-content-between align-items-start">
                                                 <div>
                                                     <h6 class="mb-1">
-                                                        <%= salary.month %> - <%= shop.currency || 'PKR' %> 
-                                                        <%= (salary.amount || 0).toLocaleString('en-IN', { 
-                                                            minimumFractionDigits: 2, 
-                                                            maximumFractionDigits: 2 
-                                                        }) %>
+                                                        <%= salary.month %> - <%= shop.currency || 'PKR' %>
+                                                        <%= (salary.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
                                                     </h6>
                                                     <% if (salary.paid_on) { %>
                                                         <small class="text-muted">
-                                                            Paid on: <%= new Date(salary.paid_on).toLocaleDateString('en-IN', { 
-                                                                year: 'numeric', 
-                                                                month: 'long', 
-                                                                day: 'numeric' 
-                                                            }) %>
+                                                            Paid on: <%= new Date(salary.paid_on).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }) %>
                                                         </small>
                                                     <% } %>
                                                     <% if (salary.notes) { %>
@@ -745,16 +745,14 @@
                                     <% }); %>
                                 <% } else { %>
                                     <div class="empty-state">
-                                        <div class="empty-state-icon">
-                                            <i class="fas fa-money-bill-wave"></i>
-                                        </div>
+                                        <div class="empty-state-icon"><i class="fas fa-money-bill-wave"></i></div>
                                         <h5>No salary history found</h5>
                                         <p class="text-muted">Your salary records will appear here once they are processed.</p>
                                     </div>
                                 <% } %>
                             </div>
 
-                            <!-- Loans Tab -->
+                            <!-- Loans -->
                             <div class="tab-pane fade" id="loans">
                                 <% if (loanHistory.length > 0) { %>
                                     <% loanHistory.forEach(loan => { %>
@@ -762,26 +760,16 @@
                                             <div class="d-flex justify-content-between align-items-start">
                                                 <div>
                                                     <h6 class="mb-1">
-                                                        <%= shop.currency || 'PKR' %> 
-                                                        <%= (loan.amount || 0).toLocaleString('en-IN', { 
-                                                            minimumFractionDigits: 2, 
-                                                            maximumFractionDigits: 2 
-                                                        }) %>
+                                                        <%= shop.currency || 'PKR' %>
+                                                        <%= (loan.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
                                                     </h6>
                                                     <p class="mb-1 text-muted">
-                                                        Taken on: <%= new Date(loan.taken_on).toLocaleDateString('en-IN', { 
-                                                            year: 'numeric', 
-                                                            month: 'long', 
-                                                            day: 'numeric' 
-                                                        }) %>
+                                                        Taken on: <%= new Date(loan.taken_on).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }) %>
                                                     </p>
                                                     <% if (loan.due_amount > 0) { %>
                                                         <p class="mb-1">
-                                                            Due Amount: <%= shop.currency || 'PKR' %> 
-                                                            <%= (loan.due_amount || 0).toLocaleString('en-IN', { 
-                                                                minimumFractionDigits: 2, 
-                                                                maximumFractionDigits: 2 
-                                                            }) %>
+                                                            Due Amount: <%= shop.currency || 'PKR' %>
+                                                            <%= (loan.due_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
                                                         </p>
                                                     <% } %>
                                                     <% if (loan.notes) { %>
@@ -796,16 +784,14 @@
                                     <% }); %>
                                 <% } else { %>
                                     <div class="empty-state">
-                                        <div class="empty-state-icon">
-                                            <i class="fas fa-hand-holding-usd"></i>
-                                        </div>
+                                        <div class="empty-state-icon"><i class="fas fa-hand-holding-usd"></i></div>
                                         <h5>No loan history found</h5>
                                         <p class="text-muted">Your loan records will appear here once they are processed.</p>
                                     </div>
                                 <% } %>
                             </div>
 
-                            <!-- Activity Tab -->
+                            <!-- Activity -->
                             <div class="tab-pane fade" id="activity">
                                 <% if (activities.length > 0) { %>
                                     <% activities.forEach(activity => { %>
@@ -813,12 +799,8 @@
                                             <div class="d-flex justify-content-between">
                                                 <h6 class="mb-1"><%= activity.action %></h6>
                                                 <small class="text-muted">
-                                                    <%= new Date(activity.created_at).toLocaleDateString('en-IN', { 
-                                                        year: 'numeric', 
-                                                        month: 'short', 
-                                                        day: 'numeric',
-                                                        hour: '2-digit',
-                                                        minute: '2-digit'
+                                                    <%= new Date(activity.created_at).toLocaleDateString('en-IN', {
+                                                        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
                                                     }) %>
                                                 </small>
                                             </div>
@@ -829,9 +811,7 @@
                                     <% }); %>
                                 <% } else { %>
                                     <div class="empty-state">
-                                        <div class="empty-state-icon">
-                                            <i class="fas fa-history"></i>
-                                        </div>
+                                        <div class="empty-state-icon"><i class="fas fa-history"></i></div>
                                         <h5>No recent activity found</h5>
                                         <p class="text-muted">Your recent activities will appear here.</p>
                                     </div>
@@ -846,7 +826,7 @@
 
     <!-- Change Password Modal -->
     <div class="modal fade" id="passwordModal" tabindex="-1">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="fas fa-key me-2"></i>Change Password</h5>
@@ -878,58 +858,46 @@
     </div>
 
     <script>
-        // Update datetime every second
         function updateDateTime() {
             const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
+            const options = {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
             };
-            document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', options);
+            const el = document.getElementById('datetime');
+            if (el) el.textContent = now.toLocaleDateString('en-IN', options);
         }
-        
         setInterval(updateDateTime, 1000);
-        updateDateTime(); // Initial call
+        updateDateTime();
 
-        // Auto-hide alerts after 5 seconds
-        document.addEventListener('DOMContentLoaded', function() {
-            const alerts = document.querySelectorAll('.alert');
-            alerts.forEach(alert => {
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.alert').forEach(alert => {
                 setTimeout(() => {
                     if (alert && alert.style) {
-                        const bsAlert = new bootstrap.Alert(alert);
-                        bsAlert.close();
+                        try { new bootstrap.Alert(alert).close(); } catch (_) {}
                     }
                 }, 5000);
             });
 
-            // Handle profile picture preview
-            const profilePictureInput = document.getElementById('profilePictureInput');
+            const profilePictureInput   = document.getElementById('profilePictureInput');
             const profilePicturePreview = document.getElementById('profilePicturePreview');
-            
             if (profilePictureInput && profilePicturePreview) {
-                profilePictureInput.addEventListener('change', function(e) {
+                profilePictureInput.addEventListener('change', function (e) {
                     const file = e.target.files[0];
                     if (file) {
                         const reader = new FileReader();
-                        reader.onload = function(e) {
-                            profilePicturePreview.src = e.target.result;
+                        reader.onload = ev => {
+                            profilePicturePreview.src = ev.target.result;
                             profilePicturePreview.style.display = 'block';
-                        }
+                        };
                         reader.readAsDataURL(file);
                     }
                 });
             }
 
-            // Handle existing profile picture error
             const profileAvatarImg = document.querySelector('.profile-avatar-img');
             if (profileAvatarImg) {
-                profileAvatarImg.onerror = function() {
+                profileAvatarImg.onerror = function () {
                     this.style.display = 'none';
                     const parent = this.parentElement;
                     parent.innerHTML = '<i class="fas fa-user"></i>';
@@ -939,66 +907,52 @@
                 };
             }
 
-            // Password form validation
             const passwordForm = document.getElementById('passwordForm');
             if (passwordForm) {
-                passwordForm.addEventListener('submit', function(e) {
-                    const newPassword = this.querySelector('input[name="new_password"]').value;
+                passwordForm.addEventListener('submit', function (e) {
+                    const newPassword     = this.querySelector('input[name="new_password"]').value;
                     const confirmPassword = this.querySelector('input[name="confirm_password"]').value;
-                    
                     if (newPassword !== confirmPassword) {
                         e.preventDefault();
                         alert('New passwords do not match!');
                         return false;
                     }
-                    
                     if (newPassword.length < 6) {
                         e.preventDefault();
                         alert('Password must be at least 6 characters long!');
                         return false;
                     }
-                    
                     return true;
                 });
             }
 
-            // Profile form validation
             const profileForm = document.getElementById('profileForm');
             if (profileForm) {
-                profileForm.addEventListener('submit', function(e) {
+                profileForm.addEventListener('submit', function (e) {
                     const phone = this.querySelector('input[name="phone"]').value;
-                    const cnic = this.querySelector('input[name="cnic"]').value;
-                    
+                    const cnic  = this.querySelector('input[name="cnic"]').value;
                     if (phone && !/^\d{10,15}$/.test(phone)) {
                         e.preventDefault();
                         alert('Please enter a valid phone number (10-15 digits)!');
                         return false;
                     }
-                    
                     if (cnic && !/^\d{13}$/.test(cnic)) {
                         e.preventDefault();
                         alert('Please enter a valid 13-digit CNIC!');
                         return false;
                     }
-                    
                     return true;
                 });
             }
         });
 
-        // Function to switch tabs programmatically
         function switchTab(tabName) {
-            const tabTrigger = document.querySelector(`#profileTabs a[href="#${tabName}"]`);
-            if (tabTrigger) {
-                const tab = new bootstrap.Tab(tabTrigger);
-                tab.show();
-            }
+            const t = document.querySelector(`#profileTabs a[href="#${tabName}"]`);
+            if (t) new bootstrap.Tab(t).show();
         }
 
-        // Show success/error messages in URL
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.has('success') || urlParams.has('error')) {
-            // Remove query parameters from URL without reloading
             window.history.replaceState({}, document.title, window.location.pathname);
         }
     </script>

@@ -5,9 +5,7 @@ class RoleHelper {
         this.role = session?.roleName || 'No Role';
         this.roleId = session?.roleId || null;
         this.userId = session?.userId || null;
-
-        console.log('RoleHelper initialized with role:', this.role); // Debug log
-    }
+        }
 
     isAdmin() {
         const adminRoles = ['Super Admin', 'Admin', 'Shop Owner'];

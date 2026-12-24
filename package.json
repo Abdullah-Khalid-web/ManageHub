@@ -1,37 +1,31 @@
 {
   "name": "retail",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "description": "Retail POS Desktop Application",
+  "main": "electron/main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
     "dev": "nodemon server.js",
     "electron": "electron electron/main.js",
-    "electron:fresh": "node seed-offline-data.js && electron electron/main.js",
+    "electron:fresh": "node seed-offline-data.js --reset && electron electron/main.js",
+    "offline:seed": "node seed-offline-data.js --reset",
     "electron:dev": "set NODE_ENV=development&& electron electron/main.js",
-    "build:electron": "electron-builder",
+    "electron:prod": "set NODE_ENV=production&& electron electron/main.js",
+    "build:win": "electron-builder --win --config.extraMetadata.npmRebuild=false",
+    "build:portable": "electron-builder --win portable --config.extraMetadata.npmRebuild=false",
     "start:ai": "cd \"agentic AI\" && python main.py",
     "start:all": "concurrently \"npm run dev\" \"npm run start:ai\""
   },
-  "author": "",
+  "author": "Your Name",
   "license": "ISC",
-  "build": {
-    "appId": "com.managehub.app",
-    "productName": "ManageHub",
-    "extraMetadata": {
-      "main": "electron/main.js"
-    },
-    "asarUnpack": [
-      "node_modules/sql.js/dist/**"
-    ]
-  },
   "dependencies": {
     "axios": "^1.7.0",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.2",
     "body-parser": "^2.2.0",
     "chart.js": "^4.5.0",
+    "connect-session-sequelize": "^8.0.6",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "csurf": "^1.11.0",
@@ -44,15 +38,14 @@
     "express-flash": "^0.0.2",
     "express-mysql-session": "^3.0.3",
     "express-rate-limit": "^7.1.0",
-    "express-session": "^1.18.2",
+    "express-session": "^1.19.0",
     "flatpickr": "^4.6.13",
     "multer": "^2.0.2",
-    "mysql2": "^3.14.3",
     "nodemailer": "^8.0.10",
     "nodemon": "^3.1.10",
     "pdfkit": "^0.18.0",
-    "stripe": "^22.2.0",
     "sql.js": "^1.11.0",
+    "stripe": "^22.2.0",
     "uuid": "^11.1.0",
     "ws": "^8.16.0"
   },
@@ -60,7 +53,84 @@
     "concurrently": "^8.2.0",
     "electron": "^42.4.1",
     "electron-builder": "^26.15.3",
-    "electron-rebuild": "^3.2.9"
+    "electron-rebuild": "^3.2.9",
+    "mysql2": "^3.24.6",
+    "sequelize": "^6.37.8",
+    "sequelize-cli": "^6.6.5"
   },
-  "keywords": []
+  "keywords": [],
+  "build": {
+    "appId": "com.retail.app",
+    "productName": "Retail POS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "server.js",
+      "app.js",
+      "db.js",
+      "routes/**/*",
+      "views/**/*",
+      "public/**/*",
+      "helpers/**/*",
+      "middleware/**/*",
+      "config/**/*",
+      "models/**/*",
+      "controllers/**/*",
+      "services/**/*",
+      "uploads/**/*",
+      "package.json",
+      "!dist/**/*",
+      "!node_modules/.cache/**/*",
+      "!*.log",
+      "!*.map",
+      "!**/*.test.js",
+      "!**/*.spec.js"
+    ],
+    "extraResources": [
+      {
+        "from": "public",
+        "to": "public",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "views",
+        "to": "views",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "uploads",
+        "to": "uploads",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "data/managehub.db",
+        "to": "offline-data/managehub.db"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "${productName}-portable-${version}.exe"
+    },
+    "npmRebuild": false
+  }
 }

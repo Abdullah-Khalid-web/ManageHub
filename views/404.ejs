@@ -1,7 +1,180 @@
-<div class="container mt-5">
-    <div class="alert alert-warning">
-        <h2>Page Not Found</h2>
-        <p>The page you requested could not be found.</p>
+<style>
+    /* ============================================================
+       ERROR PAGE STYLES
+       ============================================================ */
+    :root {
+        --shop-primary:   <%= (typeof shop !== 'undefined' && shop && shop.primary_color)   || '#e70d8d' %>;
+        --shop-secondary: <%= (typeof shop !== 'undefined' && shop && shop.secondary_color) || '#592d86' %>;
+        
+        --surface:      #ffffff;
+        --border-color: #e5e7eb;
+        --text-main:    #1e293b;
+        --text-muted:   #64748b;
+    }
+
+    html[data-theme="dark"] {
+        --surface:      #1e293b;
+        --border-color: #334155;
+        --text-main:    #f1f5f9;
+        --text-muted:   #94a3b8;
+    }
+
+    /* The wrapper centers everything vertically and horizontally */
+    .error-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        /* Subtracting space for the navbar and some padding */
+        min-height: calc(100vh - 140px); 
+        padding: 20px;
+        width: 100%;
+    }
+
+    .error-card {
+        background: var(--surface);
+        border-radius: 18px;
+        padding: 48px 36px;
+        max-width: 560px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+        animation: rise 0.5s ease;
+        margin: 0 auto;
+    }
+
+    @keyframes rise {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Gradient strip on top */
+    .error-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 6px;
+        background: linear-gradient(90deg, var(--shop-primary), var(--shop-secondary));
+    }
+
+    .error-icon {
+        font-size: 3rem;
+        margin-bottom: 8px;
+        display: inline-block;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .error-code {
+        font-size: 6rem;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -3px;
+        margin: 0;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .error-title {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 12px 0 8px;
+        color: var(--text-main);
+    }
+
+    .error-desc {
+        color: var(--text-muted);
+        margin-bottom: 28px;
+        line-height: 1.55;
+        font-size: 1rem;
+    }
+
+    /* Buttons */
+    .btn-home {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 28px;
+        border-radius: 10px;
+        font-weight: 600;
+        color: #fff !important;
+        text-decoration: none;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }
+    .btn-home:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 22px;
+        border-radius: 10px;
+        font-weight: 500;
+        color: var(--text-main) !important;
+        text-decoration: none;
+        border: 1px solid var(--border-color);
+        transition: border-color 0.2s ease, color 0.2s ease;
+        background: transparent;
+        cursor: pointer;
+    }
+    .btn-ghost:hover {
+        border-color: var(--shop-primary);
+        color: var(--shop-primary) !important;
+    }
+
+    /* Dark mode adjustments */
+    html[data-theme="dark"] .error-card {
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    }
+    html[data-theme="dark"] .error-code,
+    html[data-theme="dark"] .error-icon {
+        background: linear-gradient(135deg, #7dd3fc 0%, #c4b5fd 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    @media (max-width: 480px) {
+        .error-card { padding: 36px 22px; }
+        .error-code { font-size: 4.5rem; }
+        .btn-home, .btn-ghost { 
+            width: 100%; 
+            justify-content: center; 
+            margin: 6px 0 0; 
+        }
+    }
+</style>
+
+<div class="error-wrapper">
+    <div class="error-card">
+        <div class="error-icon"><i class="fas fa-compass"></i></div>
+        <h1 class="error-code">404</h1>
+        <h2 class="error-title">Page Not Found</h2>
+        <p class="error-desc">
+            The page you're looking for doesn't exist, was moved, or is temporarily unavailable.
+            Check the URL or head back to your dashboard.
+        </p>
+
+        <div class="d-flex justify-content-center flex-wrap gap-2">
+            <a href="/" class="btn-home">
+                <i class="fas fa-home"></i> Back to Dashboard
+            </a>
+            <a href="javascript:history.back()" class="btn-ghost">
+                <i class="fas fa-arrow-left"></i> Go Back
+            </a>
+        </div>
     </div>
-    <a href="/" class="btn btn-primary">Return Home</a>
 </div>

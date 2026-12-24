@@ -23,20 +23,20 @@ exports.getStats = async (req, res) => {
 
     const [[products]] = await pool.execute(
       `SELECT COUNT(*) count FROM products 
-       WHERE shop_id = UUID_TO_BIN(?)`,
+       WHERE shop_id = ?`,
       [shopId]
     );
 
     const [[employees]] = await pool.execute(
       `SELECT COUNT(*) count FROM users 
-       WHERE shop_id = UUID_TO_BIN(?)`,
+       WHERE shop_id = ?`,
       [shopId]
     );
 
     const [[sales]] = await pool.execute(
       `SELECT IFNULL(SUM(total_amount),0) total
        FROM bills
-       WHERE shop_id = UUID_TO_BIN(?)
+       WHERE shop_id = ?
        AND DATE(created_at) = CURDATE()`,
       [shopId]
     );
@@ -45,7 +45,7 @@ exports.getStats = async (req, res) => {
       `SELECT COUNT(*) count
        FROM inventory i
        JOIN products p ON p.id = i.product_id
-       WHERE i.shop_id = UUID_TO_BIN(?)
+       WHERE i.shop_id = ?
        AND i.current_quantity < ?`,
       [shopId, MIN_STOCK]
     );
@@ -63,7 +63,7 @@ exports.getStats = async (req, res) => {
 };
 
 /* ===============================
-   RECENT SALES (FIXED)
+   RECENT SALES
 ================================ */
 exports.getRecentSales = async (req, res) => {
   try {
@@ -71,19 +71,18 @@ exports.getRecentSales = async (req, res) => {
 
     const [rows] = await pool.execute(
       `SELECT 
-         BIN_TO_UUID(b.id) as id,
+         b.id,
          b.bill_number,
          b.total_amount,
          b.created_at,
          b.customer_name
        FROM bills b
-       WHERE b.shop_id = UUID_TO_BIN(?)
+       WHERE b.shop_id = ?
        ORDER BY b.created_at DESC
        LIMIT 5`,
       [shopId]
     );
 
-    // Format the response
     const formattedRows = rows.map(row => ({
       id: row.id,
       bill_number: row.bill_number,
@@ -100,7 +99,7 @@ exports.getRecentSales = async (req, res) => {
 };
 
 /* ===============================
-   LOW STOCK (FIXED)
+   LOW STOCK
 ================================ */
 exports.getLowStock = async (req, res) => {
   try {
@@ -108,13 +107,13 @@ exports.getLowStock = async (req, res) => {
 
     const [rows] = await pool.execute(
       `SELECT 
-         BIN_TO_UUID(p.id) as id,
+         p.id,
          p.name,
          COALESCE(i.current_quantity, 0) as current_quantity,
          p.sku
        FROM products p
        LEFT JOIN inventory i ON p.id = i.product_id
-       WHERE p.shop_id = UUID_TO_BIN(?)
+       WHERE p.shop_id = ?
        AND COALESCE(i.current_quantity, 0) < ?
        ORDER BY COALESCE(i.current_quantity, 0) ASC
        LIMIT 5`,
@@ -129,7 +128,7 @@ exports.getLowStock = async (req, res) => {
 };
 
 /* ===============================
-   SALES GRAPH (FIXED WITH DATE RANGE)
+   SALES GRAPH
 ================================ */
 exports.getSalesGraph = async (req, res) => {
   try {
@@ -140,154 +139,53 @@ exports.getSalesGraph = async (req, res) => {
     let params = [shopId];
 
     if (startDate && endDate) {
-      // Custom date range
       switch(type) {
         case 'expenses':
-          query = `
-            SELECT 
-              DATE(expense_date) as date,
-              COALESCE(SUM(amount), 0) as total
-            FROM expenses
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND expense_date BETWEEN ? AND ?
-            GROUP BY DATE(expense_date)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(expense_date) as date, COALESCE(SUM(amount), 0) as total FROM expenses WHERE shop_id = ? AND expense_date BETWEEN ? AND ? GROUP BY DATE(expense_date) ORDER BY date`;
           params.push(startDate, endDate);
           break;
-          
         case 'users':
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COUNT(*) as total
-            FROM users
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at BETWEEN ? AND ?
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COUNT(*) as total FROM users WHERE shop_id = ? AND created_at BETWEEN ? AND ? GROUP BY DATE(created_at) ORDER BY date`;
           params.push(startDate, endDate);
           break;
-          
         case 'products':
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COUNT(*) as total
-            FROM products
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at BETWEEN ? AND ?
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COUNT(*) as total FROM products WHERE shop_id = ? AND created_at BETWEEN ? AND ? GROUP BY DATE(created_at) ORDER BY date`;
           params.push(startDate, endDate);
           break;
-          
         case 'suppliers':
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COUNT(*) as total
-            FROM suppliers
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at BETWEEN ? AND ?
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COUNT(*) as total FROM suppliers WHERE shop_id = ? AND created_at BETWEEN ? AND ? GROUP BY DATE(created_at) ORDER BY date`;
           params.push(startDate, endDate);
           break;
-          
         default: // sales
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COALESCE(SUM(total_amount), 0) as total
-            FROM bills
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at BETWEEN ? AND ?
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as total FROM bills WHERE shop_id = ? AND created_at BETWEEN ? AND ? GROUP BY DATE(created_at) ORDER BY date`;
           params.push(startDate, endDate);
       }
     } else {
-      // Default to last N days
       switch(type) {
         case 'expenses':
-          query = `
-            SELECT 
-              DATE(expense_date) as date,
-              COALESCE(SUM(amount), 0) as total
-            FROM expenses
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND expense_date >= CURDATE() - INTERVAL ? DAY
-            GROUP BY DATE(expense_date)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(expense_date) as date, COALESCE(SUM(amount), 0) as total FROM expenses WHERE shop_id = ? AND expense_date >= CURDATE() - INTERVAL ? DAY GROUP BY DATE(expense_date) ORDER BY date`;
           params.push(days);
           break;
-          
         case 'users':
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COUNT(*) as total
-            FROM users
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at >= CURDATE() - INTERVAL ? DAY
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COUNT(*) as total FROM users WHERE shop_id = ? AND created_at >= CURDATE() - INTERVAL ? DAY GROUP BY DATE(created_at) ORDER BY date`;
           params.push(days);
           break;
-          
         case 'products':
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COUNT(*) as total
-            FROM products
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at >= CURDATE() - INTERVAL ? DAY
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COUNT(*) as total FROM products WHERE shop_id = ? AND created_at >= CURDATE() - INTERVAL ? DAY GROUP BY DATE(created_at) ORDER BY date`;
           params.push(days);
           break;
-          
         case 'suppliers':
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COUNT(*) as total
-            FROM suppliers
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at >= CURDATE() - INTERVAL ? DAY
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COUNT(*) as total FROM suppliers WHERE shop_id = ? AND created_at >= CURDATE() - INTERVAL ? DAY GROUP BY DATE(created_at) ORDER BY date`;
           params.push(days);
           break;
-          
         default: // sales
-          query = `
-            SELECT 
-              DATE(created_at) as date,
-              COALESCE(SUM(total_amount), 0) as total
-            FROM bills
-            WHERE shop_id = UUID_TO_BIN(?)
-            AND created_at >= CURDATE() - INTERVAL ? DAY
-            GROUP BY DATE(created_at)
-            ORDER BY date
-          `;
+          query = `SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as total FROM bills WHERE shop_id = ? AND created_at >= CURDATE() - INTERVAL ? DAY GROUP BY DATE(created_at) ORDER BY date`;
           params.push(days);
       }
     }
 
     const [rows] = await pool.execute(query, params);
     
-    // Format dates to show properly
     const formattedRows = rows.map(row => ({
       date: new Date(row.date).toISOString().split('T')[0],
       total: parseFloat(row.total)
@@ -310,7 +208,7 @@ exports.getDailySummary = async (req, res) => {
     const [[sales]] = await pool.execute(
       `SELECT IFNULL(SUM(total_amount),0) as todaySales, COUNT(*) as totalTransactions
        FROM bills
-       WHERE shop_id = UUID_TO_BIN(?) AND DATE(created_at) = CURDATE()`,
+       WHERE shop_id = ? AND DATE(created_at) = CURDATE()`,
       [shopId]
     );
 
@@ -319,7 +217,7 @@ exports.getDailySummary = async (req, res) => {
        FROM bill_items bi
        JOIN bills b ON b.id = bi.bill_id
        JOIN products p ON p.id = bi.product_id
-       WHERE b.shop_id = UUID_TO_BIN(?) AND DATE(b.created_at) = CURDATE()
+       WHERE b.shop_id = ? AND DATE(b.created_at) = CURDATE()
        GROUP BY p.id
        ORDER BY quantity DESC LIMIT 5`,
       [shopId]
@@ -329,7 +227,7 @@ exports.getDailySummary = async (req, res) => {
       `SELECT COUNT(*) as count 
        FROM inventory i
        JOIN products p ON p.id = i.product_id
-       WHERE i.shop_id = UUID_TO_BIN(?) AND i.current_quantity < ?`,
+       WHERE i.shop_id = ? AND i.current_quantity < ?`,
       [shopId, MIN_STOCK]
     );
 
@@ -346,81 +244,44 @@ exports.getDailySummary = async (req, res) => {
 };
 
 /* ===============================
-   RECENT ACTIVITY (FIXED - DYNAMIC)
+   RECENT ACTIVITY
 ================================ */
 exports.getActivity = async (req, res) => {
   try {
     const shopId = req.session.shopId || null;
-    
-    // Get recent activities from different tables
     const activities = [];
     
-    // Get recent bills (sales)
     const [recentBills] = await pool.execute(
-      `SELECT 
-        'sale' as type,
-        CONCAT('New sale #', bill_number, ' - ', customer_name, ' for ', FORMAT(total_amount, 0)) as description,
-        created_at as timestamp
-      FROM bills
-      WHERE shop_id = UUID_TO_BIN(?)
-      ORDER BY created_at DESC
-      LIMIT 5`,
+      `SELECT 'sale' as type, CONCAT('New sale #', bill_number, ' - ', customer_name, ' for ', FORMAT(total_amount, 0)) as description, created_at as timestamp
+       FROM bills WHERE shop_id = ? ORDER BY created_at DESC LIMIT 5`,
       [shopId]
     );
     
-    // Get recent products added
     const [recentProducts] = await pool.execute(
-      `SELECT 
-        'product' as type,
-        CONCAT('New product added: ', name) as description,
-        created_at as timestamp
-      FROM products
-      WHERE shop_id = UUID_TO_BIN(?)
-      ORDER BY created_at DESC
-      LIMIT 3`,
+      `SELECT 'product' as type, CONCAT('New product added: ', name) as description, created_at as timestamp
+       FROM products WHERE shop_id = ? ORDER BY created_at DESC LIMIT 3`,
       [shopId]
     );
     
-    // Get recent users added
     const [recentUsers] = await pool.execute(
-      `SELECT 
-        'user' as type,
-        CONCAT('New employee added: ', name) as description,
-        created_at as timestamp
-      FROM users
-      WHERE shop_id = UUID_TO_BIN(?)
-      ORDER BY created_at DESC
-      LIMIT 3`,
+      `SELECT 'user' as type, CONCAT('New employee added: ', name) as description, created_at as timestamp
+       FROM users WHERE shop_id = ? ORDER BY created_at DESC LIMIT 3`,
       [shopId]
     );
     
-    // Get recent stock updates
     const [recentStock] = await pool.execute(
-      `SELECT 
-        'inventory' as type,
-        CONCAT('Stock updated for product: ', p.name, ' - Quantity: ', si.quantity) as description,
-        si.created_at as timestamp
-      FROM stock_in si
-      JOIN products p ON p.id = si.product_id
-      WHERE si.shop_id = UUID_TO_BIN(?)
-      ORDER BY si.created_at DESC
-      LIMIT 3`,
+      `SELECT 'inventory' as type, CONCAT('Stock updated for product: ', p.name, ' - Quantity: ', si.quantity) as description, si.created_at as timestamp
+       FROM stock_in si JOIN products p ON p.id = si.product_id
+       WHERE si.shop_id = ? ORDER BY si.created_at DESC LIMIT 3`,
       [shopId]
     );
     
-    // Combine all activities
     activities.push(...recentBills, ...recentProducts, ...recentUsers, ...recentStock);
-    
-    // Sort by timestamp (newest first)
     activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     
-    // Take top 10
-    const topActivities = activities.slice(0, 10);
-    
-    res.json(topActivities);
+    res.json(activities.slice(0, 10));
   } catch (err) {
     console.error('Error fetching activities:', err);
-    // Return mock data as fallback
     res.json([
       { type: 'sale', description: 'Recent sales activity', timestamp: new Date() },
       { type: 'product', description: 'Products added recently', timestamp: new Date(Date.now() - 3600000) }
@@ -428,7 +289,9 @@ exports.getActivity = async (req, res) => {
   }
 };
 
-// Reorder product functionality
+/* ===============================
+   REORDER PRODUCT
+================================ */
 exports.reorderProduct = async (req, res) => {
   try {
     const { productId, quantity } = req.body;
@@ -439,12 +302,10 @@ exports.reorderProduct = async (req, res) => {
       return res.status(400).json({ error: 'Product ID required' });
     }
 
-    // Get product details
     const [products] = await pool.execute(
       `SELECT p.name, p.sku, i.current_quantity, i.min_stock_level
-       FROM products p
-       LEFT JOIN inventory i ON p.id = i.product_id
-       WHERE p.id = UUID_TO_BIN(?) AND p.shop_id = UUID_TO_BIN(?)`,
+       FROM products p LEFT JOIN inventory i ON p.id = i.product_id
+       WHERE p.id = ? AND p.shop_id = ?`,
       [productId, shopId]
     );
 
@@ -455,33 +316,22 @@ exports.reorderProduct = async (req, res) => {
     const product = products[0];
     const reorderQuantity = quantity || (product.min_stock_level * 2) || 50;
 
-    // Create a purchase order or stock in entry
     const stockInId = require('uuid').v4();
+    
     await pool.execute(
       `INSERT INTO stock_in (id, shop_id, product_id, quantity, unit_price, buying_price, selling_price, total_buying_value, notes, received_by, created_at)
-       VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), UUID_TO_BIN(?), ?,
-       (SELECT last_buying_price FROM inventory WHERE product_id = UUID_TO_BIN(?)),
-       (SELECT last_buying_price FROM inventory WHERE product_id = UUID_TO_BIN(?)),
-       (SELECT selling_price FROM inventory WHERE product_id = UUID_TO_BIN(?)),
-       (SELECT last_buying_price FROM inventory WHERE product_id = UUID_TO_BIN(?)) * ?,
-       'Auto reorder due to low stock', UUID_TO_BIN(?), NOW())`,
+       VALUES (?, ?, ?, ?,
+       (SELECT last_buying_price FROM inventory WHERE product_id = ?),
+       (SELECT last_buying_price FROM inventory WHERE product_id = ?),
+       (SELECT selling_price FROM inventory WHERE product_id = ?),
+       (SELECT last_buying_price FROM inventory WHERE product_id = ?) * ?,
+       'Auto reorder due to low stock', ?, NOW())`,
       [stockInId, shopId, productId, reorderQuantity, productId, productId, productId, productId, reorderQuantity, userId]
     );
 
-    // Reflect the received stock in inventory (the stock_in row alone doesn't move current_quantity)
     await pool.execute(
-      `UPDATE inventory
-       SET current_quantity = COALESCE(current_quantity, 0) + ?, updated_at = NOW()
-       WHERE product_id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
+      `UPDATE inventory SET current_quantity = COALESCE(current_quantity, 0) + ?, updated_at = NOW() WHERE product_id = ? AND shop_id = ?`,
       [reorderQuantity, productId, shopId]
-    );
-
-    // Log the activity
-    await pool.execute(
-      `INSERT INTO admin_actions (id, admin_id, shop_id, action_type, details, created_at)
-       VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(?), UUID_TO_BIN(?), 'reorder', 
-       JSON_OBJECT('action', 'Product reordered', 'product', ?, 'quantity', ?), NOW())`,
-      [userId, shopId, product.name, reorderQuantity]
     );
 
     res.json({ 
@@ -494,14 +344,19 @@ exports.reorderProduct = async (req, res) => {
   }
 };
 
+/* ===============================
+   SUBSCRIPTION NOTICE (FIXED)
+================================ */
 exports.getSubscriptionNotice = async (req, res) => {
   try {
     const shopId = req.session.shopId;
+    
+    // Naye columns (plan_name_snapshot, ends_at) use kiye hain
     const [rows] = await pool.execute(
-      `SELECT plan_name, expires_at, DATEDIFF(expires_at, CURDATE()) AS days_remaining
+      `SELECT plan_name_snapshot AS plan_name, ends_at, DATEDIFF(ends_at, CURDATE()) AS days_remaining
        FROM subscriptions
-       WHERE shop_id = UUID_TO_BIN(?) AND status = 'active'
-       ORDER BY expires_at DESC
+       WHERE shop_id = ? AND status = 'active'
+       ORDER BY ends_at DESC
        LIMIT 1`,
       [shopId]
     );
@@ -526,30 +381,33 @@ exports.getSubscriptionNotice = async (req, res) => {
   }
 };
 
+/* ===============================
+   BUSINESS SUGGESTIONS
+================================ */
 exports.getBusinessSuggestions = async (req, res) => {
   try {
     const shopId = req.session.shopId;
     const [[sales]] = await pool.execute(
       `SELECT COALESCE(SUM(total_amount),0) AS month_sales, COUNT(*) AS bill_count
        FROM bills
-       WHERE shop_id = UUID_TO_BIN(?) AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`,
+       WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`,
       [shopId]
     );
     const [[expenses]] = await pool.execute(
       `SELECT COALESCE(SUM(amount),0) AS month_expenses
        FROM expenses
-       WHERE shop_id = UUID_TO_BIN(?) AND expense_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`,
+       WHERE shop_id = ? AND expense_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`,
       [shopId]
     );
     const [[lowStock]] = await pool.execute(
       `SELECT COUNT(*) AS count
        FROM products p
        LEFT JOIN inventory i ON p.id = i.product_id
-       WHERE p.shop_id = UUID_TO_BIN(?) AND COALESCE(i.current_quantity, 0) < ?`,
+       WHERE p.shop_id = ? AND COALESCE(i.current_quantity, 0) < ?`,
       [shopId, MIN_STOCK]
     );
     const [[employees]] = await pool.execute(
-      `SELECT COUNT(*) AS count FROM users WHERE shop_id = UUID_TO_BIN(?) AND status = 'active'`,
+      `SELECT COUNT(*) AS count FROM users WHERE shop_id = ? AND status = 'active'`,
       [shopId]
     );
 

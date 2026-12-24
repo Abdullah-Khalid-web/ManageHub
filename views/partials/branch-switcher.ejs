@@ -1,0 +1,54 @@
+<div class="branch-switcher dropdown" style="display:none;" id="branchSwitcherWrap">
+    <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2"
+            data-bs-toggle="dropdown" id="branchSwitcherBtn">
+        <i class="fas fa-store"></i>
+        <span id="branchSwitcherLabel">Branch</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end" id="branchSwitcherMenu"></ul>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    fetch('/branches/accessible-list', { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(data => {
+            // Show switcher only if user has access to 2+ branches
+            if (!data.success || !data.branches || data.branches.length < 2) return;
+
+            const wrap = document.getElementById('branchSwitcherWrap');
+            const menu = document.getElementById('branchSwitcherMenu');
+            const label = document.getElementById('branchSwitcherLabel');
+
+            const current = data.branches.find(b => b.id === data.current) || data.branches[0];
+            label.textContent = current ? current.name : 'Branch';
+            wrap.style.display = 'inline-block';
+
+            menu.innerHTML = data.branches.map(b => `
+                <li>
+                    <a class="dropdown-item ${b.id === data.current ? 'active' : ''}"
+                       href="#"
+                       onclick="switchBranchUI(event, '${b.id}')">
+                        ${b.name}
+                        ${b.is_main ? '<span class="badge bg-primary ms-1">Main</span>' : ''}
+                        ${b.id === data.current ? '<i class="fas fa-check ms-2"></i>' : ''}
+                    </a>
+                </li>
+            `).join('');
+        })
+        .catch(() => {});
+
+    window.switchBranchUI = function (e, branchId) {
+        e.preventDefault();
+        fetch('/branches/switch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ branch_id: branchId })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) location.reload();
+            else alert(d.message || 'Cannot switch branch');
+        });
+    };
+});
+</script>

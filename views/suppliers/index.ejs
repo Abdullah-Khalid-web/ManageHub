@@ -1,1393 +1,908 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supplier Management - <%= (shop && shop.name) || 'My Shop' %></title>
-    <style>
-        :root {
-            --primary: #4e73df;
-            --success: #1cc88a;
-            --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
-            --secondary: #858796;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
-        }
-
-        body {
-            background-color: #f5f7fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .dashboard-container {
-            padding: 80px 20px;
-            background-color: #f5f7fa;
-            min-height: calc(100vh - 70px);
-        }
-
-        .dashboard-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
-
-        .dashboard-header h1 {
-            font-size: 1.8rem;
-            margin: 0;
-            color: var(--dark);
-        }
-
-        .username {
-            color: var(--primary);
-        }
-
-        .datetime {
-            color: var(--secondary);
-            font-size: 0.9rem;
-            margin-top: 5px;
-        }
-
-        .shop-info {
-            text-align: right;
-        }
-
-        .shop-info p {
-            margin: 5px 0;
-            color: var(--dark);
-            font-size: 0.9rem;
-        }
-
-        .shop-info i {
-            margin-right: 5px;
-            color: var(--primary);
-        }
-
-        /* Card Styles */
-        .card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-            border: none;
-        }
-
-        .card-header {
-            background: transparent;
-            border-bottom: 1px solid #eee;
-            padding: 15px 20px;
-            margin: -20px -20px 20px -20px;
-            border-radius: 10px 10px 0 0;
-        }
-
-        .card-header.bg-primary {
-            background: linear-gradient(135deg, var(--primary), #2e59d9) !important;
-            color: white;
-            border: none;
-        }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
-        }
-
-        .section-header h2 {
-            font-size: 1.2rem;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            color: var(--dark);
-        }
-
-        .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
-        }
-
-        /* Quick Actions */
-        .action-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            gap: 15px;
-        }
-
-        .action-card {
-            background: white;
-            border-radius: 8px;
-            padding: 15px 10px;
-            text-align: center;
-            text-decoration: none;
-            color: var(--dark);
-            transition: all 0.3s;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            border: 1px solid #eee;
-        }
-
-        .action-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary);
-            color: var(--primary);
-            text-decoration: none;
-        }
-
-        .action-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            font-size: 1.2rem;
-            color: white;
-        }
-
-        .action-card p {
-            margin: 0;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-
-        /* Table Styles */
-        .table-responsive {
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-        }
-
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 0;
-        }
-
-        .table th {
-            font-weight: 600;
-            color: var(--secondary);
-            font-size: 0.85rem;
-            text-align: left;
-            padding: 15px;
-            background: #f8f9fc;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .table td {
-            padding: 15px;
-            border-bottom: 1px solid #f0f0f0;
-            font-size: 0.9rem;
-            vertical-align: middle;
-        }
-
-        .table tr:last-child td {
-            border-bottom: none;
-        }
-
-        .table tr:hover td {
-            background-color: #f8f9fc;
-        }
-
-        /* Badge Styles */
-        .badge {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35em 0.65em;
-        }
-
-        .badge-pill {
-            border-radius: 50px;
-        }
-
-        /* Button Styles */
-        .btn {
-            border-radius: 6px;
-            font-weight: 500;
-            padding: 8px 16px;
-        }
-
-        .btn-group-sm .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-        }
-
-        .btn-outline {
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            padding: 8px 16px;
-            font-weight: 500;
-            color: #374151;
-            transition: all 0.2s ease;
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: transparent;
-        }
-
-        .btn-outline-primary {
-            color: var(--primary);
-            border-color: var(--primary);
-        }
-
-        .btn-outline-primary:hover {
-            background-color: var(--primary);
-            color: white;
-        }
-
-        .btn-outline-success {
-            color: var(--success);
-            border-color: var(--success);
-        }
-
-        .btn-outline-success:hover {
-            background-color: var(--success);
-            color: white;
-        }
-
-        .btn-outline-secondary {
-            color: var(--secondary);
-            border-color: var(--secondary);
-        }
-
-        .btn-outline-secondary:hover {
-            background-color: var(--secondary);
-            color: white;
-        }
-
-        /* Form Controls */
-        .form-control, .form-select {
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            padding: 8px 12px;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
-        }
-
-        /* Contact Info */
-        .contact-info {
-            font-size: 0.875rem;
-        }
-
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 3rem 2rem;
-            color: #6b7280;
-        }
-
-        .empty-state-icon {
-            font-size: 3rem;
-            color: #d1d5db;
-            margin-bottom: 1rem;
-        }
-
-        /* Supplier Info Card */
-        .supplier-info-card {
-            border-left: 4px solid var(--primary);
-        }
-
-        /* Pagination */
-        .page-item.active .page-link {
-            background-color: var(--primary);
-            border-color: var(--primary);
-        }
-
-        .page-link {
-            color: var(--primary);
-        }
-
-        /* Loading Spinner */
-        .loading-spinner {
-            padding: 20px;
-            text-align: center;
-            color: var(--secondary);
-        }
-
-        .loading-spinner i {
-            margin-right: 8px;
-        }
-
-        /* Color Classes */
-        .bg-primary { background-color: var(--primary); }
-        .bg-success { background-color: var(--success); }
-        .bg-warning { background-color: var(--warning); }
-        .bg-danger { background-color: var(--danger); }
-        .bg-info { background-color: var(--info); }
-        .bg-secondary { background-color: var(--secondary); }
-        .bg-dark { background-color: var(--dark); }
-
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
-        }
-
-        /* Balance Styles */
-        .balance-positive {
-            color: var(--success);
-            font-weight: 600;
-        }
+<style>
+    :root {
+        --shop-primary:   <%= (shop && shop.primary_color)   || '#e70d8d' %>;
+        --shop-secondary: <%= (shop && shop.secondary_color) || '#592d86' %>;
         
-        .balance-negative {
-            color: var(--danger);
-            font-weight: 600;
-        }
-        
-        .balance-zero {
-            color: var(--secondary);
-            font-weight: 600;
-        }
+        --surface:      #ffffff;
+        --surface-alt:  #f8fafc;
+        --border-color: #e5e7eb;
+        --text-main:    #1e293b;
+        --text-muted:   #64748b;
+    }
 
-        @media (max-width: 768px) {
-            .dashboard-header {
-                flex-direction: column;
-                text-align: center;
-                gap: 10px;
-            }
-            
-            .shop-info {
-                text-align: center;
-            }
-            
-            .action-grid {
-                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-            }
-        }
-    </style>
-</head>
+    html[data-theme="dark"] {
+        --surface:      #1e293b;
+        --surface-alt:  #16213a;
+        --border-color: #334155;
+        --text-main:    #f1f5f9;
+        --text-muted:   #94a3b8;
+    }
 
-<body data-shop-currency="<%= (shop && shop.currency) || 'PKR' %>">
-    <!-- Shop data for JavaScript -->
-    <script>
-        window.shopData = {
-            currency: '<%= (shop && shop.currency) || "PKR" %>',
-            name: '<%= (shop && shop.name) || "My Shop" %>',
-            primaryColor: '<%= (shop && shop.primary_color) || "#007bff" %>',
-            secondaryColor: '<%= (shop && shop.secondary_color) || "#6c757d" %>'
-        };
-    </script>
+    body {
+        background-color: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+    }
 
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="dashboard-header">
-            <div>
-                <h1><i class="fas fa-truck me-2"></i>Supplier Management</h1>
-                <p class="datetime" id="datetime"></p>
-            </div>
-            <div class="shop-info">
-                <p><i class="fas fa-store"></i> <%= (shop && shop.name) || 'My Shop' %></p>
-                <p><i class="fas fa-map-marker-alt"></i> <%= (shop && shop.address) || 'Add shop address' %></p>
-            </div>
+    html[data-theme="dark"] body { background-color: #0f172a !important; }
+
+    .dashboard-container {
+        padding: 20px;
+        min-height: calc(100vh - 70px);
+    }
+
+    /* Header */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        padding: 18px 20px;
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-header h1 {
+        font-size: 1.7rem;
+        margin: 0;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .btn-gradient {
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-gradient:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+
+    .btn-outline-gradient {
+        border: 2px solid var(--shop-primary);
+        color: var(--shop-primary);
+        font-weight: 600;
+        padding: 8px 18px;
+        border-radius: 10px;
+        background: transparent;
+        transition: all 0.2s ease;
+    }
+    .btn-outline-gradient:hover {
+        background: var(--shop-primary);
+        color: #fff;
+    }
+
+    /* ============================================================
+       STATS BOXES (Wapis Add Kar Diye Gaye Hain)
+       ============================================================ */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        padding: 18px;
+        border-radius: 10px;
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+    .stat-card i { font-size: 2rem; margin-bottom: 10px; opacity: 0.9; }
+    .stat-card .number { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; }
+    .stat-card .label { font-size: 0.9rem; opacity: 0.9; font-weight: 500; }
+
+    .stat-card.primary   { background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%); }
+    .stat-card.success   { background: #1abc9c; }
+    .stat-card.danger    { background: #e74c3c; }
+    .stat-card.warning   { background: #f39c12; }
+
+    /* Card & Toolbar */
+    .card {
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+        border: 1px solid var(--border-color);
+    }
+
+    .custom-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .custom-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 6px 12px;
+        width: 300px;
+    }
+    .custom-search i { color: var(--text-muted); }
+    .custom-search input {
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        width: 100%;
+        outline: none;
+    }
+
+    .custom-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 15px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .custom-pagination .btn-page {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 6px 12px;
+        border-radius: 6px;
+        transition: 0.2s;
+        cursor: pointer;
+    }
+    .custom-pagination .btn-page:hover:not(:disabled) { border-color: var(--shop-primary); color: var(--shop-primary); }
+    .custom-pagination .btn-page:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Table */
+    .table-responsive { border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
+    .table { margin-bottom: 0; color: var(--text-main); width: 100% !important; }
+    .table th {
+        font-weight: 600; color: var(--text-muted); font-size: 0.85rem;
+        text-align: left; padding: 15px; background: var(--surface-alt);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .table td {
+        padding: 15px; border-bottom: 1px solid var(--border-color);
+        font-size: 0.9rem; vertical-align: middle; background: var(--surface);
+    }
+    .table tr:hover td { background-color: var(--surface-alt); }
+
+    /* Badges */
+    .badge-active { background-color: #10b981; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
+    .badge-inactive { background-color: #64748b; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
+
+    /* Forms & Inputs */
+    .form-control, .form-select {
+        border-radius: 8px; border: 1px solid var(--border-color);
+        padding: 8px 12px; background: var(--surface); color: var(--text-main);
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: var(--shop-primary); box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+        background: var(--surface); color: var(--text-main);
+    }
+
+    /* Modal */
+    html[data-theme="dark"] .modal-content { background: var(--surface); color: var(--text-main); border-color: var(--border-color); }
+    html[data-theme="dark"] .modal-header, html[data-theme="dark"] .modal-footer { border-color: var(--border-color); }
+    html[data-theme="dark"] .btn-close { filter: invert(1); }
+    html[data-theme="dark"] .input-group-text { background: var(--surface-alt); color: var(--text-main); border-color: var(--border-color); }
+
+    .text-muted { color: var(--text-muted) !important; }
+</style>
+
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="fas fa-truck me-2"></i>Supplier Management</h1>
+            <p class="text-muted mb-0" id="datetime"></p>
         </div>
-
-        <!-- Quick Actions -->
-        <div class="quick-actions card">
-            <div class="section-header">
-                <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
-            </div>
-            <div class="action-grid">
-                <a href="/" class="action-card">
-                    <div class="action-icon bg-primary">
-                        <i class="fas fa-arrow-left"></i>
-                    </div>
-                    <p>Back to Dashboard</p>
-                </a>
-                
-                <a href="#" class="action-card" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
-                    <div class="action-icon bg-success">
-                        <i class="fas fa-plus"></i>
-                    </div>
-                    <p>Add Supplier</p>
-                </a>
-                
-                <a href="/products" class="action-card">
-                    <div class="action-icon bg-info">
-                        <i class="fas fa-boxes"></i>
-                    </div>
-                    <p>Manage Products</p>
-                </a>
-                
-                <a href="/suppliers/reports/ledger" class="action-card">
-                    <div class="action-icon bg-warning">
-                        <i class="fas fa-file-invoice-dollar"></i>
-                    </div>
-                    <p>Ledger Report</p>
-                </a>
-            </div>
-        </div>
-
-        <!-- Search and Filter Section -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-filter"></i> Filter Suppliers</h2>
-            </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-search"></i></span>
-                            <input type="text" id="supplierSearch" class="form-control" placeholder="Search suppliers...">
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="cityFilter" class="form-select">
-                            <option value="">All Cities</option>
-                            <% if (cities && cities.length) { %>
-                                <% cities.forEach(city=> { %>
-                                    <option value="<%= city %>">
-                                        <%= city %>
-                                    </option>
-                                <% }); %>
-                            <% } %>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="statusFilter" class="form-select">
-                            <option value="">All Statuses</option>
-                            <option value="Active">Active</option>
-                            <option value="Inactive">Inactive</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button id="resetFilters" class="btn btn-outline-primary w-100">
-                            <i class="fas fa-sync-alt me-1"></i> Reset
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Suppliers Table -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-list"></i> Suppliers</h2>
-                <span class="badge bg-primary">
-                    <%= suppliers && suppliers.length ? suppliers.length : '0' %> suppliers
-                </span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover" id="suppliersTable">
-                    <thead class="table-light">
-                        <tr>
-                            <th>ID</th>
-                            <th>Supplier Name</th>
-                            <th>Contact Info</th>
-                            <th>Location</th>
-                            <th>Balance</th>
-                            <th>Payment Terms</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <% if (suppliers && suppliers.length) { %>
-                            <% suppliers.forEach(supplier=> { %>
-                                <tr data-supplier-id="<%= supplier.id %>"
-                                    data-city="<%= supplier.city || '' %>"
-                                    data-status="<%= supplier.status %>">
-                                    <td>
-                                        <%= supplier.id.substring(0, 8) %>...
-                                    </td>
-                                    <td>
-                                        <div class="fw-semibold">
-                                            <%= supplier.name %>
-                                        </div>
-                                        <% if (supplier.contact_person) { %>
-                                            <small class="text-muted">
-                                                <%= supplier.contact_person %>
-                                            </small>
-                                        <% } %>
-                                    </td>
-                                    <td>
-                                        <div class="contact-info">
-                                            <% if (supplier.email) { %>
-                                                <div><i class="fas fa-envelope me-1"></i>
-                                                    <%= supplier.email %>
-                                                </div>
-                                            <% } %>
-                                            <% if (supplier.phone) { %>
-                                                <div><i class="fas fa-phone me-1"></i>
-                                                    <%= supplier.phone %>
-                                                </div>
-                                            <% } %>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <% if (supplier.city) { %>
-                                            <%= supplier.city %>
-                                            <% if (supplier.country) { %>,
-                                                <%= supplier.country %>
-                                            <% } %>
-                                        <% } else { %>N/A<% } %>
-                                    </td>
-                                    <td>
-                                        <% 
-                                            const balance = supplier.balance || 0;
-                                            let balanceClass = 'balance-zero';
-                                            if (balance > 0) balanceClass = 'balance-positive';
-                                            if (balance < 0) balanceClass = 'balance-negative';
-                                        %>
-                                        <span class="<%= balanceClass %>">
-                                            <%= shop.currency %> <%= Math.abs(balance).toFixed(2) %>
-                                            <% if (balance > 0) { %>
-                                                <small class="text-success d-block">(We owe)</small>
-                                            <% } else if (balance < 0) { %>
-                                                <small class="text-danger d-block">(They owe)</small>
-                                            <% } %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <%= supplier.payment_terms || 'N/A' %>
-                                    </td>
-                                    <td>
-                                        <span class="badge <%= supplier.status === 'active' ? 'bg-success' : 'bg-secondary' %>">
-                                            <%= supplier.status.charAt(0).toUpperCase() + supplier.status.slice(1) %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <button class="btn btn-outline-primary edit-supplier"
-                                                data-bs-toggle="tooltip" title="Edit">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                            <button class="btn btn-outline-info view-ledger"
-                                                data-bs-toggle="tooltip" title="View Ledger">
-                                                <i class="fas fa-book"></i>
-                                            </button>
-                                            <button class="btn btn-outline-secondary toggle-status"
-                                                data-bs-toggle="tooltip"
-                                                title="<%= supplier.status === 'active' ? 'Deactivate' : 'Activate' %>">
-                                                <i class="fas <%= supplier.status === 'active' ? 'fa-toggle-on' : 'fa-toggle-off' %>"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <% }); %>
-                        <% } else { %>
-                            <tr>
-                                <td colspan="8" class="text-center py-4">
-                                    <div class="empty-state">
-                                        <div class="empty-state-icon">
-                                            <i class="fas fa-truck"></i>
-                                        </div>
-                                        <h5>No suppliers found</h5>
-                                        <p class="text-muted mb-3">Add your first supplier to get started</p>
-                                        <button class="btn btn-primary" data-bs-toggle="modal"
-                                            data-bs-target="#addSupplierModal">
-                                            <i class="fas fa-plus me-2"></i>Add Supplier
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <% } %>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Pagination -->
-            <% if (totalPages> 1) { %>
-                <div class="card-footer border-top">
-                    <nav aria-label="Page navigation">
-                        <ul class="pagination justify-content-center mb-0">
-                            <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
-                                <a class="page-link" href="?page=<%= currentPage - 1 %>" aria-label="Previous">
-                                    <span aria-hidden="true">&laquo;</span>
-                                </a>
-                            </li>
-                            <% for (let i=1; i <=totalPages; i++) { %>
-                                <li class="page-item <%= currentPage === i ? 'active' : '' %>">
-                                    <a class="page-link" href="?page=<%= i %>">
-                                        <%= i %>
-                                    </a>
-                                </li>
-                            <% } %>
-                            <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
-                                <a class="page-link" href="?page=<%= currentPage + 1 %>" aria-label="Next">
-                                    <span aria-hidden="true">&raquo;</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
-            <% } %>
+        <div class="header-actions">
+            <a href="/suppliers/reports/ledger" class="btn-outline-gradient">
+                <i class="fas fa-book me-1"></i> Ledger Report
+            </a>
+            <button class="btn-gradient" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+                <i class="fas fa-plus me-2"></i>Add Supplier
+            </button>
         </div>
     </div>
 
-    <!-- Add Supplier Modal (Same as before) -->
-    <div class="modal fade" id="addSupplierModal" tabindex="-1" aria-labelledby="addSupplierModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="addSupplierModalLabel"><i class="fas fa-plus me-2"></i>Add New Supplier</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form id="addSupplierForm">
-                    <div class="modal-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="supplierName" class="form-label">Supplier Name *</label>
-                                    <input type="text" class="form-control" id="supplierName" name="name" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="contactPerson" class="form-label">Contact Person</label>
-                                    <input type="text" class="form-control" id="contactPerson" name="contact_person">
-                                </div>
-                                <div class="mb-3">
-                                    <label for="supplierEmail" class="form-label">Email</label>
-                                    <input type="email" class="form-control" id="supplierEmail" name="email">
-                                </div>
-                                <div class="mb-3">
-                                    <label for="supplierPhone" class="form-label">Phone</label>
-                                    <input type="text" class="form-control" id="supplierPhone" name="phone">
-                                </div>
+    <!-- STATS BOXES -->
+    <div class="stats-grid">
+        <div class="stat-card primary">
+            <i class="fas fa-truck"></i>
+            <div class="number"><%= stats.total_suppliers %></div>
+            <div class="label">Total Suppliers</div>
+        </div>
+        <div class="stat-card success">
+            <i class="fas fa-check-circle"></i>
+            <div class="number"><%= stats.active_suppliers %></div>
+            <div class="label">Active Suppliers</div>
+        </div>
+        <div class="stat-card danger">
+            <i class="fas fa-times-circle"></i>
+            <div class="number"><%= stats.inactive_suppliers %></div>
+            <div class="label">Inactive Suppliers</div>
+        </div>
+        <div class="stat-card warning">
+            <i class="fas fa-wallet"></i>
+            <div class="number"><%= shop.currency || 'PKR' %> <%= Number(stats.total_payable).toLocaleString() %></div>
+            <div class="label">Total Payable</div>
+        </div>
+    </div>
+
+    <!-- Data Table Card -->
+    <div class="card">
+        <!-- Custom Toolbar (Search & Length) -->
+        <div class="custom-toolbar">
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">Show</span>
+                <select id="customLength" class="form-select form-select-sm" style="width: 70px;">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <span class="text-muted small">entries</span>
+            </div>
+            <div class="custom-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="customSearch" placeholder="Search suppliers...">
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover" id="suppliersTable" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Supplier Name</th>
+                        <th>Contact Info</th>
+                        <th>Location</th>
+                        <th>Balance</th>
+                        <th>Payment Terms</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- Custom Pagination -->
+        <div class="custom-pagination">
+            <div id="customInfo">Showing 0 to 0 of 0 entries</div>
+            <div class="d-flex gap-2">
+                <button id="btnPrev" class="btn-page"><i class="fas fa-chevron-left"></i> Previous</button>
+                <button id="btnNext" class="btn-page">Next <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== ADD SUPPLIER MODAL ==================== -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add New Supplier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addSupplierForm">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3"><label class="form-label">Supplier Name *</label><input type="text" class="form-control" name="name" required></div>
+                            <div class="mb-3"><label class="form-label">Contact Person</label><input type="text" class="form-control" name="contact_person"></div>
+                            <div class="mb-3"><label class="form-label">Email</label><input type="email" class="form-control" name="email"></div>
+                            <div class="mb-3"><label class="form-label">Phone</label><input type="text" class="form-control" name="phone"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3"><label class="form-label">Address</label><textarea class="form-control" name="address" rows="2"></textarea></div>
+                            <div class="row">
+                                <div class="col-md-6"><div class="mb-3"><label class="form-label">City</label><input type="text" class="form-control" name="city"></div></div>
+                                <div class="col-md-6"><div class="mb-3"><label class="form-label">Country</label><input type="text" class="form-control" name="country"></div></div>
                             </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="supplierAddress" class="form-label">Address</label>
-                                    <textarea class="form-control" id="supplierAddress" name="address" rows="3"></textarea>
+                            <div class="mb-3"><label class="form-label">Tax Number</label><input type="text" class="form-control" name="tax_number"></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Payment Terms</label>
+                                <select class="form-select" name="payment_terms">
+                                    <option value="">Select Payment Terms</option>
+                                    <option value="Net 15">Net 15</option>
+                                    <option value="Net 30">Net 30</option>
+                                    <option value="Net 60">Net 60</option>
+                                    <option value="Due on Receipt">Due on Receipt</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Supplier Type</label>
+                                <select class="form-select" name="type">
+                                    <option value="both">Both Products & Raw Materials</option>
+                                    <option value="product">Products Only</option>
+                                    <option value="raw_material">Raw Materials Only</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6"><div class="mb-3"><label class="form-label">Account Number</label><input type="text" class="form-control" name="account_number"></div></div>
+                        <div class="col-md-6"><div class="mb-3"><label class="form-label">Bank Name</label><input type="text" class="form-control" name="bank_name"></div></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label">Notes</label><textarea class="form-control" name="notes" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-gradient" id="addSubmitBtn">Save Supplier</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== EDIT SUPPLIER MODAL ==================== -->
+<div class="modal fade" id="editSupplierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Supplier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editSupplierForm">
+                <input type="hidden" id="editSupplierId" name="id">
+                <div class="modal-body">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-2">Loading details...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-gradient">Update Supplier</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== LEDGER MODAL ==================== -->
+<div class="modal fade" id="supplierLedgerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-book me-2"></i>Supplier Ledger</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center py-4" id="ledgerLoading">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2">Loading ledger...</p>
+                </div>
+                <div id="ledgerContent" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== ADD TRANSACTION MODAL ==================== -->
+<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addTransactionForm">
+                <input type="hidden" id="transactionSupplierId">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Transaction Type *</label>
+                        <select class="form-select" name="type" required>
+                            <option value="">Select Type</option>
+                            <option value="debit">Debit (We owe money)</option>
+                            <option value="credit">Credit (Payment received)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount *</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><%= shop.currency || 'PKR' %></span>
+                            <input type="number" step="0.01" class="form-control" name="amount" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-gradient">Add Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery + DataTables (loaded from layout ideally — keep for direct page load safety) -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+    (function () {
+        'use strict';
+        const currencySymbol = '<%= shop.currency || "PKR" %>';
+
+        /* ============ HEADER CLOCK ============ */
+        window.updateDateTime = function () {
+            const el = document.getElementById('datetime');
+            if (!el) return;
+            el.textContent = new Date().toLocaleDateString('en-IN', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        };
+        window.updateDateTime();
+        if (window.__suppliersClockTimer) clearInterval(window.__suppliersClockTimer);
+        window.__suppliersClockTimer = setInterval(window.updateDateTime, 1000);
+
+        /* ============ HELPERS ============ */
+        window.suppEscape = function (unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        };
+        const escapeHtml = window.suppEscape;
+
+        window.suppToast = function (msg, type = 'success') {
+            if (typeof toastr !== 'undefined') { toastr[type](msg); return; }
+            const el = document.createElement('div');
+            el.className = `alert alert-${type} position-fixed shadow`;
+            el.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            el.innerHTML = `${msg}<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        };
+        const showToast = window.suppToast;
+
+        /* ============ MAIN INIT ============ */
+        window.initSuppliersTable = function () {
+            // 1) jQuery + DataTables ready?
+            if (typeof window.jQuery === 'undefined') return false;
+            if (!window.jQuery.fn || !window.jQuery.fn.DataTable) return false;
+
+            // 2) Table markup present?
+            if (!document.getElementById('suppliersTable')) return false;
+
+            const $ = window.jQuery;
+
+            // 3) Destroy previous instance to allow re-init
+            if ($.fn.DataTable.isDataTable('#suppliersTable')) {
+                try { $('#suppliersTable').DataTable().destroy(); } catch (_) {}
+            }
+
+            // 4) Strip leftover DataTables wrappers/state
+            try {
+                $('#suppliersTable tbody').empty();
+                $('#suppliersTable thead th').removeClass('sorting sorting_asc sorting_desc sorting_disabled');
+                $('.dataTables_processing').remove();
+            } catch (_) {}
+
+            /* ============ DATATABLE ============ */
+            const table = $('#suppliersTable').DataTable({
+                processing: true,
+                serverSide: true,
+                searching: true,
+                dom: 'rt',
+                ajax: {
+                    url: '/suppliers/datatables',
+                    type: 'POST',
+                    data: function (d) {
+                        d.search.value = $('#customSearch').val() || '';
+                        d.length       = $('#customLength').val() || 10;
+                    },
+                    error: function (xhr) {
+                        console.error('[suppliers] DataTables error:', xhr.responseText);
+                        showToast('Error loading suppliers', 'danger');
+                    }
+                },
+                columns: [
+                    {
+                        data: 'id',
+                        render: (data) => `<span class="text-muted">${data.substring(0, 8)}...</span>`
+                    },
+                    {
+                        data: 'name',
+                        render: (data, type, row) => `
+                            <div class="fw-bold">${escapeHtml(data)}</div>
+                            ${row.contact_person ? `<small class="text-muted">${escapeHtml(row.contact_person)}</small>` : ''}
+                        `
+                    },
+                    {
+                        data: 'email',
+                        orderable: false,
+                        render: (data, type, row) => `
+                            ${data ? `<div><i class="fas fa-envelope me-1 text-muted"></i> ${escapeHtml(data)}</div>` : ''}
+                            ${row.phone ? `<div><i class="fas fa-phone me-1 text-muted"></i> ${escapeHtml(row.phone)}</div>` : ''}
+                        `
+                    },
+                    { data: 'city', defaultContent: 'N/A' },
+                    {
+                        data: 'balance',
+                        render: (data) => {
+                            const balance = parseFloat(data || 0);
+                            let cls = 'text-secondary', extra = '';
+                            if (balance > 0) { cls = 'text-success'; extra = '<br><small class="text-muted">(We owe)</small>'; }
+                            if (balance < 0) { cls = 'text-danger';  extra = '<br><small class="text-muted">(They owe)</small>'; }
+                            return `<span class="fw-bold ${cls}">${currencySymbol} ${Math.abs(balance).toFixed(2)}</span>${extra}`;
+                        }
+                    },
+                    { data: 'payment_terms', defaultContent: 'N/A' },
+                    {
+                        data: 'status',
+                        render: (data) => `<span class="badge ${data === 'active' ? 'badge-active' : 'badge-inactive'}">${data.toUpperCase()}</span>`
+                    },
+                    {
+                        data: 'id',
+                        orderable: false,
+                        render: (data) => `
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary edit-supplier" data-id="${data}" title="Edit"><i class="fas fa-edit"></i></button>
+                                <button class="btn btn-outline-info view-ledger" data-id="${data}" title="Ledger"><i class="fas fa-book"></i></button>
+                                <button class="btn btn-outline-secondary toggle-status" data-id="${data}" title="Toggle"><i class="fas fa-power-off"></i></button>
+                            </div>
+                        `
+                    }
+                ],
+                order: [[0, 'desc']],
+                pageLength: 10,
+                language: {
+                    emptyTable:  '<div class="text-center py-4"><i class="fas fa-truck" style="font-size:3rem;color:#cbd5e1;"></i><h5 class="mt-3">No suppliers yet</h5><p class="text-muted mb-0">Add your first supplier to get started</p></div>',
+                    zeroRecords: '<div class="text-center py-4"><i class="fas fa-search" style="font-size:3rem;color:#cbd5e1;"></i><h5 class="mt-3">No matches found</h5><p class="text-muted mb-0">Try a different search term</p></div>',
+                    processing:  '<i class="fas fa-spinner fa-spin me-1"></i> Loading...'
+                },
+                drawCallback: function () {
+                    const info = this.api().page.info();
+                    if (info.recordsTotal === 0) {
+                        $('#customInfo').text('Showing 0 to 0 of 0 entries');
+                    } else {
+                        $('#customInfo').text(`Showing ${info.start + 1} to ${info.end} of ${info.recordsDisplay} entries`);
+                    }
+                    $('#btnPrev').prop('disabled', info.page === 0);
+                    $('#btnNext').prop('disabled', info.page >= info.pages - 1 || info.pages === 0);
+                }
+            });
+
+            /* ============ SEARCH (debounced) ============ */
+            let searchTimeout;
+            $('#customSearch').off('keyup').on('keyup', function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => table.draw(), 500);
+            });
+
+            /* ============ LENGTH ============ */
+            $('#customLength').off('change').on('change', function () {
+                table.page.len(parseInt($(this).val())).draw();
+            });
+
+            /* ============ PAGINATION ============ */
+            $('#btnPrev').off('click').on('click', function () { table.page('previous').draw('page'); });
+            $('#btnNext').off('click').on('click', function () { table.page('next').draw('page'); });
+
+            /* ============ ADD SUPPLIER ============ */
+            const addForm = document.getElementById('addSupplierForm');
+            if (addForm && !addForm.__bound) {
+                addForm.__bound = true;
+                addForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const btn = document.getElementById('addSubmitBtn');
+                    const original = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+                    btn.disabled = true;
+
+                    fetch('/suppliers', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(Object.fromEntries(new FormData(this).entries()))
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast('Supplier added successfully!');
+                            $('#addSupplierModal').modal('hide');
+                            this.reset();
+                            table.ajax.reload(null, false);
+                            setTimeout(() => location.reload(), 500);
+                        } else {
+                            showToast(data.message || 'Error', 'danger');
+                        }
+                    })
+                    .catch(() => showToast('Network error', 'danger'))
+                    .finally(() => { btn.innerHTML = original; btn.disabled = false; });
+                });
+            }
+
+            /* ============ TABLE ACTIONS (delegated) ============ */
+            $('#suppliersTable tbody').off('click', '.edit-supplier').on('click', '.edit-supplier', function () {
+                loadSupplierForEdit($(this).data('id'));
+            });
+
+            $('#suppliersTable tbody').off('click', '.view-ledger').on('click', '.view-ledger', function () {
+                loadSupplierLedger($(this).data('id'));
+            });
+
+            $('#suppliersTable tbody').off('click', '.toggle-status').on('click', '.toggle-status', function () {
+                if (!confirm('Change supplier status?')) return;
+                const id = $(this).data('id');
+                fetch(`/suppliers/${id}/toggle-status`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast('Status updated');
+                            table.ajax.reload(null, false);
+                            setTimeout(() => location.reload(), 500);
+                        } else showToast(data.message, 'danger');
+                    })
+                    .catch(() => showToast('Network error', 'danger'));
+            });
+
+            /* ============ EDIT MODAL ============ */
+            function loadSupplierForEdit(supplierId) {
+                const body = document.querySelector('#editSupplierModal .modal-body');
+                body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div><p class="mt-2">Loading...</p></div>';
+                $('#editSupplierModal').modal('show');
+
+                fetch(`/suppliers/${supplierId}/edit`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.supplier) {
+                            const s = data.supplier;
+                            body.innerHTML = `
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3"><label class="form-label">Supplier Name *</label><input type="text" class="form-control" name="name" value="${escapeHtml(s.name)}" required></div>
+                                        <div class="mb-3"><label class="form-label">Contact Person</label><input type="text" class="form-control" name="contact_person" value="${escapeHtml(s.contact_person || '')}"></div>
+                                        <div class="mb-3"><label class="form-label">Email</label><input type="email" class="form-control" name="email" value="${escapeHtml(s.email || '')}"></div>
+                                        <div class="mb-3"><label class="form-label">Phone</label><input type="text" class="form-control" name="phone" value="${escapeHtml(s.phone || '')}"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3"><label class="form-label">Address</label><textarea class="form-control" name="address" rows="2">${escapeHtml(s.address || '')}</textarea></div>
+                                        <div class="row">
+                                            <div class="col-md-6"><div class="mb-3"><label class="form-label">City</label><input type="text" class="form-control" name="city" value="${escapeHtml(s.city || '')}"></div></div>
+                                            <div class="col-md-6"><div class="mb-3"><label class="form-label">Country</label><input type="text" class="form-control" name="country" value="${escapeHtml(s.country || '')}"></div></div>
+                                        </div>
+                                        <div class="mb-3"><label class="form-label">Tax Number</label><input type="text" class="form-control" name="tax_number" value="${escapeHtml(s.tax_number || '')}"></div>
+                                    </div>
                                 </div>
                                 <div class="row">
                                     <div class="col-md-6">
                                         <div class="mb-3">
-                                            <label for="supplierCity" class="form-label">City</label>
-                                            <input type="text" class="form-control" id="supplierCity" name="city">
+                                            <label class="form-label">Payment Terms</label>
+                                            <select class="form-select" name="payment_terms">
+                                                <option value="">Select</option>
+                                                <option value="Net 15" ${s.payment_terms === 'Net 15' ? 'selected' : ''}>Net 15</option>
+                                                <option value="Net 30" ${s.payment_terms === 'Net 30' ? 'selected' : ''}>Net 30</option>
+                                                <option value="Net 60" ${s.payment_terms === 'Net 60' ? 'selected' : ''}>Net 60</option>
+                                                <option value="Due on Receipt" ${s.payment_terms === 'Due on Receipt' ? 'selected' : ''}>Due on Receipt</option>
+                                            </select>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="mb-3">
-                                            <label for="supplierCountry" class="form-label">Country</label>
-                                            <input type="text" class="form-control" id="supplierCountry" name="country">
+                                            <label class="form-label">Supplier Type</label>
+                                            <select class="form-select" name="type">
+                                                <option value="both" ${s.type === 'both' ? 'selected' : ''}>Both</option>
+                                                <option value="product" ${s.type === 'product' ? 'selected' : ''}>Products Only</option>
+                                                <option value="raw_material" ${s.type === 'raw_material' ? 'selected' : ''}>Raw Materials Only</option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="mb-3">
-                                    <label for="taxNumber" class="form-label">Tax Number</label>
-                                    <input type="text" class="form-control" id="taxNumber" name="tax_number">
+                                <div class="row">
+                                    <div class="col-md-6"><div class="mb-3"><label class="form-label">Account Number</label><input type="text" class="form-control" name="account_number" value="${escapeHtml(s.account_number || '')}"></div></div>
+                                    <div class="col-md-6"><div class="mb-3"><label class="form-label">Bank Name</label><input type="text" class="form-control" name="bank_name" value="${escapeHtml(s.bank_name || '')}"></div></div>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Notes</label><textarea class="form-control" name="notes" rows="2">${escapeHtml(s.notes || '')}</textarea></div>
+                            `;
+                            document.getElementById('editSupplierId').value = s.id;
+                        } else {
+                            body.innerHTML = '<div class="alert alert-danger">Error loading details.</div>';
+                        }
+                    })
+                    .catch(() => {
+                        body.innerHTML = '<div class="alert alert-danger">Network error.</div>';
+                    });
+            }
+
+            const editForm = document.getElementById('editSupplierForm');
+            if (editForm && !editForm.__bound) {
+                editForm.__bound = true;
+                editForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const id = document.getElementById('editSupplierId').value;
+                    fetch(`/suppliers/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(Object.fromEntries(new FormData(this).entries()))
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast('Supplier updated!');
+                            $('#editSupplierModal').modal('hide');
+                            table.ajax.reload(null, false);
+                        } else showToast(data.message, 'danger');
+                    })
+                    .catch(() => showToast('Network error', 'danger'));
+                });
+            }
+
+            /* ============ LEDGER MODAL ============ */
+            function loadSupplierLedger(supplierId) {
+                document.getElementById('ledgerLoading').style.display = 'block';
+                document.getElementById('ledgerContent').style.display = 'none';
+                document.getElementById('transactionSupplierId').value = supplierId;
+                $('#supplierLedgerModal').modal('show');
+
+                fetch(`/suppliers/${supplierId}/ledger`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) renderLedger(data);
+                        else throw new Error(data.message);
+                    })
+                    .catch(err => {
+                        document.getElementById('ledgerLoading').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+                    });
+            }
+
+            function renderLedger(data) {
+                document.getElementById('ledgerLoading').style.display = 'none';
+                const content = document.getElementById('ledgerContent');
+                content.style.display = 'block';
+
+                let html = `
+                    <div class="card mb-3 border-0 shadow-sm">
+                        <div class="card-body bg-light rounded">
+                            <div class="row align-items-center">
+                                <div class="col-md-6">
+                                    <h5 class="mb-1">${escapeHtml(data.supplier.name)}</h5>
+                                    <p class="mb-0 text-muted small"><i class="fas fa-phone me-1"></i> ${escapeHtml(data.supplier.phone || 'N/A')}</p>
+                                    <p class="mb-0 text-muted small"><i class="fas fa-envelope me-1"></i> ${escapeHtml(data.supplier.email || 'N/A')}</p>
+                                </div>
+                                <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                                    <span class="text-muted small">Current Balance</span>
+                                    <h4 class="mb-0 ${data.balance.balance > 0 ? 'text-danger' : (data.balance.balance < 0 ? 'text-success' : 'text-secondary')}">
+                                        ${currencySymbol} ${Math.abs(data.balance.balance || 0).toFixed(2)}
+                                    </h4>
+                                    <small class="text-muted">
+                                        ${data.balance.balance > 0 ? 'You owe supplier' : data.balance.balance < 0 ? 'Supplier owes you' : 'Settled'}
+                                    </small>
                                 </div>
                             </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="paymentTerms" class="form-label">Payment Terms</label>
-                                    <select class="form-select" id="paymentTerms" name="payment_terms">
-                                        <option value="">Select Payment Terms</option>
-                                        <option value="Net 15">Net 15</option>
-                                        <option value="Net 30">Net 30</option>
-                                        <option value="Net 60">Net 60</option>
-                                        <option value="Due on Receipt">Due on Receipt</option>
-                                        <option value="50% Advance">50% Advance</option>
-                                        <option value="100% Advance">100% Advance</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="accountNumber" class="form-label">Account Number</label>
-                                    <input type="text" class="form-control" id="accountNumber" name="account_number">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="bankName" class="form-label">Bank Name</label>
-                                    <input type="text" class="form-control" id="bankName" name="bank_name">
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="supplierType" class="form-label">Supplier Type</label>
-                                    <select class="form-select" id="supplierType" name="type">
-                                        <option value="both">Both Products & Raw Materials</option>
-                                        <option value="product">Products Only</option>
-                                        <option value="raw_material">Raw Materials Only</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label for="supplierNotes" class="form-label">Notes</label>
-                            <textarea class="form-control" id="supplierNotes" name="notes" rows="3"></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save Supplier</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Edit Supplier Modal -->
-    <div class="modal fade" id="editSupplierModal" tabindex="-1" aria-labelledby="editSupplierModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="editSupplierModalLabel"><i class="fas fa-edit me-2"></i>Edit Supplier</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form id="editSupplierForm">
-                    <input type="hidden" id="editSupplierId" name="id">
-                    <div class="modal-body">
-                        <div class="text-center py-4">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                            </div>
-                            <p>Loading supplier details...</p>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Update Supplier</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Supplier Ledger Modal (Simple Version) -->
-    <div class="modal fade" id="supplierLedgerModal" tabindex="-1" aria-labelledby="supplierLedgerModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="supplierLedgerModalLabel"><i class="fas fa-book me-2"></i>Supplier Ledger</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="text-center py-4" id="ledgerLoading">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Loading...</span>
-                        </div>
-                        <p>Loading supplier ledger...</p>
-                    </div>
-                    
-                    <!-- Ledger content will be loaded here -->
-                    <div id="ledgerContent" style="display: none;">
-                        <!-- Ledger content will be dynamically loaded -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Add Transaction Modal (Simple Version) -->
-    <div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="addTransactionModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="addTransactionModalLabel">Add Transaction</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form id="addTransactionForm">
-                    <input type="hidden" id="transactionSupplierId">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label for="transactionType" class="form-label">Transaction Type *</label>
-                            <select class="form-select" id="transactionType" name="type" required>
-                                <option value="">Select Type</option>
-                                <option value="debit">Debit (We owe money)</option>
-                                <option value="credit">Credit (Payment received)</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label for="transactionAmount" class="form-label">Amount *</label>
-                            <div class="input-group">
-                                <span class="input-group-text" id="currencySymbol">PKR</span>
-                                <input type="number" step="0.01" class="form-control" id="transactionAmount" 
-                                       name="amount" placeholder="0.00" required>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label for="transactionDescription" class="form-label">Description</label>
-                            <textarea class="form-control" id="transactionDescription" name="description" rows="2"></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Add Transaction</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-
-    <script>
-        // Update datetime every second
-        function updateDateTime() {
-            const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            };
-            document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', options);
-        }
-        
-        setInterval(updateDateTime, 1000);
-        updateDateTime(); // Initial call
-
-        // Helper function to escape HTML
-        function escapeHtml(unsafe) {
-            if (!unsafe) return '';
-            return unsafe
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
-
-        // Show toast notification
-        function showToast(message, type = 'success') {
-            // Create a simple toast notification
-            const toast = document.createElement('div');
-            toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-            toast.style.cssText = 'top: 20px; right: 20px; z-index: 1050; min-width: 300px;';
-            toast.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-            document.body.appendChild(toast);
-            
-            // Auto remove after 3 seconds
-            setTimeout(() => {
-                toast.remove();
-            }, 3000);
-        }
-
-        // Load supplier for editing
-        function loadSupplierForEdit(supplierId) {
-            const editModalBody = document.querySelector('#editSupplierModal .modal-body');
-            editModalBody.innerHTML = `
-                <div class="text-center py-4">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <p>Loading supplier details...</p>
-                </div>
-            `;
-            
-            $('#editSupplierModal').modal('show');
-
-            fetch(`/suppliers/${supplierId}/edit`)
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error(`Server returned ${response.status}`);
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.success && data.supplier) {
-                        const supplier = data.supplier;
-                        renderEditForm(supplier);
-                    } else {
-                        throw new Error(data.message || 'Error loading supplier');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    editModalBody.innerHTML = `
-                        <div class="alert alert-danger">
-                            Failed to load supplier: ${error.message}
-                        </div>
-                        <div class="text-center mt-3">
-                            <button class="btn btn-primary" onclick="loadSupplierForEdit('${supplierId}')">
-                                <i class="fas fa-sync-alt me-2"></i>Try Again
+                            <hr class="my-3">
+                            <button class="btn btn-gradient btn-sm w-100" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                                <i class="fas fa-plus me-1"></i> Add Transaction
                             </button>
                         </div>
-                    `;
-                });
-        }
-
-        // Render edit form
-        function renderEditForm(supplier) {
-            const editModalBody = document.querySelector('#editSupplierModal .modal-body');
-            
-            editModalBody.innerHTML = `
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="editSupplierName" class="form-label">Supplier Name *</label>
-                            <input type="text" class="form-control" id="editSupplierName" name="name" value="${escapeHtml(supplier.name || '')}" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="editContactPerson" class="form-label">Contact Person</label>
-                            <input type="text" class="form-control" id="editContactPerson" name="contact_person" value="${escapeHtml(supplier.contact_person || '')}">
-                        </div>
-                        <div class="mb-3">
-                            <label for="editSupplierEmail" class="form-label">Email</label>
-                            <input type="email" class="form-control" id="editSupplierEmail" name="email" value="${escapeHtml(supplier.email || '')}">
-                        </div>
-                        <div class="mb-3">
-                            <label for="editSupplierPhone" class="form-label">Phone</label>
-                            <input type="text" class="form-control" id="editSupplierPhone" name="phone" value="${escapeHtml(supplier.phone || '')}">
-                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="editSupplierAddress" class="form-label">Address</label>
-                            <textarea class="form-control" id="editSupplierAddress" name="address" rows="3">${escapeHtml(supplier.address || '')}</textarea>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="editSupplierCity" class="form-label">City</label>
-                                    <input type="text" class="form-control" id="editSupplierCity" name="city" value="${escapeHtml(supplier.city || '')}">
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="editSupplierCountry" class="form-label">Country</label>
-                                    <input type="text" class="form-control" id="editSupplierCountry" name="country" value="${escapeHtml(supplier.country || '')}">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label for="editTaxNumber" class="form-label">Tax Number</label>
-                            <input type="text" class="form-control" id="editTaxNumber" name="tax_number" value="${escapeHtml(supplier.tax_number || '')}">
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="editPaymentTerms" class="form-label">Payment Terms</label>
-                            <select class="form-select" id="editPaymentTerms" name="payment_terms">
-                                <option value="">Select Payment Terms</option>
-                                <option value="Net 15" ${supplier.payment_terms === 'Net 15' ? 'selected' : ''}>Net 15</option>
-                                <option value="Net 30" ${supplier.payment_terms === 'Net 30' ? 'selected' : ''}>Net 30</option>
-                                <option value="Net 60" ${supplier.payment_terms === 'Net 60' ? 'selected' : ''}>Net 60</option>
-                                <option value="Due on Receipt" ${supplier.payment_terms === 'Due on Receipt' ? 'selected' : ''}>Due on Receipt</option>
-                                <option value="50% Advance" ${supplier.payment_terms === '50% Advance' ? 'selected' : ''}>50% Advance</option>
-                                <option value="100% Advance" ${supplier.payment_terms === '100% Advance' ? 'selected' : ''}>100% Advance</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="editAccountNumber" class="form-label">Account Number</label>
-                            <input type="text" class="form-control" id="editAccountNumber" name="account_number" value="${escapeHtml(supplier.account_number || '')}">
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="editBankName" class="form-label">Bank Name</label>
-                            <input type="text" class="form-control" id="editBankName" name="bank_name" value="${escapeHtml(supplier.bank_name || '')}">
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="editSupplierType" class="form-label">Supplier Type</label>
-                            <select class="form-select" id="editSupplierType" name="type">
-                                <option value="both" ${supplier.type === 'both' ? 'selected' : ''}>Both Products & Raw Materials</option>
-                                <option value="product" ${supplier.type === 'product' ? 'selected' : ''}>Products Only</option>
-                                <option value="raw_material" ${supplier.type === 'raw_material' ? 'selected' : ''}>Raw Materials Only</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label for="editSupplierNotes" class="form-label">Notes</label>
-                    <textarea class="form-control" id="editSupplierNotes" name="notes" rows="3">${escapeHtml(supplier.notes || '')}</textarea>
-                </div>
-            `;
-            
-            document.getElementById('editSupplierId').value = supplier.id;
-        }
-
-        // Toggle supplier status
-        function toggleSupplierStatus(supplierId) {
-            if (!confirm('Are you sure you want to change the status of this supplier?')) return;
-            
-            fetch(`/suppliers/${supplierId}/toggle-status`, {
-                method: 'POST'
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        showToast('Supplier status updated successfully!', 'success');
-                        setTimeout(() => location.reload(), 400);
-                    } else {
-                        showToast(data.message || 'Error updating status', 'error');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showToast('An error occurred', 'error');
-                });
-        }
-
-        // Load supplier ledger
-        function loadSupplierLedger(supplierId) {
-            const ledgerModal = document.getElementById('supplierLedgerModal');
-            const loadingDiv = document.getElementById('ledgerLoading');
-            const contentDiv = document.getElementById('ledgerContent');
-            
-            loadingDiv.style.display = 'block';
-            contentDiv.style.display = 'none';
-            
-            // Set supplier ID for transaction form
-            document.getElementById('transactionSupplierId').value = supplierId;
-            
-            $('#supplierLedgerModal').modal('show');
-            
-            fetch(`/suppliers/${supplierId}/ledger`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        renderLedger(data);
-                    } else {
-                        throw new Error(data.message || 'Error loading ledger');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    loadingDiv.innerHTML = `
-                        <div class="alert alert-danger">
-                            Failed to load ledger: ${error.message}
-                        </div>
-                        <div class="text-center mt-3">
-                            <button class="btn btn-primary" onclick="loadSupplierLedger('${supplierId}')">
-                                <i class="fas fa-sync-alt me-2"></i>Try Again
-                            </button>
-                        </div>
-                    `;
-                });
-        }
-
-        // Render ledger data (simple version)
-        function renderLedger(data) {
-            const loadingDiv = document.getElementById('ledgerLoading');
-            const contentDiv = document.getElementById('ledgerContent');
-            const currency = window.shopData?.currency || 'PKR';
-            
-            loadingDiv.style.display = 'none';
-            contentDiv.style.display = 'block';
-            
-            let ledgerHTML = `
-                <div class="card mb-3">
-                    <div class="card-header">
-                        <h6 class="mb-0">Supplier: ${escapeHtml(data.supplier.name)}</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Contact:</strong> ${escapeHtml(data.supplier.phone || 'N/A')}</p>
-                                <p class="mb-1"><strong>Email:</strong> ${escapeHtml(data.supplier.email || 'N/A')}</p>
-                            </div>
-                            <div class="col-md-6 text-end">
-                                <h5>Current Balance</h5>
-                                <h3 class="${data.balance.balance > 0 ? 'text-danger' : (data.balance.balance < 0 ? 'text-success' : 'text-secondary')}">
-                                    ${currency} ${Math.abs(data.balance.balance || 0).toFixed(2)}
-                                </h3>
-                                <p class="text-muted">
-                                    ${data.balance.balance > 0 ? 'You owe to supplier' : 
-                                      data.balance.balance < 0 ? 'Supplier owes to you' : 'Balance settled'}
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <div class="text-end mb-3">
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
-                                <i class="fas fa-plus me-1"></i>Add Transaction
-                            </button>
-                        </div>
-                        
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Type</th>
-                                        <th>Amount</th>
-                                        <th>Description</th>
-                                        <th>Recorded By</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-            `;
-            
-            if (data.transactions && data.transactions.length > 0) {
-                data.transactions.forEach(transaction => {
-                    ledgerHTML += `
-                        <tr>
-                            <td>${new Date(transaction.date).toLocaleDateString()} ${transaction.time}</td>
-                            <td>
-                                <span class="badge ${transaction.type === 'credit' ? 'bg-success' : 'bg-danger'}">
-                                    ${transaction.type.toUpperCase()}
-                                </span>
-                            </td>
-                            <td>${currency} ${parseFloat(transaction.amount).toFixed(2)}</td>
-                            <td>${escapeHtml(transaction.description || '-')}</td>
-                            <td>${escapeHtml(transaction.created_by_name || '-')}</td>
-                        </tr>
-                    `;
-                });
-            } else {
-                ledgerHTML += `
-                    <tr>
-                        <td colspan="5" class="text-center py-3">
-                            <div class="empty-state">
-                                <div class="empty-state-icon">
-                                    <i class="fas fa-exchange-alt"></i>
-                                </div>
-                                <h5>No transactions found</h5>
-                                <p class="text-muted">No transactions recorded for this supplier yet.</p>
-                            </div>
-                        </td>
-                    </tr>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Type</th><th>Amount</th><th>Description</th><th>User</th></tr>
+                            </thead>
+                            <tbody>
                 `;
-            }
-            
-            ledgerHTML += `
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            contentDiv.innerHTML = ledgerHTML;
-        }
 
-        // Filter suppliers
-        function filterSuppliers() {
-            const searchTerm = document.getElementById('supplierSearch').value.toLowerCase();
-            const cityFilter = document.getElementById('cityFilter').value.toLowerCase();
-            const statusFilter = document.getElementById('statusFilter').value.toLowerCase();
-            
-            let visibleCount = 0;
-            
-            document.querySelectorAll('#suppliersTable tbody tr[data-supplier-id]').forEach(row => {
-                if (!row.getAttribute('data-supplier-id')) return;
-                
-                const name = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
-                const contact = row.querySelector('td:nth-child(3)').textContent.toLowerCase();
-                const city = row.getAttribute('data-city') ? row.getAttribute('data-city').toLowerCase() : '';
-                const status = row.getAttribute('data-status') ? row.getAttribute('data-status').toLowerCase() : '';
-                
-                const matchesSearch = searchTerm === '' || 
-                    name.includes(searchTerm) || 
-                    contact.includes(searchTerm);
-                
-                const matchesCity = cityFilter === '' || 
-                    (cityFilter && city === cityFilter) ||
-                    (cityFilter === '' && city === '');
-                
-                let statusMatch = true;
-                if (statusFilter !== '') {
-                    if (statusFilter === 'active') {
-                        statusMatch = status === 'active';
-                    } else if (statusFilter === 'inactive') {
-                        statusMatch = status === 'inactive';
-                    }
+                if (data.transactions && data.transactions.length > 0) {
+                    data.transactions.forEach(t => {
+                        html += `
+                            <tr>
+                                <td>${new Date(t.date).toLocaleDateString()} <br><small class="text-muted">${t.time}</small></td>
+                                <td><span class="badge ${t.type === 'credit' ? 'bg-success' : 'bg-danger'}">${t.type.toUpperCase()}</span></td>
+                                <td class="fw-bold">${currencySymbol} ${parseFloat(t.amount).toFixed(2)}</td>
+                                <td>${escapeHtml(t.description || '-')}</td>
+                                <td class="text-muted">${escapeHtml(t.created_by_name || '-')}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `<tr><td colspan="5" class="text-center text-muted py-4">No transactions found</td></tr>`;
                 }
-                
-                const shouldShow = matchesSearch && matchesCity && statusMatch;
-                row.style.display = shouldShow ? '' : 'none';
-                
-                if (shouldShow) {
-                    visibleCount++;
-                }
-            });
-            
-            const noSuppliersRow = document.querySelector('#suppliersTable tbody tr:not([data-supplier-id])');
-            if (noSuppliersRow) {
-                noSuppliersRow.style.display = visibleCount === 0 ? '' : 'none';
+                html += `</tbody></table></div>`;
+                content.innerHTML = html;
             }
-            
-            const countBadge = document.querySelector('.section-header .badge');
-            if (countBadge) {
-                countBadge.textContent = `${visibleCount} suppliers`;
+
+            const txnForm = document.getElementById('addTransactionForm');
+            if (txnForm && !txnForm.__bound) {
+                txnForm.__bound = true;
+                txnForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const id = document.getElementById('transactionSupplierId').value;
+                    fetch(`/suppliers/${id}/transactions`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(Object.fromEntries(new FormData(this).entries()))
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast('Transaction added!');
+                            $('#addTransactionModal').modal('hide');
+                            this.reset();
+                            loadSupplierLedger(id);
+                            table.ajax.reload(null, false);
+                            setTimeout(() => location.reload(), 500);
+                        } else showToast(data.message, 'danger');
+                    })
+                    .catch(() => showToast('Network error', 'danger'));
+                });
+            }
+
+            console.log('[suppliers] DataTable initialized successfully');
+            return true;
+        };
+
+        /* ============ BOOTSTRAP — retry up to 10s ============ */
+        let tries = 0;
+        const maxTries = 100;   // 100 × 100ms = 10s
+
+        function attempt() {
+            tries++;
+            if (window.initSuppliersTable()) {
+                if (window.__suppliersInitTimer) clearInterval(window.__suppliersInitTimer);
+                window.__suppliersInitTimer = null;
+                return;
+            }
+            if (tries === 1) {
+                console.log('[suppliers] waiting for jQuery/DataTables/table...');
+            }
+            if (tries >= maxTries) {
+                if (window.__suppliersInitTimer) clearInterval(window.__suppliersInitTimer);
+                window.__suppliersInitTimer = null;
+                console.error('[suppliers] Gave up after 10s. jQuery:', typeof window.jQuery,
+                    '| DT:', !!(window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable),
+                    '| Table:', !!document.getElementById('suppliersTable'));
             }
         }
 
-        // Enhanced filter function with debouncing
-        let filterTimeout;
-        function debounceFilter() {
-            clearTimeout(filterTimeout);
-            filterTimeout = setTimeout(filterSuppliers, 300);
-        }
+        if (window.__suppliersInitTimer) clearInterval(window.__suppliersInitTimer);
+        attempt();
+        window.__suppliersInitTimer = setInterval(attempt, 100);
 
-        // Main DOM content loaded
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('DOM loaded - initializing supplier management');
-            
-            // Initialize tooltips
-            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-            
-            // Handle add supplier form submission
-            document.getElementById('addSupplierForm').addEventListener('submit', function(e) {
-                e.preventDefault();
-                const formData = new FormData(this);
-                
-                fetch('/suppliers', {
-                    method: 'POST',
-                    body: new URLSearchParams(formData)
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        showToast('Supplier added successfully!', 'success');
-                        $('#addSupplierModal').modal('hide');
-                        setTimeout(() => location.reload(), 400);
-                    } else {
-                        showToast(data.message || 'Error adding supplier', 'error');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showToast('An error occurred', 'error');
-                });
-            });
-
-            // Handle edit supplier form submission
-            document.getElementById('editSupplierForm').addEventListener('submit', function(e) {
-                e.preventDefault();
-                const formData = new FormData(this);
-                const supplierId = document.getElementById('editSupplierId').value;
-
-                fetch(`/suppliers/${supplierId}`, {
-                    method: 'PUT',
-                    body: new URLSearchParams(formData)
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        showToast('Supplier updated successfully!', 'success');
-                        $('#editSupplierModal').modal('hide');
-                        setTimeout(() => location.reload(), 400);
-                    } else {
-                        showToast(data.message || 'Error updating supplier', 'error');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showToast('An error occurred', 'error');
-                });
-            });
-
-            // Handle add transaction form submission
-            document.getElementById('addTransactionForm').addEventListener('submit', function(e) {
-                e.preventDefault();
-                const supplierId = document.getElementById('transactionSupplierId').value;
-                const formData = new FormData(this);
-                
-                fetch(`/suppliers/${supplierId}/transactions`, {
-                    method: 'POST',
-                    body: new URLSearchParams(formData)
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        showToast('Transaction added successfully!', 'success');
-                        $('#addTransactionModal').modal('hide');
-                        // Reload the ledger to show new transaction
-                        loadSupplierLedger(supplierId);
-                    } else {
-                        showToast(data.message || 'Error adding transaction', 'error');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showToast('An error occurred', 'error');
-                });
-            });
-
-            // Handle edit supplier clicks
-            document.querySelectorAll('.edit-supplier').forEach(button => {
-                button.addEventListener('click', function() {
-                    const supplierId = this.closest('tr').getAttribute('data-supplier-id');
-                    loadSupplierForEdit(supplierId);
-                });
-            });
-
-            // Handle view ledger clicks
-            document.querySelectorAll('.view-ledger').forEach(button => {
-                button.addEventListener('click', function() {
-                    const supplierId = this.closest('tr').getAttribute('data-supplier-id');
-                    loadSupplierLedger(supplierId);
-                });
-            });
-
-            // Handle toggle status clicks
-            document.querySelectorAll('.toggle-status').forEach(button => {
-                button.addEventListener('click', function() {
-                    const supplierId = this.closest('tr').getAttribute('data-supplier-id');
-                    toggleSupplierStatus(supplierId);
-                });
-            });
-            
-            // Search functionality with debouncing
-            document.getElementById('supplierSearch').addEventListener('input', function() {
-                debounceFilter();
-            });
-            
-            // Filter functionality
-            document.getElementById('cityFilter').addEventListener('change', function() {
-                filterSuppliers();
-            });
-            
-            document.getElementById('statusFilter').addEventListener('change', function() {
-                filterSuppliers();
-            });
-            
-            // Reset filters
-            document.getElementById('resetFilters').addEventListener('click', function() {
-                document.getElementById('supplierSearch').value = '';
-                document.getElementById('cityFilter').value = '';
-                document.getElementById('statusFilter').value = '';
-                filterSuppliers();
-            });
-            
-            // Initial filter to handle any pre-selected filters
-            setTimeout(filterSuppliers, 100);
+        // First load path
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable && !window.jQuery.fn.DataTable.isDataTable('#suppliersTable')) {
+                tries = 0;
+                attempt();
+            }
         });
-    </script>
-</body>
-</html>
+    })();
+</script>

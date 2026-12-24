@@ -1,31 +1,41 @@
+// routes/auth/register.js
 const express = require('express');
-const router = express.Router();
+const router  = express.Router();
+const multer  = require('multer');
+const path    = require('path');
+
+// ⚠️ routes/auth/ se controllers/ tak DO level upar (../../)
 const registerController = require('../../controllers/registerController');
-const stripeController = require('../../controllers/stripeController');
-const multer = require('multer');
+const draftController    = require('../../controllers/draftController');
 
-// Multer setup
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, 'uploads/'),
-  filename: (req, file, cb) => {
-    const ext = file.originalname.split('.').pop();
-    cb(null, `${Date.now()}-${Math.round(Math.random() * 1E9)}.${ext}`);
-  }
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, 'public/uploads/shop_logos/'),
+    filename:    (req, file, cb) => {
+      const safe = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname)}`;
+      cb(null, safe);
+    },
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.mimetype)) return cb(null, true);
+    cb(new Error('Only PNG/JPG/WEBP/SVG logos are allowed'));
+  },
 });
-const upload = multer({ storage });
 
-router.post('/create-payment-intent', stripeController.createPaymentIntent);
-router.post('/stripe-webhook', express.raw({ type: 'application/json' }), stripeController.handleWebhook);
+/* Wizard page */
+router.get('/register', registerController.showWizard);
 
-router.get('/register', registerController.showRegister);
+/* Drafts */
+router.post('/register/draft',       express.json(), draftController.saveDraft);
+router.get('/register/draft/:token', draftController.getDraft);
+
+/* Plans */
+router.get('/register/plans',        registerController.fetchPlansByBusinessType);
+
+/* Final submit */
 router.post('/register', upload.single('logo'), registerController.register);
 
-router.get('/payment-success', (req, res) => {
-  res.render('auth/payment-success');
-});
-
-router.get('/payment-failed', (req, res) => {
-  res.render('auth/payment-failed');
-});
-
+/* Success page */
+router.get('/payment-success', registerController.paymentSuccess);
 module.exports = router;

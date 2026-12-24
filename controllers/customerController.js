@@ -41,9 +41,10 @@ const getShopDetails = async (req, res, next) => {
         console.log('Fetching shop details for ID:', req.session.shopId);
         
         const [shops] = await pool.execute(
-            'SELECT *, BIN_TO_UUID(id) as id_str FROM shops WHERE id = UUID_TO_BIN(?)',
-            [req.session.shopId]
+        'SELECT * FROM shops WHERE id = ?',
+        [req.session.shopId]
         );
+
 
         if (shops.length === 0) {
             console.error('Shop not found for ID:', req.session.shopId);
@@ -137,7 +138,10 @@ router.get('/', requirePermissionOrAdmin('customers.view'), getShopDetails, asyn
         customersQuery += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
         customersParams.push(limit, offset);
 
-        const [customers] = await pool.execute(customersQuery, customersParams);
+        const [customers] = await pool.execute(
+        'SELECT id, name FROM customers WHERE shop_id = ?',
+        [req.session.shopId]
+        );
         console.log(`Found ${customers.length} customers`);
 
         // Get customer statistics

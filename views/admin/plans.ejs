@@ -1,0 +1,79 @@
+<style>
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card-header { background: #fff; padding: 16px 22px; border-bottom: 1px solid #f1f5f9; font-weight: 700; }
+    
+    .plan-card { border: 2px solid #e2e8f0; border-radius: 14px; transition: all 0.3s ease; height: 100%; }
+    .plan-card:hover { border-color: #0ea5e9; transform: translateY(-5px); box-shadow: 0 10px 25px -10px rgba(14, 165, 233, 0.2); }
+    .plan-price { font-size: 2.5rem; font-weight: 800; color: #0ea5e9; }
+    .plan-price span { font-size: 1rem; color: #64748b; font-weight: 500; }
+    
+    html[data-theme="dark"] .card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .card-header { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    html[data-theme="dark"] .plan-card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .plan-card h4 { color: #f8fafc; }
+    html[data-theme="dark"] .table { color: #cbd5e1; }
+    html[data-theme="dark"] .table th { border-color: #334155; }
+    html[data-theme="dark"] .table td { border-color: #334155; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; margin: 0;">Plans Management</h2>
+        <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    </div>
+
+    <div class="row g-4">
+        <% plans.forEach(plan => { %>
+            <div class="col-lg-4 col-md-6">
+                <div class="plan-card p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h4 class="fw-bold mb-0"><%= plan.name %></h4>
+                        <span class="badge <%= plan.is_active ? 'bg-success' : 'bg-secondary' %>">
+                            <%= plan.is_active ? 'Active' : 'Inactive' %>
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-4"><%= plan.description || 'No description' %></p>
+
+                    <div class="mb-4">
+                        <span class="plan-price">PKR <%= Number(plan.price).toLocaleString() %></span>
+                        <span>/ month</span>
+                    </div>
+
+                    <ul class="list-unstyled small mb-4">
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Trial: <%= plan.trial_days %> Days</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Slug: <code><%= plan.slug %></code></li>
+                    </ul>
+
+                    <!-- Features -->
+                    <h6 class="fw-bold text-muted small text-uppercase mb-2">Features</h6>
+                    <div class="mb-3">
+                        <% const features = featuresByPlan[plan.id] || []; %>
+                        <% features.forEach(f => { %>
+                            <span class="badge bg-primary me-1 mb-1"><%= f.module_name %></span>
+                        <% }) %>
+                        <% if (features.length === 0) { %>
+                            <span class="text-muted small">No features</span>
+                        <% } %>
+                    </div>
+
+                    <!-- Limits -->
+                    <h6 class="fw-bold text-muted small text-uppercase mb-2">Limits</h6>
+                    <ul class="list-unstyled small mb-0">
+                        <% const limits = limitsByPlan[plan.id] || []; %>
+                        <% limits.forEach(l => { %>
+                            <li><i class="fas fa-gauge text-primary me-2"></i> <%= l.limit_key %>: <strong><%= l.limit_value == -1 ? 'Unlimited' : l.limit_value %></strong></li>
+                        <% }) %>
+                        <% if (limits.length === 0) { %>
+                            <span class="text-muted small">No limits set</span>
+                        <% } %>
+                    </ul>
+                </div>
+            </div>
+        <% }) %>
+        <% if (plans.length === 0) { %>
+            <div class="col-12 text-center py-5">
+                <p class="text-muted">No plans found. Please add plans in the database.</p>
+            </div>
+        <% } %>
+    </div>
+</div>

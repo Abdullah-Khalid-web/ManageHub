@@ -1,434 +1,1354 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= title %> - <%= shop.name %></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <style>
-        :root {
-            --primary-color: <%= shop.primary_color || '#007bff' %>;
-            --secondary-color: <%= shop.secondary_color || '#6c757d' %>;
-        }
-        
-        body {
-            background-color: #f8fafc;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        .dashboard-container {
-            padding: 20px;
-            background-color: #f5f7fa;
-            min-height: calc(100vh - 70px);
-        }
-        
-        .dashboard-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
-        
-        .dashboard-header h1 {
-            font-size: 1.8rem;
-            margin: 0;
-            color: var(--primary-color);
-        }
-        
-        .card {
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-            border: 1px solid #e5e7eb;
-        }
-        
-        .card-header {
-            background: #f8fafc;
-            padding: 1rem 1.5rem;
-            border-bottom: 1px solid #e5e7eb;
-            border-radius: 10px 10px 0 0;
-        }
-        
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-        
-        .stat-card {
-            padding: 15px;
-            border-radius: 8px;
-            color: white;
-            text-align: center;
-        }
-        
-        .stat-card i {
-            font-size: 2rem;
-            margin-bottom: 10px;
-        }
-        
-        .stat-card .number {
-            font-size: 1.8rem;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        
-        .stat-card .label {
-            font-size: 0.9rem;
-            opacity: 0.9;
-        }
-        
-        .status-badge {
-            font-size: 0.75rem;
-            padding: 0.35em 0.65em;
-        }
-        
-        .badge-new { background-color: #3498db; }
-        .badge-read { background-color: #2ecc71; }
-        .badge-replied { background-color: #f39c12; }
-        .badge-resolved { background-color: #95a5a6; }
-        
-        .rating-stars {
-            color: #f39c12;
-        }
-        
-        .action-buttons {
-            display: flex;
-            gap: 5px;
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 3rem 1rem;
-        }
-        
-        .empty-state i {
-            font-size: 3rem;
-            color: #95a5a6;
-            margin-bottom: 1rem;
-        }
-        
-        .feedback-item {
-            padding: 15px;
-            border-bottom: 1px solid #eee;
-            transition: background-color 0.2s;
-        }
-        
-        .feedback-item:hover {
-            background-color: #f8f9fa;
-        }
-        
-        .feedback-item:last-child {
-            border-bottom: none;
-        }
-        
-        .feedback-subject {
-            font-weight: 600;
-            color: #2c3e50;
-            margin-bottom: 5px;
-        }
-        
-        .feedback-message {
-            color: #7f8c8d;
-            margin-bottom: 10px;
-            line-height: 1.5;
-        }
-        
-        .feedback-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.85rem;
-            color: #95a5a6;
-        }
-        
-        .admin-notes {
-            background: #f8f9fa;
-            border-left: 4px solid var(--primary-color);
-            padding: 15px;
-            margin-top: 15px;
-            border-radius: 4px;
-        }
-        
-        .admin-notes h6 {
-            color: var(--primary-color);
-            margin-bottom: 5px;
-        }
-        
-        .admin-notes .timestamp {
-            font-size: 0.75rem;
-            color: #95a5a6;
-            text-align: right;
-        }
-        
-        @media (max-width: 768px) {
-            .dashboard-header {
-                flex-direction: column;
-                align-items: flex-start;
+    <%- include('../partials/header') %>
+        <style>
+            :root {
+                --fb-primary: <%=shop.primary_color || '#007bff' %>;
+                --fb-secondary: <%=shop.secondary_color || '#6c757d' %>;
             }
-            
-            .action-buttons {
-                margin-top: 10px;
-                width: 100%;
-                justify-content: flex-start;
+
+            body {
+                background-color: #f8fafc;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             }
-            
+
+            .feedback-container {
+                padding: 20px;
+                background-color: #f5f7fa;
+                min-height: calc(100vh - 70px);
+            }
+
+            /* ---------- Header ---------- */
+            .feedback-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 25px;
+                padding: 18px 20px;
+                background: #fff;
+                border-radius: 12px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+                gap: 16px;
+            }
+
+            .feedback-header h1 {
+                font-size: 1.7rem;
+                margin: 0;
+                color: var(--fb-primary);
+            }
+
+            .feedback-header p {
+                margin: 4px 0 0;
+            }
+
+            .btn-new-feedback {
+                border: none;
+                color: #fff;
+                font-weight: 600;
+                padding: 12px 22px;
+                border-radius: 10px;
+                font-size: 1rem;
+                white-space: nowrap;
+                background: linear-gradient(135deg, var(--fb-primary) 0%, var(--fb-secondary) 100%);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+                transition: transform 0.2s ease, box-shadow 0.2s ease;
+            }
+
+            .btn-new-feedback:hover,
+            .btn-new-feedback:focus {
+                color: #fff;
+                transform: translateY(-2px);
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+            }
+
+            /* ---------- Stats ---------- */
+            .stats-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .stat-card {
+                padding: 18px;
+                border-radius: 10px;
+                color: #fff;
+                text-align: center;
+            }
+
+            .stat-card i {
+                font-size: 2rem;
+                margin-bottom: 10px;
+            }
+
+            .stat-card .number {
+                font-size: 1.8rem;
+                font-weight: 700;
+                margin-bottom: 5px;
+            }
+
+            .stat-card .label {
+                font-size: 0.9rem;
+                opacity: 0.9;
+            }
+
+            .stat-card.primary {
+                background: linear-gradient(135deg, var(--fb-primary) 0%, var(--fb-secondary) 100%);
+            }
+
+            .stat-card.pending {
+                background: #f39c12;
+            }
+
+            .stat-card.resolved {
+                background: #1abc9c;
+            }
+
+            .stat-card.avg {
+                background: #3498db;
+            }
+
+            /* ---------- Card / list ---------- */
+            .card {
+                background: #fff;
+                border-radius: 12px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+                margin-bottom: 20px;
+                border: 1px solid #e5e7eb;
+            }
+
+            .card-header {
+                background: #f8fafc;
+                padding: 1rem 1.5rem;
+                border-bottom: 1px solid #e5e7eb;
+                border-radius: 12px 12px 0 0;
+            }
+
+            .card-header h5 {
+                color: #2c3e50;
+            }
+
+            .feedback-item {
+                padding: 18px;
+                border-bottom: 1px solid #eee;
+                transition: background-color 0.2s;
+            }
+
+            .feedback-item:hover {
+                background-color: #f8f9fa;
+            }
+
+            .feedback-item:last-child {
+                border-bottom: none;
+            }
+
+            .feedback-subject {
+                font-weight: 600;
+                color: #2c3e50;
+                margin-bottom: 6px;
+            }
+
+            .feedback-message {
+                color: #6b7280;
+                margin-bottom: 10px;
+                line-height: 1.55;
+            }
+
             .feedback-meta {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 5px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 0.85rem;
+                color: #94a3b8;
+                gap: 12px;
+                flex-wrap: wrap;
             }
-        }
-    </style>
+
+            .status-badge {
+                font-size: 0.75rem;
+                padding: 0.35em 0.65em;
+                border-radius: 4px;
+                color: #fff;
+            }
+
+            .badge-new {
+                background-color: #3498db;
+            }
+
+            .badge-read {
+                background-color: #2ecc71;
+            }
+
+            .badge-replied {
+                background-color: #f39c12;
+            }
+
+            .badge-resolved {
+                background-color: #95a5a6;
+            }
+
+            .rating-stars {
+                color: #f39c12;
+            }
+
+            /* ---------- Inline rate widget ---------- */
+            .rate-inline {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                background: #fffbeb;
+                border: 1px dashed #fbbf24;
+                padding: 8px 12px;
+                border-radius: 8px;
+                margin-top: 10px;
+                flex-wrap: wrap;
+            }
+
+            .rate-inline-label {
+                font-size: 0.85rem;
+                color: #92400e;
+                font-weight: 600;
+                margin-right: 4px;
+            }
+
+            .rate-inline i {
+                cursor: pointer;
+                color: #d1d5db;
+                font-size: 1.15rem;
+                transition: color 0.15s, transform 0.15s;
+            }
+
+            .rate-inline i:hover {
+                transform: scale(1.15);
+            }
+
+            .rate-inline i.active,
+            .rate-inline i.hovered {
+                color: #f59e0b;
+            }
+
+            .admin-notes {
+                background: #f8f9fa;
+                border-left: 4px solid var(--fb-primary);
+                padding: 15px;
+                margin-top: 15px;
+                border-radius: 6px;
+            }
+
+            .admin-notes h6 {
+                color: var(--fb-primary);
+                margin-bottom: 5px;
+            }
+
+            .admin-notes .timestamp {
+                font-size: 0.75rem;
+                color: #94a3b8;
+                text-align: right;
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 3rem 1rem;
+            }
+
+            .empty-state i {
+                font-size: 3rem;
+                color: #cbd5e1;
+                margin-bottom: 1rem;
+            }
+
+            /* ---------- Rating input (modals) ---------- */
+            .rating-input {
+                display: flex;
+                gap: 10px;
+                justify-content: center;
+                margin-bottom: 8px;
+            }
+
+            .rating-input i {
+                font-size: 2rem;
+                cursor: pointer;
+                color: #d1d5db;
+                transition: color 0.2s;
+            }
+
+            .rating-input i:hover,
+            .rating-input i.active {
+                color: #f39c12;
+            }
+
+            /* ---------- Type selector ---------- */
+            .type-selector {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+                gap: 10px;
+                margin-bottom: 4px;
+            }
+
+            .type-option {
+                border: 2px solid #e5e7eb;
+                border-radius: 10px;
+                padding: 12px 8px;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.2s;
+                background: #fff;
+                color: #475569;
+                user-select: none;
+            }
+
+            .type-option i {
+                font-size: 1.4rem;
+                display: block;
+                margin-bottom: 6px;
+            }
+
+            .type-option small {
+                font-size: 0.75rem;
+            }
+
+            .type-option:hover {
+                border-color: var(--fb-primary);
+                color: var(--fb-primary);
+            }
+
+            .type-option.active {
+                border-color: var(--fb-primary);
+                background: var(--fb-primary);
+                color: #fff;
+            }
+
+            /* ---------- View modal detail ---------- */
+            .feedback-details {
+                padding: 5px;
+            }
+
+            .feedback-detail-header {
+                border-bottom: 1px solid #eee;
+                padding-bottom: 15px;
+                margin-bottom: 20px;
+            }
+
+            .feedback-detail-subject {
+                font-size: 1.4rem;
+                font-weight: 600;
+                color: #2c3e50;
+                margin-bottom: 10px;
+            }
+
+            .feedback-detail-message {
+                background: #f8f9fa;
+                padding: 20px;
+                border-radius: 8px;
+                border-left: 4px solid var(--fb-primary);
+                line-height: 1.6;
+                color: #555;
+                white-space: pre-wrap;
+            }
+
+            .admin-response {
+                background: #f0f8ff;
+                padding: 20px;
+                border-radius: 8px;
+                border-left: 4px solid #28a745;
+                margin-top: 20px;
+            }
+
+            .btn-submit-gradient {
+                background: linear-gradient(135deg, var(--fb-primary) 0%, var(--fb-secondary) 100%);
+                border: none;
+                color: #fff;
+                font-weight: 600;
+            }
+
+            .btn-submit-gradient:hover {
+                color: #fff;
+                opacity: 0.92;
+            }
+
+            /* ============================================================
+           DARK MODE
+           ============================================================ */
+            html[data-theme="dark"] body {
+                background-color: #0f172a !important;
+                color: #e2e8f0 !important;
+            }
+
+            html[data-theme="dark"] .feedback-container {
+                background-color: #0b1220 !important;
+            }
+
+            html[data-theme="dark"] .feedback-header,
+            html[data-theme="dark"] .card {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .card-header {
+                background-color: #16213a !important;
+                border-color: #334155 !important;
+                color: #e2e8f0 !important;
+            }
+
+            html[data-theme="dark"] .card-header h5 {
+                color: #f1f5f9;
+            }
+
+            html[data-theme="dark"] .feedback-header h1 {
+                color: #7dd3fc;
+            }
+
+            html[data-theme="dark"] .feedback-item {
+                border-bottom-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .feedback-item:hover {
+                background-color: #243049 !important;
+            }
+
+            html[data-theme="dark"] .feedback-subject {
+                color: #f1f5f9 !important;
+            }
+
+            html[data-theme="dark"] .feedback-message {
+                color: #cbd5e1 !important;
+            }
+
+            html[data-theme="dark"] .feedback-meta {
+                color: #94a3b8 !important;
+            }
+
+            html[data-theme="dark"] .text-muted {
+                color: #94a3b8 !important;
+            }
+
+            html[data-theme="dark"] .admin-notes {
+                background: #16213a !important;
+                border-left-color: var(--fb-primary) !important;
+            }
+
+            html[data-theme="dark"] .admin-notes h6 {
+                color: #7dd3fc !important;
+            }
+
+            html[data-theme="dark"] .admin-notes p,
+            html[data-theme="dark"] .admin-notes .timestamp {
+                color: #cbd5e1 !important;
+            }
+
+            html[data-theme="dark"] .rate-inline {
+                background: #3b2f0a !important;
+                border-color: #f59e0b !important;
+            }
+
+            html[data-theme="dark"] .rate-inline-label {
+                color: #fcd34d !important;
+            }
+
+            html[data-theme="dark"] .rate-inline i {
+                color: #475569 !important;
+            }
+
+            html[data-theme="dark"] .rate-inline i.active,
+            html[data-theme="dark"] .rate-inline i.hovered {
+                color: #fbbf24 !important;
+            }
+
+            html[data-theme="dark"] .empty-state i {
+                color: #475569 !important;
+            }
+
+            html[data-theme="dark"] .empty-state h5 {
+                color: #f1f5f9;
+            }
+
+            html[data-theme="dark"] .modal-content {
+                background-color: #1e293b !important;
+                color: #e2e8f0 !important;
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .modal-header,
+            html[data-theme="dark"] .modal-footer {
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .btn-close {
+                filter: invert(1) grayscale(1);
+            }
+
+            html[data-theme="dark"] .form-control,
+            html[data-theme="dark"] .form-select {
+                background-color: #0f172a !important;
+                border-color: #334155 !important;
+                color: #f1f5f9 !important;
+            }
+
+            html[data-theme="dark"] .form-control::placeholder {
+                color: #64748b !important;
+            }
+
+            html[data-theme="dark"] .form-label {
+                color: #e2e8f0 !important;
+            }
+
+            html[data-theme="dark"] .form-text {
+                color: #94a3b8 !important;
+            }
+
+            html[data-theme="dark"] .rating-input i {
+                color: #475569 !important;
+            }
+
+            html[data-theme="dark"] .rating-input i:hover,
+            html[data-theme="dark"] .rating-input i.active {
+                color: #fbbf24 !important;
+            }
+
+            html[data-theme="dark"] .type-option {
+                background: #0f172a !important;
+                border-color: #334155 !important;
+                color: #cbd5e1 !important;
+            }
+
+            html[data-theme="dark"] .type-option:hover {
+                border-color: #7dd3fc !important;
+                color: #7dd3fc !important;
+            }
+
+            html[data-theme="dark"] .type-option.active {
+                background: var(--fb-primary) !important;
+                border-color: var(--fb-primary) !important;
+                color: #fff !important;
+            }
+
+            html[data-theme="dark"] .feedback-detail-header {
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .feedback-detail-subject {
+                color: #f1f5f9 !important;
+            }
+
+            html[data-theme="dark"] .feedback-detail-message {
+                background: #0f172a !important;
+                border-left-color: var(--fb-primary) !important;
+                color: #cbd5e1 !important;
+            }
+
+            html[data-theme="dark"] .admin-response {
+                background: #0d2818 !important;
+                border-left-color: #22c55e !important;
+            }
+
+            html[data-theme="dark"] .alert-info {
+                background-color: #0c2942 !important;
+                border-color: #0ea5e9 !important;
+                color: #7dd3fc !important;
+            }
+
+            html[data-theme="dark"] .page-link {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+                color: #7dd3fc !important;
+            }
+
+            html[data-theme="dark"] .page-item.active .page-link {
+                background-color: var(--fb-primary) !important;
+                border-color: var(--fb-primary) !important;
+                color: #fff !important;
+            }
+
+            html[data-theme="dark"] .page-item.disabled .page-link {
+                background-color: #16213a !important;
+                color: #475569 !important;
+            }
+
+            @media (max-width: 768px) {
+                .feedback-header {
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+
+                .btn-new-feedback {
+                    width: 100%;
+                }
+
+                .feedback-meta {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+            }
+
+            /* ---------- Branch badge & switcher ---------- */
+            .branch-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 12px;
+                border-radius: 20px;
+                background: linear-gradient(135deg, var(--fb-primary), var(--fb-secondary));
+                color: #fff;
+                font-size: 0.8rem;
+                font-weight: 600;
+                letter-spacing: 0.2px;
+            }
+
+            .branch-chip i {
+                font-size: 0.75rem;
+            }
+
+            .branch-switcher-btn {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 20px;
+                padding: 5px 12px;
+                font-size: 0.8rem;
+                color: #475569;
+                font-weight: 500;
+                transition: all 0.15s;
+                cursor: pointer;
+            }
+
+            .branch-switcher-btn:hover {
+                border-color: var(--fb-primary);
+                color: var(--fb-primary);
+            }
+
+            .branch-dropdown {
+                min-width: 260px;
+                padding: 6px;
+            }
+
+            .branch-dropdown .dropdown-item {
+                border-radius: 8px;
+                padding: 8px 12px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 0.875rem;
+            }
+
+            .branch-dropdown .dropdown-item:hover {
+                background: #f1f5f9;
+            }
+
+            .branch-dropdown .dropdown-item.active {
+                background: linear-gradient(135deg, var(--fb-primary), var(--fb-secondary));
+                color: #fff;
+            }
+
+            .branch-dropdown .dropdown-item.active small {
+                color: rgba(255, 255, 255, .85);
+            }
+
+            .branch-dropdown .dropdown-item small {
+                display: block;
+                color: #94a3b8;
+                font-size: 0.72rem;
+                margin-top: 1px;
+            }
+
+            /* Dark mode */
+            html[data-theme="dark"] .branch-switcher-btn {
+                background: #16213a;
+                border-color: #334155;
+                color: #cbd5e1;
+            }
+
+            html[data-theme="dark"] .branch-switcher-btn:hover {
+                border-color: var(--fb-primary);
+                color: #7dd3fc;
+            }
+
+            html[data-theme="dark"] .branch-dropdown {
+                background: #1e293b;
+                border: 1px solid #334155;
+            }
+
+            html[data-theme="dark"] .branch-dropdown .dropdown-item {
+                color: #e2e8f0;
+            }
+
+            html[data-theme="dark"] .branch-dropdown .dropdown-item:hover {
+                background: #243049;
+            }
+
+            html[data-theme="dark"] .branch-dropdown .dropdown-item small {
+                color: #94a3b8;
+            }
+            /* ---------- Per-row branch badge ---------- */
+.feedback-branch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid #c7d2fe;
+    white-space: nowrap;
+}
+.feedback-branch i { font-size: 0.65rem; }
+
+html[data-theme="dark"] .feedback-branch {
+    background: #1e1b4b;
+    color: #a5b4fc;
+    border-color: #3730a3;
+}
+        </style>
 </head>
+
 <body>
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="dashboard-header">
+    <div class="feedback-container">
+
+        <div class="feedback-header">
             <div>
-                <h1><i class="fas fa-comments me-2"></i><%= title %></h1>
-                <p class="text-muted mb-0">Share your feedback, suggestions, or report issues</p>
+                <h1><i class="fas fa-comment-dots me-2"></i>Feedback &amp; Requests</h1>
+                <p class="text-muted mb-2">Share feedback, ask for help, or request a new feature</p>
+
+                <!-- ============ BRANCH INFO ============ -->
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <% if (currentBranch) { %>
+                        <span class="branch-chip">
+                            <i class="fas fa-code-branch"></i>
+                            <%= currentBranch.name %>
+                        </span>
+                        <% } %>
+
+                            <% if (accessibleBranches && accessibleBranches.length> 1) { %>
+                                <div class="dropdown">
+                                    <button class="branch-switcher-btn dropdown-toggle" type="button"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fas fa-exchange-alt me-1"></i> Switch Branch
+                                    </button>
+                                    <ul class="dropdown-menu branch-dropdown shadow">
+                                        <% accessibleBranches.forEach(b=> { %>
+                                            <li>
+                                                <a class="dropdown-item <%= currentBranch && b.id === currentBranch.id ? 'active' : '' %>"
+                                                    href="#" data-branch-id="<%= b.id %>"
+                                                    data-branch-name="<%= b.name %>">
+                                                    <i class="fas fa-store"></i>
+                                                    <div>
+                                                        <div>
+                                                            <%= b.name %>
+                                                        </div>
+                                                        <% if (b.email) { %>
+                                                            <small><i class="fas fa-envelope me-1"></i>
+                                                                <%= b.email %>
+                                                            </small>
+                                                            <% } %>
+                                                    </div>
+                                                    <% if (currentBranch && b.id===currentBranch.id) { %>
+                                                        <i class="fas fa-check ms-auto"></i>
+                                                        <% } %>
+                                                </a>
+                                            </li>
+                                            <% }); %>
+                                    </ul>
+                                </div>
+                                <% } %>
+                </div>
             </div>
-            <div class="action-buttons">
-                <a href="/dashboard" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-arrow-left me-1"></i> Dashboard
-                </a>
-                <a href="/feedback/new" class="btn btn-primary btn-sm">
-                    <i class="fas fa-plus me-1"></i> New Feedback
-                </a>
-            </div>
+
+            <button type="button" class="btn-new-feedback" data-bs-toggle="modal" data-bs-target="#submitFeedbackModal">
+                <i class="fas fa-plus me-2"></i>Create New Request
+            </button>
         </div>
 
-        <!-- Stats -->
         <div class="stats-grid">
-            <div class="stat-card bg-primary">
+            <div class="stat-card primary">
                 <i class="fas fa-comment"></i>
-                <div class="number"><%= stats.total %></div>
-                <div class="label">Total Feedback</div>
+                <div class="number">
+                    <%= stats.total %>
+                </div>
+                <div class="label">Total Requests</div>
             </div>
-            
-            <div class="stat-card bg-success">
+            <div class="stat-card avg">
                 <i class="fas fa-star"></i>
                 <div class="number">
                     <%= stats.avgRating ? stats.avgRating + ' ★' : 'N/A' %>
                 </div>
                 <div class="label">Average Rating</div>
             </div>
-            
-            <div class="stat-card bg-warning">
+            <div class="stat-card pending">
                 <i class="fas fa-clock"></i>
-                <div class="number"><%= stats.byStatus.new || 0 %></div>
+                <div class="number">
+                    <%= stats.byStatus.new || 0 %>
+                </div>
                 <div class="label">Pending Review</div>
             </div>
-            
-            <div class="stat-card bg-info">
+            <div class="stat-card resolved">
                 <i class="fas fa-check-circle"></i>
-                <div class="number"><%= stats.byStatus.resolved || 0 %></div>
+                <div class="number">
+                    <%= stats.byStatus.resolved || 0 %>
+                </div>
                 <div class="label">Resolved</div>
             </div>
         </div>
 
-        <!-- Feedback List -->
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                    <i class="fas fa-list me-2"></i>
-                    Your Feedback
-                </h5>
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>My Requests</h5>
                 <span class="badge bg-secondary">
-                    <%= feedback.length %> items
+                    <%= feedback.length %> shown
                 </span>
             </div>
-            
+
             <div class="card-body p-0">
-                <% if (feedback.length > 0) { %>
-                    <% feedback.forEach(item => { %>
-                        <div class="feedback-item">
-                            <div class="feedback-subject">
-                                <%= item.subject %>
-                                <span class="badge status-badge badge-<%= item.status %> ms-2">
-                                    <%= item.status.charAt(0).toUpperCase() + item.status.slice(1) %>
-                                </span>
+                <% if (feedback.length> 0) { %>
+                    <% feedback.forEach(item=> { %>
+                        <% const canEdit=item.status==='new' ; const
+                            canRate=['replied','resolved'].includes(item.status); const hasRating=!!item.rating; %>
+                            <div class="feedback-item" data-id="<%= item.id %>"
+                                data-subject="<%= item.subject.replace(/" /g,'&quot;') %>"
+                                data-message="<%= item.message.replace(/"/g,'&quot;') %>"
+                                    data-rating="<%= item.rating || 0 %>">
+
+<div class="feedback-subject d-flex flex-wrap align-items-center gap-2">
+    <span><%= item.subject %></span>
+
+    <span class="badge status-badge badge-<%= item.status %>">
+        <%= item.status.charAt(0).toUpperCase() + item.status.slice(1) %>
+    </span>
+
+    <% if (item.branch_name) { %>
+        <span class="feedback-branch" title="<%= item.branch_email || '' %>">
+            <i class="fas fa-code-branch"></i>
+            <%= item.branch_name %>
+        </span>
+    <% } %>
+</div>
+
+                                        <div class="feedback-message">
+                                            <%= item.message %>
+                                        </div>
+
+                                        <% if (item.rating) { %>
+                                            <div class="rating-stars mb-2">
+                                                <% for (let i=1; i <=5; i++) { %>
+                                                    <i class="fas fa-star<%= i > item.rating ? '-o' : '' %>"></i>
+                                                    <% } %>
+                                                        <span class="ms-2 text-muted">
+                                                            <%= item.rating %>/5
+                                                        </span>
+                                            </div>
+                                            <% } %>
+
+                                                <!-- Rate widget: shown after admin has replied/resolved -->
+                                                <% if (canRate) { %>
+                                                    <div class="rate-inline" data-rate-for="<%= item.id %>">
+                                                        <span class="rate-inline-label">
+                                                            <i class="fas fa-star me-1"></i>
+                                                            <%= hasRating ? 'Change your rating:'
+                                                                : 'Rate this response:' %>
+                                                        </span>
+                                                        <% for (let i=1; i <=5; i++) { %>
+                                                            <i class="fa-star<%= hasRating && i <= item.rating ? ' fas active' : ' far' %>"
+                                                                data-rating="<%= i %>"></i>
+                                                            <% } %>
+                                                    </div>
+                                                    <% } %>
+
+                                                        <% if (item.admin_notes || item.admin_reply) { %>
+                                                            <div class="admin-notes">
+                                                                <h6><i class="fas fa-reply me-1"></i> Admin Response
+                                                                </h6>
+                                                                <p class="mb-1">
+                                                                    <%= item.admin_notes || item.admin_reply %>
+                                                                </p>
+                                                                <div class="timestamp">
+                                                                    Updated: <%= new
+                                                                        Date(item.updated_at).toLocaleDateString() %>
+                                                                </div>
+                                                            </div>
+                                                            <% } %>
+
+                                                                <div class="feedback-meta">
+                                                                    <div>
+                                                                        <i class="far fa-clock me-1"></i>
+                                                                        <%= new
+                                                                            Date(item.created_at).toLocaleDateString('en-US',
+                                                                            { year: 'numeric' , month: 'short' ,
+                                                                            day: 'numeric' , hour: '2-digit' ,
+                                                                            minute: '2-digit' }) %>
+                                                                    </div>
+                                                                    <div class="d-flex gap-2 flex-wrap">
+                                                                        <button type="button"
+                                                                            class="btn btn-outline-info btn-sm view-detail-btn"
+                                                                            data-id="<%= item.id %>">
+                                                                            <i class="fas fa-eye"></i> View
+                                                                        </button>
+
+                                                                        <% if (canEdit) { %>
+                                                                            <button type="button"
+                                                                                class="btn btn-outline-primary btn-sm edit-btn"
+                                                                                data-id="<%= item.id %>">
+                                                                                <i class="fas fa-pen"></i> Edit
+                                                                            </button>
+                                                                            <% } %>
+
+                                                                                <% if (item.status !=='resolved' &&
+                                                                                    item.status !=='cancelled' ) { %>
+                                                                                    <button
+                                                                                        class="btn btn-outline-success btn-sm resolve-btn"
+                                                                                        data-feedback-id="<%= item.id %>">
+                                                                                        <i class="fas fa-check"></i>
+                                                                                        Resolve
+                                                                                    </button>
+                                                                                    <% } %>
+
+                                                                                        <% if (item.status
+                                                                                            !=='cancelled' ) { %>
+                                                                                            <button
+                                                                                                class="btn btn-outline-danger btn-sm delete-btn"
+                                                                                                data-feedback-id="<%= item.id %>">
+                                                                                                <i
+                                                                                                    class="fas fa-trash"></i>
+                                                                                                Delete
+                                                                                            </button>
+                                                                                            <% } %>
+                                                                    </div>
+                                                                </div>
                             </div>
-                            
-                            <div class="feedback-message">
-                                <%= item.message %>
-                            </div>
-                            
-                            <% if (item.rating) { %>
-                                <div class="rating-stars mb-2">
-                                    <% for (let i = 1; i <= 5; i++) { %>
-                                        <i class="fas fa-star<%= i > item.rating ? '-o' : '' %>"></i>
-                                    <% } %>
-                                    <span class="ms-2 text-muted"><%= item.rating %>/5</span>
-                                </div>
-                            <% } %>
-                            
-                            <% if (item.admin_notes) { %>
-                                <div class="admin-notes">
-                                    <h6><i class="fas fa-reply me-1"></i> Admin Response</h6>
-                                    <p class="mb-1"><%= item.admin_notes %></p>
-                                    <div class="timestamp">
-                                        Updated: <%= new Date(item.updated_at).toLocaleDateString() %>
+                            <% }); %>
+                                <% } else { %>
+                                    <div class="empty-state">
+                                        <i class="fas fa-inbox"></i>
+                                        <h5>Nothing here yet</h5>
+                                        <p class="text-muted mb-3">You haven't submitted any feedback or requests.</p>
+                                        <button type="button" class="btn-new-feedback" data-bs-toggle="modal"
+                                            data-bs-target="#submitFeedbackModal">
+                                            <i class="fas fa-plus me-2"></i>Submit Your First Request
+                                        </button>
                                     </div>
-                                </div>
-                            <% } %>
-                            
-                            <div class="feedback-meta">
-                                <div>
-                                    <i class="far fa-clock me-1"></i>
-                                    <%= new Date(item.created_at).toLocaleDateString('en-US', { 
-                                        year: 'numeric', 
-                                        month: 'short', 
-                                        day: 'numeric',
-                                        hour: '2-digit',
-                                        minute: '2-digit'
-                                    }) %>
-                                </div>
-                                <div class="action-buttons">
-                                    <a href="/feedback/<%= item.id %>" class="btn btn-outline-info btn-sm">
-                                        <i class="fas fa-eye"></i> View
-                                    </a>
-                                    <% if (item.status !== 'resolved' && item.status !== 'cancelled') { %>
-                                        <button class="btn btn-outline-success btn-sm resolve-btn" 
-                                                data-feedback-id="<%= item.id %>">
-                                            <i class="fas fa-check"></i> Resolve
-                                        </button>
                                     <% } %>
-                                    <% if (item.status !== 'cancelled') { %>
-                                        <button class="btn btn-outline-danger btn-sm delete-btn" 
-                                                data-feedback-id="<%= item.id %>">
-                                            <i class="fas fa-trash"></i> Delete
-                                        </button>
-                                    <% } %>
-                                </div>
-                            </div>
-                        </div>
-                    <% }); %>
-                <% } else { %>
-                    <div class="empty-state">
-                        <i class="fas fa-comments"></i>
-                        <h5>No Feedback Yet</h5>
-                        <p class="text-muted mb-3">You haven't submitted any feedback yet.</p>
-                        <a href="/feedback/new" class="btn btn-primary">
-                            <i class="fas fa-plus me-2"></i>Submit Your First Feedback
-                        </a>
-                    </div>
-                <% } %>
             </div>
-            
-            <!-- Pagination -->
-            <% if (totalPages > 1) { %>
+
+            <% if (totalPages> 1) { %>
                 <div class="card-footer">
                     <nav aria-label="Feedback pagination">
                         <ul class="pagination justify-content-center mb-0">
                             <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
-                                <a class="page-link" href="?page=<%= currentPage - 1 %>" aria-label="Previous">
-                                    <span aria-hidden="true">&laquo;</span>
-                                </a>
+                                <a class="page-link" href="?page=<%= currentPage - 1 %>">&laquo;</a>
                             </li>
-                            <% for (let i = 1; i <= totalPages; i++) { %>
+                            <% for (let i=1; i <=totalPages; i++) { %>
                                 <li class="page-item <%= currentPage === i ? 'active' : '' %>">
                                     <a class="page-link" href="?page=<%= i %>">
                                         <%= i %>
                                     </a>
                                 </li>
-                            <% } %>
-                            <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
-                                <a class="page-link" href="?page=<%= currentPage + 1 %>" aria-label="Next">
-                                    <span aria-hidden="true">&raquo;</span>
-                                </a>
-                            </li>
+                                <% } %>
+                                    <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                                        <a class="page-link" href="?page=<%= currentPage + 1 %>">&raquo;</a>
+                                    </li>
                         </ul>
                     </nav>
                 </div>
-            <% } %>
+                <% } %>
         </div>
     </div>
 
-    <!-- JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-    <script>
-        // Toastr configuration
-        toastr.options = {
-            "closeButton": true,
-            "progressBar": true,
-            "positionClass": "toast-top-right",
-            "timeOut": "3000"
-        };
+    <!-- ==================== Submit Modal ==================== -->
+    <div class="modal fade" id="submitFeedbackModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-paper-plane me-2"></i>New Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="feedbackForm">
+                    <div class="modal-body">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold d-block mb-2">What is this about?</label>
+                            <div class="type-selector" id="typeSelector">
+                                <div class="type-option active" data-type="Feedback"><i
+                                        class="fas fa-comment-dots"></i><small>Feedback</small></div>
+                                <div class="type-option" data-type="Help"><i
+                                        class="fas fa-life-ring"></i><small>Help</small></div>
+                                <div class="type-option" data-type="Feature Request"><i
+                                        class="fas fa-lightbulb"></i><small>Feature Request</small></div>
+                                <div class="type-option" data-type="Bug Report"><i class="fas fa-bug"></i><small>Bug
+                                        Report</small></div>
+                                <div class="type-option" data-type="Suggestion"><i
+                                        class="fas fa-star"></i><small>Suggestion</small></div>
+                            </div>
+                            <input type="hidden" id="feedbackType" value="Feedback">
+                        </div>
 
-        // Handle resolve button
-        document.querySelectorAll('.resolve-btn').forEach(button => {
-            button.addEventListener('click', async function() {
-                const feedbackId = this.getAttribute('data-feedback-id');
-                
-                if (!confirm('Mark this feedback as resolved?')) {
-                    return;
-                }
-                
-                try {
-                    const response = await fetch(`/feedback/${feedbackId}/resolve`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        }
-                    });
-                    
-                    const data = await response.json();
-                    
-                    if (data.success) {
-                        toastr.success(data.message);
-                        setTimeout(() => location.reload(), 1000);
-                    } else {
-                        toastr.error(data.message);
-                    }
-                } catch (error) {
-                    console.error('Error:', error);
-                    toastr.error('An error occurred');
-                }
-            });
-        });
+                        <div class="mb-3 text-center">
+                            <label class="form-label fw-bold d-block">Rate Your Experience <span
+                                    class="text-muted">(optional)</span></label>
+                            <div class="rating-input" id="ratingStars">
+                                <i class="far fa-star" data-rating="1"></i>
+                                <i class="far fa-star" data-rating="2"></i>
+                                <i class="far fa-star" data-rating="3"></i>
+                                <i class="far fa-star" data-rating="4"></i>
+                                <i class="far fa-star" data-rating="5"></i>
+                            </div>
+                            <input type="hidden" name="rating" id="ratingValue" value="0">
+                            <div class="form-text">You can also rate after we respond.</div>
+                        </div>
 
-        // Handle delete button
-        document.querySelectorAll('.delete-btn').forEach(button => {
-            button.addEventListener('click', async function() {
-                const feedbackId = this.getAttribute('data-feedback-id');
-                
-                if (!confirm('Are you sure you want to delete this feedback? This action cannot be undone.')) {
-                    return;
-                }
-                
-                try {
-                    const response = await fetch(`/feedback/${feedbackId}/delete`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        }
-                    });
-                    
-                    const data = await response.json();
-                    
-                    if (data.success) {
-                        toastr.success(data.message);
-                        setTimeout(() => location.reload(), 1000);
-                    } else {
-                        toastr.error(data.message);
-                    }
-                } catch (error) {
-                    console.error('Error:', error);
-                    toastr.error('An error occurred');
-                }
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Subject *</label>
+                            <input type="text" class="form-control" name="subject" id="subjectInput" required
+                                maxlength="180" placeholder="Short summary of your request">
+                            <div class="form-text text-end"><span id="subjectCount">0</span>/180</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Details *</label>
+                            <textarea class="form-control" name="message" id="messageInput" rows="6" required
+                                maxlength="2000"
+                                placeholder="Be as specific as possible — what happened, what you expected, or what you'd like us to add."></textarea>
+                            <div class="form-text text-end"><span id="messageCount">0</span>/2000</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-submit-gradient" id="submitBtn">
+                            <i class="fas fa-paper-plane me-1"></i> Submit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Edit Modal ==================== -->
+    <div class="modal fade" id="editFeedbackModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Edit Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="editFeedbackForm">
+                    <div class="modal-body">
+                        <div class="alert alert-info small mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            You can edit until the admin responds. Once they reply or resolve it, editing locks.
+                        </div>
+
+                        <div class="mb-3 text-center">
+                            <label class="form-label fw-bold d-block">Rating <span
+                                    class="text-muted">(optional)</span></label>
+                            <div class="rating-input" id="editRatingStars">
+                                <i class="far fa-star" data-rating="1"></i>
+                                <i class="far fa-star" data-rating="2"></i>
+                                <i class="far fa-star" data-rating="3"></i>
+                                <i class="far fa-star" data-rating="4"></i>
+                                <i class="far fa-star" data-rating="5"></i>
+                            </div>
+                            <input type="hidden" id="editRatingValue" value="0">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Subject *</label>
+                            <input type="text" class="form-control" id="editSubject" required maxlength="180">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Details *</label>
+                            <textarea class="form-control" id="editMessage" rows="6" required
+                                maxlength="2000"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-submit-gradient" id="editSubmitBtn">
+                            <i class="fas fa-save me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== View Modal ==================== -->
+    <div class="modal fade" id="viewFeedbackModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-comment-dots me-2"></i>Request Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="viewFeedbackBody">
+                    <div class="text-center py-5"><i class="fas fa-spinner fa-spin fa-2x"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('../partials/scripts') %>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+        <script>
+            toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-top-right', timeOut: 3000 };
+
+            /* ---------- Type selector (submit) ---------- */
+            const typeSelector = document.getElementById('typeSelector');
+            const feedbackType = document.getElementById('feedbackType');
+            typeSelector.querySelectorAll('.type-option').forEach(opt => {
+                opt.addEventListener('click', () => {
+                    typeSelector.querySelectorAll('.type-option').forEach(o => o.classList.remove('active'));
+                    opt.classList.add('active');
+                    feedbackType.value = opt.dataset.type;
+                });
             });
-        });
-    </script>
+
+            /* ---------- Rating widget helper ---------- */
+            function paintStars(container, value) {
+                container.querySelectorAll('i').forEach(s => {
+                    const r = Number(s.dataset.rating);
+                    const on = r <= value;
+                    s.classList.toggle('fas', on);
+                    s.classList.toggle('far', !on);
+                    s.classList.toggle('active', on);
+                });
+            }
+            function bindRatingInput(containerId, hiddenId) {
+                const container = document.getElementById(containerId);
+                const hidden = document.getElementById(hiddenId);
+                container.querySelectorAll('i').forEach(s => {
+                    s.addEventListener('click', () => {
+                        const v = Number(s.dataset.rating);
+                        hidden.value = v;
+                        paintStars(container, v);
+                    });
+                });
+            }
+            bindRatingInput('ratingStars', 'ratingValue');
+            bindRatingInput('editRatingStars', 'editRatingValue');
+
+            /* ---------- Char counters ---------- */
+            const subjectInput = document.getElementById('subjectInput');
+            const messageInput = document.getElementById('messageInput');
+            subjectInput.addEventListener('input', () => document.getElementById('subjectCount').textContent = subjectInput.value.length);
+            messageInput.addEventListener('input', () => document.getElementById('messageCount').textContent = messageInput.value.length);
+
+            /* ---------- Submit ---------- */
+            document.getElementById('feedbackForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const btn = document.getElementById('submitBtn');
+                const original = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Submitting...';
+
+                try {
+                    const data = Object.fromEntries(new FormData(this).entries());
+                    if (!data.rating || data.rating === '0') delete data.rating;
+                    data.subject = `[${feedbackType.value}] ${data.subject}`;
+
+                    const res = await fetch('/feedback/submit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    const json = await res.json();
+                    if (json.success) {
+                        toastr.success(json.message || 'Submitted');
+                        bootstrap.Modal.getInstance(document.getElementById('submitFeedbackModal')).hide();
+                        setTimeout(() => location.reload(), 800);
+                    } else {
+                        toastr.error(json.message || 'Failed to submit');
+                    }
+                } catch { toastr.error('Failed to submit'); }
+                finally { btn.disabled = false; btn.innerHTML = original; }
+            });
+
+            /* ---------- Inline rating (after admin responds) ---------- */
+            document.querySelectorAll('.rate-inline').forEach(widget => {
+                const feedbackId = widget.dataset.rateFor;
+                const stars = widget.querySelectorAll('i');
+
+                stars.forEach(star => {
+                    star.addEventListener('mouseenter', () => {
+                        const v = Number(star.dataset.rating);
+                        stars.forEach(s => s.classList.toggle('hovered', Number(s.dataset.rating) <= v));
+                    });
+                    star.addEventListener('mouseleave', () => {
+                        stars.forEach(s => s.classList.remove('hovered'));
+                    });
+                    star.addEventListener('click', async () => {
+                        const value = Number(star.dataset.rating);
+                        try {
+                            const res = await fetch(`/feedback/${feedbackId}/rate`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ rating: value })
+                            });
+                            const json = await res.json();
+                            if (json.success) {
+                                toastr.success(json.message);
+                                paintStars(widget, value);
+                                setTimeout(() => location.reload(), 700);
+                            } else {
+                                toastr.error(json.message);
+                            }
+                        } catch { toastr.error('Failed to save rating'); }
+                    });
+                });
+            });
+
+            /* ---------- Edit modal ---------- */
+            const editModal = new bootstrap.Modal(document.getElementById('editFeedbackModal'));
+            let editingId = null;
+
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const row = this.closest('.feedback-item');
+                    editingId = row.dataset.id;
+                    document.getElementById('editSubject').value = row.dataset.subject;
+                    document.getElementById('editMessage').value = row.dataset.message;
+                    const r = Number(row.dataset.rating) || 0;
+                    document.getElementById('editRatingValue').value = r;
+                    paintStars(document.getElementById('editRatingStars'), r);
+                    editModal.show();
+                });
+            });
+
+            document.getElementById('editFeedbackForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const btn = document.getElementById('editSubmitBtn');
+                const original = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+                try {
+                    const body = {
+                        subject: document.getElementById('editSubject').value,
+                        message: document.getElementById('editMessage').value,
+                        rating: Number(document.getElementById('editRatingValue').value) || null
+                    };
+                    const res = await fetch(`/feedback/${editingId}/edit`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    const json = await res.json();
+                    if (json.success) {
+                        toastr.success(json.message);
+                        editModal.hide();
+                        setTimeout(() => location.reload(), 700);
+                    } else {
+                        toastr.error(json.message);
+                    }
+                } catch { toastr.error('Failed to save'); }
+                finally { btn.disabled = false; btn.innerHTML = original; }
+            });
+
+            /* ---------- Resolve ---------- */
+            document.querySelectorAll('.resolve-btn').forEach(button => {
+                button.addEventListener('click', async function () {
+                    if (!confirm('Mark this request as resolved?')) return;
+                    try {
+                        const res = await fetch(`/feedback/${this.dataset.feedbackId}/resolve`, { method: 'POST' });
+                        const json = await res.json();
+                        if (json.success) { toastr.success(json.message); setTimeout(() => location.reload(), 700); }
+                        else toastr.error(json.message);
+                    } catch { toastr.error('An error occurred'); }
+                });
+            });
+
+            /* ---------- Delete ---------- */
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', async function () {
+                    if (!confirm('Delete this request? This cannot be undone.')) return;
+                    try {
+                        const res = await fetch(`/feedback/${this.dataset.feedbackId}/delete`, { method: 'POST' });
+                        const json = await res.json();
+                        if (json.success) { toastr.success(json.message); setTimeout(() => location.reload(), 700); }
+                        else toastr.error(json.message);
+                    } catch { toastr.error('An error occurred'); }
+                });
+            });
+
+            /* ---------- View detail modal ---------- */
+            const viewModal = new bootstrap.Modal(document.getElementById('viewFeedbackModal'));
+            document.querySelectorAll('.view-detail-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const item = this.closest('.feedback-item');
+                    const subject = item.querySelector('.feedback-subject').childNodes[0].textContent.trim();
+                    const message = item.querySelector('.feedback-message').textContent.trim();
+                    const status = item.querySelector('.status-badge').textContent.trim().toLowerCase();
+                    const branchName = item.querySelector('.feedback-branch')?.textContent.trim() || '';
+                    const ratingEl = item.querySelector('.rating-stars');
+                    const rating = ratingEl ? Number(ratingEl.textContent.match(/(\d)\/5/)?.[1] || 0) : 0;
+                    const notesEl = item.querySelector('.admin-notes p');
+                    const notes = notesEl ? notesEl.textContent.trim() : null;
+                    const notesTs = item.querySelector('.admin-notes .timestamp')?.textContent.trim() || null;
+
+                    let starsHtml = '';
+                    if (rating) {
+                        for (let i = 1; i <= 5; i++) starsHtml += `<i class="fas fa-star${i > rating ? '-o' : ''}"></i>`;
+                        starsHtml = `<div class="rating-stars mb-2">${starsHtml} <span class="ms-2 text-muted">${rating}/5</span></div>`;
+                    }
+
+                    document.getElementById('viewFeedbackBody').innerHTML = `
+                    <div class="feedback-details">
+                        <div class="feedback-detail-header">
+                            <div class="feedback-detail-subject">${subject}</div>
+<div class="d-flex justify-content-between flex-wrap align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="badge status-badge badge-${status}">${status}</span>
+        ${branchName ? `
+            <span class="feedback-branch">
+                <i class="fas fa-code-branch"></i> ${branchName}
+            </span>
+        ` : ''}
+    </div>
+    ${starsHtml}
+</div>
+                        </div>
+                        <h6 class="fw-semibold mb-2">Your Message:</h6>
+                        <div class="feedback-detail-message">${message}</div>
+                        ${notes ? `
+                            <div class="admin-response">
+                                <h6><i class="fas fa-reply me-2"></i>Admin Response</h6>
+                                <p class="mb-1">${notes}</p>
+                                ${notesTs ? `<div class="text-end small text-muted">${notesTs}</div>` : ''}
+                            </div>
+                        ` : `<div class="alert alert-info mt-3 mb-0">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Status: <strong>${status}</strong> — our team is reviewing your request.
+                            </div>`}
+                    </div>`;
+                    viewModal.show();
+                });
+            });
+            /* ---------- Branch switcher ---------- */
+            document.querySelectorAll('.branch-dropdown .dropdown-item[data-branch-id]').forEach(item => {
+                item.addEventListener('click', async function (e) {
+                    e.preventDefault();
+                    const branchId = this.dataset.branchId;
+                    const branchName = this.dataset.branchName;
+
+                    if (this.classList.contains('active')) return; // already on this branch
+
+                    try {
+                        const res = await fetch('/branches/switch', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({ branch_id: branchId })
+                        });
+                        const json = await res.json();
+                        if (json.success) {
+                            toastr.success(json.message || `Switched to ${branchName}`);
+                            setTimeout(() => location.reload(), 600);
+                        } else {
+                            toastr.error(json.message || 'Failed to switch branch');
+                        }
+                    } catch {
+                        toastr.error('Failed to switch branch');
+                    }
+                });
+            });
+        </script>
 </body>
+
 </html>

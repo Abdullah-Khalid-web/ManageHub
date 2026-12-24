@@ -1,855 +1,220 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
-
 <head>
     <%- include('../partials/header') %>
-        <style>
-            /* Global Dark Mode Overrides for Hardcoded Styles */
-
-            /* Most user-side pages declare their own `:root { --dark: #5a5c69; --secondary: #858796; --light: #f8f9fc; }`.
-               `html[data-theme="dark"]` has higher specificity than a bare `:root`, so redefining these
-               custom properties here wins on every page automatically — fixing low-contrast text
-               (headings/labels using `color: var(--dark)`/`var(--secondary)` outside the selectors
-               explicitly handled below) without having to patch each page's own stylesheet. */
-            html[data-theme="dark"] {
-                --dark: #f1f5f9;
-                --secondary: #cbd5e1;
-                --light: #1e293b;
-            }
-
-            html[data-theme="dark"] body {
-                background-color: #0f172a !important;
-                color: #f8fafc !important;
-            }
-
-            /* Card-style boxes that pages define locally with a hardcoded white background
-               (search/filter bars, summary cards, section cards, small stat cards, nav strips). */
-            html[data-theme="dark"] .search-filter-card,
-            html[data-theme="dark"] .summary-card,
-            html[data-theme="dark"] .section-card,
-            html[data-theme="dark"] .stat-card-small,
-            html[data-theme="dark"] .report-nav,
-            html[data-theme="dark"] .search-results,
-            html[data-theme="dark"] .sale-item,
-            html[data-theme="dark"] .product-list,
-            html[data-theme="dark"] .return-option-card.selected,
-            html[data-theme="dark"] .return-quantity-control,
-            html[data-theme="dark"] .feedback-item,
-            html[data-theme="dark"] .history-item {
-                background-color: #1e293b !important;
-                border-color: #475569 !important;
-                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .admin-reply {
-                background-color: #0c2f4a !important;
-                border-left-color: #16a34a !important;
-                color: #f8fafc !important;
-            }
-
-            /* Danger Zone card (shop settings) has a hardcoded pink/white gradient
-               background, and its inline warning banners have a hardcoded cream
-               background -- both need dark equivalents so the (dark-remapped) text
-               stays readable instead of light-on-light. */
-            html[data-theme="dark"] .danger-zone {
-                background: linear-gradient(135deg, #2a1215, #1e293b) !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .danger-zone .section-header {
-                border-bottom-color: #7f1d1d !important;
-            }
-
-            html[data-theme="dark"] .warning-alert {
-                background-color: #3f2d0a !important;
-                border-left-color: #f59e0b !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .history-item:hover,
-            html[data-theme="dark"] .search-result-item:hover,
-            html[data-theme="dark"] .product-item:hover {
-                background-color: #334155 !important;
-            }
-
-            /* The --dark/--secondary remap above is for TEXT color (the dominant use across
-               pages). A handful of places reuse the same variables as a BACKGROUND with white
-               text (badges, active/hover button states) — those need fixed colors instead,
-               otherwise white-on-white text would result from the remap. */
-            html[data-theme="dark"] .bg-dark,
-            html[data-theme="dark"] .badge-inactive {
-                background-color: #334155 !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .bg-secondary,
-            html[data-theme="dark"] .btn-outline-secondary:hover,
-            html[data-theme="dark"] .btn-outline-secondary.active {
-                background-color: #64748b !important;
-                color: #f8fafc !important;
-            }
-
-            /* Bootstrap's .bg-light utility (used for nested card headers, summary boxes,
-               etc. across many pages) ships with its own !important, so the plain .card
-               override above can't reach it -- needs its own dark equivalent. */
-            html[data-theme="dark"] .bg-light {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-            }
-
-            /* Activity/list entries (salary history, loan history, recent-activity feed)
-               have a hardcoded light-gray background not covered by the .card rule since
-               they're nested content, not the card itself. */
-            html[data-theme="dark"] .activity-item,
-            html[data-theme="dark"] .stock-row {
-                background-color: #263449 !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .info-value {
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .product-search-results {
-                background: #1e293b !important;
-                border-color: #475569 !important;
-                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4) !important;
-            }
-
-            html[data-theme="dark"] .product-search-item {
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .product-search-item:hover {
-                background: #334155 !important;
-            }
-
-            html[data-theme="dark"] .product-search-empty {
-                color: #94a3b8 !important;
-            }
-
-            html[data-theme="dark"] .card h6 {
-                color: #f8fafc !important;
-            }
-
-            /* Printable receipt/invoice tables (bills/print.ejs, products/stock-receipt.ejs)
-               hardcode a light header background; the generic `th { color }` remap above
-               already whitens the text, so without this the header reads white-on-white. */
-            html[data-theme="dark"] .items-table th {
-                background: #1e293b !important;
-                border-color: #475569 !important;
-            }
-
-            html[data-theme="dark"] .dashboard-container,
-            html[data-theme="dark"] .main-content {
-                background-color: #0f172a !important;
-            }
-
-            html[data-theme="dark"] .dashboard-header,
-            html[data-theme="dark"] .settings-header,
-            html[data-theme="dark"] .card,
-            html[data-theme="dark"] .action-card,
-            html[data-theme="dark"] .stat-card {
-                background-color: #1e293b !important;
-                border-color: #475569 !important;
-                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .card h1,
-            html[data-theme="dark"] .card h2,
-            html[data-theme="dark"] .card h3,
-            html[data-theme="dark"] .card h4,
-            html[data-theme="dark"] .card h5,
-            html[data-theme="dark"] .card p,
-            html[data-theme="dark"] .dashboard-header h1,
-            html[data-theme="dark"] .dashboard-header p,
-            html[data-theme="dark"] .action-card p,
-            html[data-theme="dark"] .sale-item .sale-id,
-            html[data-theme="dark"] th,
-            html[data-theme="dark"] td {
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .table tr:hover td {
-                background-color: #334155 !important;
-            }
-
-            html[data-theme="dark"] .table th,
-            html[data-theme="dark"] .table td {
-                background-color: #1e293b !important;
-                border-color: #334155 !important;
-            }
-
-            html[data-theme="dark"] .modal-content {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .modal-header,
-            html[data-theme="dark"] .modal-footer {
-                border-color: #334155 !important;
-            }
-
-            html[data-theme="dark"] .form-control,
-            html[data-theme="dark"] .form-select {
-                background-color: #0f172a !important;
-                color: #f8fafc !important;
-                border-color: #334155 !important;
-            }
-
-            html[data-theme="dark"] .text-muted {
-                color: #94a3b8 !important;
-            }
-
-            html[data-theme="dark"] .section-header {
-                border-bottom-color: #334155 !important;
-            }
-
-            html[data-theme="dark"] .suggestion-item {
-                border-bottom-color: #334155 !important;
-            }
-
-            html[data-theme="dark"] .suggestion-area,
-            html[data-theme="dark"] .suggestion-action {
-                color: #f8fafc !important;
-            }
-
-            html[data-theme="dark"] .subscription-notice.warning {
-                background: #422006 !important;
-                color: #fde68a !important;
-                border-color: #92400e !important;
-            }
-
-            html[data-theme="dark"] .subscription-notice.danger {
-                background: #450a0a !important;
-                color: #fecaca !important;
-                border-color: #991b1b !important;
-            }
-
-            /* Shop's saved Primary/Secondary Color (Shop Settings) — most individual pages
-               declare their own hardcoded `:root { --primary: #4e73df; ... }`. This block has
-               higher specificity (html[data-theme] beats a bare :root) so the shop's chosen
-               colors win everywhere instead of only on the pages that happened to read
-               shop.primary_color themselves. */
-            <% if (typeof shop !== 'undefined' && shop) { %>
-            html[data-theme] {
-                --primary: <%= shop.primary_color || '#4e73df' %> !important;
-                --secondary: <%= shop.secondary_color || '#858796' %> !important;
-            }
-            <% } %>
-
-            /* Sidebar Styles - Only for logged-in users.
-               navbar.ejs sets `body { padding-top: 85px }` globally to clear the fixed navbar
-               on ordinary (non-sidebar) pages. App/dashboard pages already clear the navbar via
-               .main-content's own margin-top below, so that body padding just double-reserves
-               the same space here — zero it out so only one offset applies. */
-            .sidebar-enabled {
-                overflow-x: hidden;
-                padding-top: 0;
-            }
-
-            .sidebar-enabled .main-content {
-                transition: all 0.3s ease;
-                min-height: 100vh;
-                margin-top: 70px;
-            }
-
-            .sidebar-enabled .main-content.with-sidebar {
-                margin-left: 260px;
-                width: calc(100% - 260px);
-            }
-
-            /* Adjust navbar when sidebar is open.
-               The .modern-navbar component was built for the public landing page: it starts
-               tall/transparent (18px padding) and only shrinks to its compact 10px-padding
-               "scrolled" state once JS sees window.scrollY > 50. Logged-in app pages never
-               reliably cross that threshold on load, so the navbar was stuck at its full
-               ~85px height while .main-content only reserved 70px for it (margin-top below),
-               leaving a visible empty gap between the navbar and the page content. App pages
-               don't need the hero shrink effect at all, so pin them to the compact height
-               (~70px) all the time instead of waiting on scroll. */
-            .sidebar-enabled .modern-navbar {
-                transition: all 0.3s ease;
-                padding: 10px 0;
-            }
-
-            .sidebar-enabled .modern-navbar.with-sidebar {
-                margin-left: 260px;
-                width: calc(100% - 260px);
-            }
-
-            .sidebar {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 260px;
-                height: 100vh;
-                background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-                color: #e2e8f0;
-                z-index: 1000;
-                transform: translateX(-100%);
-                transition: transform 0.3s ease;
-                box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
-                overflow-y: auto;
-            }
-
-            .sidebar.open {
-                transform: translateX(0);
-            }
-
-            .sidebar-header {
-                padding: 20px;
-                text-align: center;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-                margin-bottom: 20px;
-            }
-
-            .sidebar-header h3 {
-                color: white;
-                margin: 0;
-                font-size: 1.2rem;
-            }
-
-            .sidebar-header .shop-name {
-                font-size: 0.85rem;
-                color: #94a3b8;
-                margin-top: 5px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 6px;
-            }
-
-            .sidebar-user-avatar {
-                width: 20px;
-                height: 20px;
-                border-radius: 50%;
-                object-fit: cover;
-                flex-shrink: 0;
-            }
-
-            .sidebar-menu {
-                list-style: none;
-                padding: 0;
-                margin: 0;
-            }
-
-            .sidebar-menu li {
-                margin-bottom: 5px;
-            }
-
-            .sidebar-menu li a {
-                display: flex;
-                align-items: center;
-                padding: 12px 20px;
-                color: #cbd5e1;
-                text-decoration: none;
-                transition: all 0.3s ease;
-                gap: 12px;
-                font-size: 0.9rem;
-            }
-
-            .sidebar-menu li a i {
-                width: 20px;
-                font-size: 1.1rem;
-            }
-
-            .sidebar-menu li a:hover {
-                background: rgba(59, 130, 246, 0.1);
-                color: white;
-                padding-left: 25px;
-            }
-
-            .sidebar-menu li.active a {
-                background: linear-gradient(90deg, #3b82f6, #2563eb);
-                color: white;
-                border-radius: 0 20px 20px 0;
-            }
-
-            .sidebar-menu .menu-divider {
-                height: 1px;
-                background: rgba(255, 255, 255, 0.1);
-                margin: 15px 20px;
-            }
-
-            .sidebar-footer {
-                padding: 20px;
-                border-top: 1px solid rgba(255, 255, 255, 0.1);
-                font-size: 0.75rem;
-                text-align: center;
-                color: #94a3b8;
-                margin-top: 20px;
-            }
-
-            .sync-status {
-                position: fixed;
-                right: 16px;
-                bottom: 16px;
-                z-index: 2000;
-                padding: 8px 12px;
-                border-radius: 999px;
-                font-size: 0.78rem;
-                font-weight: 600;
-                letter-spacing: 0.01em;
-                background: rgba(15, 23, 42, 0.92);
-                color: #e2e8f0;
-                box-shadow: 0 10px 24px rgba(15, 23, 42, 0.24);
-                backdrop-filter: blur(10px);
-            }
-
-            .sync-status.online {
-                background: #dcfce7;
-                color: #166534;
-            }
-
-            .sync-status.syncing {
-                background: #dbeafe;
-                color: #1d4ed8;
-            }
-
-            .sync-status.offline,
-            .sync-status.disabled {
-                background: #fee2e2;
-                color: #991b1b;
-            }
-
-            html[data-theme="dark"] .sync-status {
-                background: rgba(15, 23, 42, 0.96);
-                color: #e2e8f0;
-            }
-
-            /* Sidebar Toggle Button */
-            .sidebar-toggle {
-                position: fixed;
-                left: 20px;
-                bottom: 20px;
-                width: 45px;
-                height: 45px;
-                border-radius: 50%;
-                background: #3b82f6;
-                color: white;
-                border: none;
-                cursor: pointer;
-                z-index: 1001;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-                transition: all 0.3s ease;
-                display: none;
-                align-items: center;
-                justify-content: center;
-            }
-
-            .sidebar-toggle:hover {
-                background: #2563eb;
-                transform: scale(1.05);
-            }
-
-            .sidebar-toggle i {
-                font-size: 1.2rem;
-            }
-
-            /* When sidebar is open, adjust toggle button position */
-            .sidebar.open~.sidebar-toggle {
-                left: 280px;
-            }
-
-            /* Overlay for mobile */
-            .sidebar-overlay {
-                position: fixed;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: rgba(0, 0, 0, 0.5);
-                z-index: 999;
-                display: none;
-            }
-
-            /* Responsive */
-            @media (max-width: 768px) {
-                .sidebar-enabled .main-content.with-sidebar {
-                    margin-left: 0;
-                    width: 100%;
-                }
-
-                .sidebar-enabled .modern-navbar.with-sidebar {
-                    margin-left: 0;
-                    width: 100%;
-                }
-
-                .sidebar {
-                    width: 280px;
-                }
-
-                .sidebar.open {
-                    transform: translateX(0);
-                }
-
-                .sidebar-overlay.show {
-                    display: block;
-                }
-
-                .sidebar.open~.sidebar-toggle {
-                    left: 20px;
-                }
-            }
-
-            /* Dark mode adjustments */
-            html[data-theme="dark"] .sidebar {
-                background: linear-gradient(135deg, #0a0f1a 0%, #1a1f2e 100%);
-            }
-
-            /* Scrollbar styling for sidebar */
-            .sidebar::-webkit-scrollbar {
-                width: 5px;
-            }
-
-            .sidebar::-webkit-scrollbar-track {
-                background: rgba(255, 255, 255, 0.05);
-            }
-
-            .sidebar::-webkit-scrollbar-thumb {
-                background: rgba(255, 255, 255, 0.2);
-                border-radius: 5px;
-            }
-
-            .sidebar::-webkit-scrollbar-thumb:hover {
-                background: rgba(255, 255, 255, 0.3);
-            }
-
-            /* Printing (receipts, reports, any page's window.print()) should never include
-               the app chrome -- only the page's own content. Individual pages are still
-               responsible for hiding their own non-printable controls (filters, buttons)
-               via a `.no-print` class. */
-            @media print {
-
-                .modern-navbar,
-                .sidebar,
-                .sidebar-toggle,
-                .sidebar-overlay,
-                #syncStatus,
-                .mobile-readonly-banner,
-                #ai-chat-toggle,
-                #ai-chat-panel,
-                .premium-footer {
-                    display: none !important;
-                }
-
-                body.sidebar-enabled {
-                    padding-top: 0 !important;
-                }
-
-                .sidebar-enabled .main-content,
-                .sidebar-enabled .main-content.with-sidebar {
-                    margin: 0 !important;
-                    margin-left: 0 !important;
-                    width: 100% !important;
-                }
-
-                .main-content {
-                    margin-top: 0 !important;
-                }
-            }
-
-            /* Mobile app phase-1 view-only banner (see middleware/mobileApp.js) */
-            .mobile-readonly-banner {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                background: #eff6ff;
-                color: #1e40af;
-                border: 1px solid #bfdbfe;
-                border-radius: 8px;
-                padding: 10px 16px;
-                margin: 16px 20px 0;
-                font-size: 0.9rem;
-            }
-
-            html[data-theme="dark"] .mobile-readonly-banner {
-                background: #0c2f4a;
-                color: #bfdbfe;
-                border-color: #1e40af;
-            }
-        </style>
+    <style>
+        /* Global Overrides */
+        html[data-theme="dark"] body { background-color: #0f172a !important; color: #f8fafc !important; }
+        html[data-theme="dark"] .card, html[data-theme="dark"] .table th, html[data-theme="dark"] .table td { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+        html[data-theme="dark"] .form-control, html[data-theme="dark"] .form-select { background-color: #0f172a !important; border-color: #334155 !important; color: #f8fafc !important; }
+        
+        /* Sidebar Base Styles */
+        .sidebar-enabled { overflow-x: hidden; padding-top: 0; }
+        .sidebar-enabled .main-content { transition: all 0.3s ease; min-height: 100vh; margin-top: 70px; }
+        .sidebar-enabled .main-content.with-sidebar { margin-left: 260px; width: calc(100% - 260px); }
+        .sidebar-enabled .modern-navbar { transition: all 0.3s ease; padding: 10px 0; }
+        .sidebar-enabled .modern-navbar.with-sidebar { margin-left: 260px; width: calc(100% - 260px); }
+
+        /* Common Sidebar Styling */
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #e2e8f0; z-index: 1000; transform: translateX(-100%); transition: transform 0.3s ease; box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1); overflow-y: auto; }
+        .sidebar.open { transform: translateX(0); }
+        .sidebar-header { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 20px; }
+        .sidebar-header h3 { color: white; margin: 0; font-size: 1.2rem; }
+        .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+        .sidebar-menu li { margin-bottom: 5px; }
+        .sidebar-menu li a { display: flex; align-items: center; padding: 12px 20px; color: #cbd5e1; text-decoration: none; transition: all 0.3s ease; gap: 12px; font-size: 0.9rem; }
+        .sidebar-menu li a:hover, .sidebar-menu li.active a { background: rgba(59, 130, 246, 0.15); color: white; padding-left: 25px; border-left: 3px solid #3b82f6; }
+        .sidebar-menu .menu-divider { height: 1px; background: rgba(255, 255, 255, 0.1); margin: 15px 20px; }
+        
+        /* AJAX Content Loading */
+        #app-content { transition: opacity 0.2s ease; }
+        #app-content.loading { opacity: 0.4; pointer-events: none; }
+        
+        /* Top Progress Bar */
+        #nprogress-bar { position: fixed; top: 0; left: 0; height: 3px; background: #0ea5e9; z-index: 99999; transition: width 0.3s ease; width: 0%; box-shadow: 0 0 10px #0ea5e9; }
+        
+        @media (max-width: 768px) {
+            .sidebar-enabled .main-content.with-sidebar, .sidebar-enabled .modern-navbar.with-sidebar { margin-left: 0; width: 100%; }
+            .sidebar-overlay.show { display: block; }
+        }
+        @media print {
+            .modern-navbar, .sidebar, .sidebar-toggle, .sidebar-overlay, .premium-footer, #nprogress-bar { display: none !important; }
+            .main-content { margin-top: 0 !important; margin-left: 0 !important; width: 100% !important; }
+        }
+    </style>
 </head>
 
 <body class="<%= (typeof user !== 'undefined' && user && (user.username || user.name)) ? 'sidebar-enabled' : '' %>">
+    
+    <!-- Progress Bar (AJAX Loading) -->
+    <div id="nprogress-bar"></div>
+
+    <!-- HEADER (Common for all) -->
     <%- include('../partials/navbar') %>
-    <div id="syncStatus" class="sync-status offline">Offline</div>
 
-        <!-- Sidebar for logged-in users -->
-        <% if (typeof user !=='undefined' && user && (user.username || user.name)) { %>
+    <!-- SIDEBAR (Dynamic based on Role) -->
+    <% if (typeof user !== 'undefined' && user && (user.username || user.name)) { %>
+        <% if (user.roleName === 'Super Admin') { %>
+            <%- include('../partials/admin-sidebar') %>
+        <% } else { %>
             <%- include('../partials/sidebar') %>
-                <% } %>
+        <% } %>
+    <% } %>
 
-                    <div class="main-content" id="mainContent">
-                        <% const mobileReadOnlyPrefixes = ['/products', '/bills', '/Allbills', '/customer', '/EmpMgmt', '/suppliers', '/feedback', '/reports'];
-                           const isMobileReadOnlyPage = typeof isMobileApp !== 'undefined' && isMobileApp
-                               && typeof currentPath !== 'undefined' && mobileReadOnlyPrefixes.some(p => currentPath.startsWith(p)); %>
-                        <% if (isMobileReadOnlyPage) { %>
-                            <div class="mobile-readonly-banner">
-                                <i class="fas fa-eye"></i>
-                                <span>You're viewing this in read-only mode. Editing is available on the web dashboard.</span>
-                            </div>
-                        <% } %>
-                        <%- body %>
-                    </div>
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="mainContent">
+        <!-- Alert for Mobile App Readonly -->
+        <% const mobileReadOnlyPrefixes = ['/products', '/bills', '/Allbills', '/customer', '/EmpMgmt', '/suppliers', '/feedback', '/reports'];
+           const isMobileReadOnlyPage = typeof isMobileApp !== 'undefined' && isMobileApp
+               && typeof currentPath !== 'undefined' && mobileReadOnlyPrefixes.some(p => currentPath.startsWith(p)); %>
+        <% if (isMobileReadOnlyPage) { %>
+            <div class="alert alert-info m-3">
+                <i class="fas fa-eye"></i> You're viewing this in read-only mode. Editing is available on the web dashboard.
+            </div>
+        <% } %>
+        
+        <!-- DYNAMIC CONTENT WRAPPER -->
+        <div id="app-content">
+            <%- body %>
+        </div>
+    </div>
 
-                    <%- include('../partials/footer') %>
+    <!-- FOOTER (Common for all) -->
+    <%- include('../partials/footer') %>
 
-                        <!-- Load remaining scripts at the end of body.
-                             jQuery and Bootstrap JS are already loaded once in <head> (via
-                             partials/header.ejs) — loading them again here re-initializes
-                             every Bootstrap component (dropdowns, tooltips, modals) a second
-                             time on every page, which is a real source of visible jank. -->
-                        <script src="/js/translations.js"></script>
+    <!-- AI CHATBOT -->
+    <%- include('../partials/ai-chatbot') %>
 
-                        <!-- DataTables JS -->
-                        <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-                        <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-                        <script
-                            src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-                        <script
-                            src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
+    <!-- CORE SCRIPTS (Theme, Translation, DataTables, Sync) -->
+    <%- include('../partials/scripts') %>
 
-                        <!-- Theme Toggle Script -->
-                        <script>
-                            function toggleTheme() {
-                                const html = document.documentElement;
-                                const currentTheme = html.getAttribute('data-theme');
-                                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    <script>
+        /* ========================================================
+           SIDEBAR TOGGLE LOGIC
+           ======================================================== */
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.getElementById('sidebar');
+            const toggleBtn = document.getElementById('sidebarToggleNav');
+            const overlay = document.getElementById('sidebarOverlay');
+            const mainContent = document.getElementById('mainContent');
+            const navbar = document.querySelector('.modern-navbar');
 
-                                html.setAttribute('data-theme', newTheme);
-                                html.setAttribute('data-bs-theme', newTheme);
-                                localStorage.setItem('theme', newTheme);
+            if (!sidebar || !mainContent) return;
 
-                                // Update button text
-                                const themeBtn = document.querySelector('button[onclick="toggleTheme()"]');
-                                if (themeBtn) {
-                                    themeBtn.textContent = newTheme === 'light' ? '🌓 Dark' : '🌓 Light';
-                                }
-                            }
+            const sidebarState = localStorage.getItem('sidebarState');
 
-                            // Theme itself is already applied by the inline script in <head> (before first
-                            // paint, to avoid a flash) — this just syncs the toggle button's label to it.
-                            document.addEventListener('DOMContentLoaded', function () {
-                                const savedTheme = document.documentElement.getAttribute('data-theme') || 'light';
-                                const themeBtn = document.querySelector('button[onclick="toggleTheme()"]');
-                                if (themeBtn) {
-                                    themeBtn.textContent = savedTheme === 'light' ? '🌓 Dark' : '🌓 Light';
-                                }
-                            });
+            function openSidebar() {
+                sidebar.classList.add('open');
+                mainContent.classList.add('with-sidebar');
+                if (navbar) navbar.classList.add('with-sidebar');
+                if (window.innerWidth <= 768 && overlay) overlay.classList.add('show');
+                localStorage.setItem('sidebarState', 'open');
+            }
 
-                            // Display Size (Settings > Display Size). Zoom itself is already applied by the
-                            // inline script in partials/header.ejs (before first paint); this is what the
-                            // Settings page buttons call to change and persist it.
-                            function applyUiZoom(zoom) {
-                                document.documentElement.style.zoom = zoom + '%';
-                            }
+            function closeSidebar() {
+                sidebar.classList.remove('open');
+                mainContent.classList.remove('with-sidebar');
+                if (navbar) navbar.classList.remove('with-sidebar');
+                if (overlay) overlay.classList.remove('show');
+                localStorage.setItem('sidebarState', 'closed');
+            }
 
-                            window.setUiZoom = function (zoom) {
-                                localStorage.setItem('uiZoom', zoom);
-                                applyUiZoom(zoom);
-                            };
+            function toggleSidebar() {
+                if (sidebar.classList.contains('open')) closeSidebar();
+                else openSidebar();
+            }
 
-                            // Sidebar functionality
+            if (sidebarState === 'open' && window.innerWidth > 768) openSidebar();
+            else if (window.innerWidth > 768) openSidebar();
 
-                            document.addEventListener('DOMContentLoaded', function () {
-                                const sidebar = document.getElementById('sidebar');
-                                const toggleBtn = document.getElementById('sidebarToggleNav'); // Changed ID
-                                const overlay = document.getElementById('sidebarOverlay');
-                                const mainContent = document.getElementById('mainContent');
-                                const navbar = document.querySelector('.modern-navbar');
+            if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
+            if (overlay) overlay.addEventListener('click', closeSidebar);
+        });
 
-                                // Pages without a dashboard sidebar (login, register, public pages) don't
-                                // render these elements — skip sidebar wiring entirely rather than throwing.
-                                if (!sidebar || !mainContent) return;
+        /* ========================================================
+           AJAX NAVIGATION (SPA-STYLE)
+           ======================================================== */
+        document.addEventListener('DOMContentLoaded', function() {
+            const appContent = document.getElementById('app-content');
+            const progressBar = document.getElementById('nprogress-bar');
+            if (!appContent) return;
 
-                                // Check if sidebar was previously open
-                                const sidebarState = localStorage.getItem('sidebarState');
+            let isNavigating = false;
 
-                                function openSidebar() {
-                                    sidebar.classList.add('open');
-                                    mainContent.classList.add('with-sidebar');
-                                    if (navbar) navbar.classList.add('with-sidebar');
-                                    if (window.innerWidth <= 768 && overlay) {
-                                        overlay.classList.add('show');
-                                    }
-                                    localStorage.setItem('sidebarState', 'open');
-                                }
+            async function loadPage(url, pushState = true) {
+                if (isNavigating) return;
+                isNavigating = true;
 
-                                function closeSidebar() {
-                                    sidebar.classList.remove('open');
-                                    mainContent.classList.remove('with-sidebar');
-                                    if (navbar) navbar.classList.remove('with-sidebar');
-                                    if (overlay) overlay.classList.remove('show');
-                                    localStorage.setItem('sidebarState', 'closed');
-                                }
+                try {
+                    progressBar.style.width = '30%';
+                    appContent.classList.add('loading');
 
-                                function toggleSidebar() {
-                                    if (sidebar.classList.contains('open')) {
-                                        closeSidebar();
-                                    } else {
-                                        openSidebar();
-                                    }
-                                }
+                    const response = await fetch(url, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'text/html'
+                        }
+                    });
 
-                                // Set initial state
-                                if (sidebarState === 'open' && window.innerWidth > 768) {
-                                    openSidebar();
-                                } else if (window.innerWidth > 768) {
-                                    // Auto-open on desktop by default
-                                    openSidebar();
-                                }
+                    if (!response.ok) throw new Error('Page load failed');
+                    progressBar.style.width = '70%';
 
-                                // Toggle button click
-                                if (toggleBtn) {
-                                    toggleBtn.addEventListener('click', toggleSidebar);
-                                }
+                    const html = await response.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newContent = doc.getElementById('app-content');
 
-                                // Close on overlay click (mobile)
-                                if (overlay) {
-                                    overlay.addEventListener('click', closeSidebar);
-                                }
+                    if (newContent) {
+                        appContent.innerHTML = newContent.innerHTML;
+                        
+                        if (pushState) window.history.pushState({ path: url }, '', url);
+                        document.title = doc.title;
 
-                                // Handle window resize
-                                let resizeTimer;
-                                window.addEventListener('resize', function () {
-                                    clearTimeout(resizeTimer);
-                                    resizeTimer = setTimeout(function () {
-                                        if (window.innerWidth > 768) {
-                                            if (sidebarState === 'open') {
-                                                openSidebar();
-                                            }
-                                            if (overlay) overlay.classList.remove('show');
-                                        } else {
-                                            if (sidebar.classList.contains('open') && overlay) {
-                                                overlay.classList.add('show');
-                                            }
-                                        }
-                                    }, 250);
-                                });
+                        // Update Active Sidebar Link
+                        document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
+                        const activeLink = document.querySelector(`.sidebar-menu a[href="${url}"]`);
+                        if (activeLink) activeLink.closest('li')?.classList.add('active');
 
-                                // Close sidebar when clicking on a link (mobile)
-                                const sidebarLinks = document.querySelectorAll('.sidebar-menu a');
-                                sidebarLinks.forEach(link => {
-                                    link.addEventListener('click', function (e) {
-                                        if (window.innerWidth <= 768) {
-                                            closeSidebar();
-                                        }
-                                    });
-                                });
-                            });
+                        // Re-execute scripts
+                        const scripts = appContent.querySelectorAll('script');
+                        scripts.forEach(oldScript => {
+                            const newScript = document.createElement('script');
+                            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                            newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+                            oldScript.parentNode.replaceChild(newScript, oldScript);
+                        });
 
-                            function applyLanguage(lang) {
-                                const dict = translations[lang];
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
 
-                                document.querySelectorAll('button,a,span,p,div,h1,h2,h3,h4,h5,label,th,td')
-                                    .forEach(el => {
+                        progressBar.style.width = '100%';
+                        setTimeout(() => { progressBar.style.width = '0%'; }, 300);
+                    } else {
+                        window.location.href = url;
+                    }
+                } catch (err) {
+                    console.error('AJAX Nav Error:', err);
+                    window.location.href = url;
+                } finally {
+                    appContent.classList.remove('loading');
+                    setTimeout(() => { isNavigating = false; }, 100);
+                }
+            }
 
-                                        if (el.children.length > 0) return;
+            document.querySelectorAll('.sidebar-menu a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    const href = this.getAttribute('href');
+                    if (!href || href.startsWith('#') || href.startsWith('http') || href.includes('/logout')) {
+                        return;
+                    }
+                    e.preventDefault();
+                    loadPage(href);
+                });
+            });
 
-                                        const original = el.dataset.original;
-
-                                        if (!original) return;
-
-                                        const target = lang === 'en' ? original : (dict[original] || original);
-
-                                        // Skip no-op writes so the auto-translate MutationObserver below
-                                        // doesn't retrigger itself on every pass.
-                                        if (el.textContent !== target) {
-                                            el.textContent = target;
-                                        }
-                                    });
-                            }
-                            
-                            function toggleLanguage() {
-                                let lang = localStorage.getItem('lang') || 'en';
-                                lang = lang === 'en' ? 'ur' : 'en';
-
-                                localStorage.setItem('lang', lang);
-                                applyLanguage(lang);
-
-                                document.getElementById('langText').innerText =
-                                    lang === 'en' ? 'اردو' : 'English';
-                            }
-                            
-                            function storeOriginalText() {
-                                const dict = translations.ur;
-
-                                document.querySelectorAll('button,a,span,p,div,h1,h2,h3,h4,h5,label,th,td')
-                                    .forEach(el => {
-
-                                        if (el.children.length > 0) return;
-
-                                        // Collapse internal whitespace/newlines from multi-line template
-                                        // markup so long paragraphs match dictionary keys exactly.
-                                        const current = el.textContent.trim().replace(/\s+/g, ' ');
-                                        if (!current) return;
-
-                                        const prevOriginal = el.dataset.original;
-
-                                        // An element re-fires the observer both when applyLanguage() writes
-                                        // its own translation and when page JS pushes real new data (e.g. a
-                                        // stat card going from "Loading..." to "1"). Only the latter should
-                                        // update the stored original — otherwise translated text gets
-                                        // captured as if it were the "real" English and never reverts.
-                                        const isOwnTranslation = prevOriginal &&
-                                            (current === prevOriginal || current === (dict[prevOriginal] || prevOriginal));
-
-                                        if (!prevOriginal || !isOwnTranslation) {
-                                            el.dataset.original = current;
-                                        }
-                                    });
-                            }
-
-                            document.addEventListener('DOMContentLoaded', () => {
-                                storeOriginalText();
-                            });
-                            document.addEventListener('DOMContentLoaded', () => {
-
-                                const lang = localStorage.getItem('lang') || 'en';
-
-                                applyLanguage(lang);
-
-                                document.getElementById('langText').innerText =
-                                    lang === 'en'
-                                        ? 'اردو'
-                                        : 'English';
-                            });
-
-                            // Many pages inject content after load via fetch()+innerHTML (dashboard
-                            // widgets, product/bill/customer tables, etc.), which the one-time passes
-                            // above never see. Watch for new nodes and re-run the translation pass so
-                            // that content is covered too, without having to touch every page's JS.
-                            let translationObserver = null;
-                            let translationObserverTimer = null;
-
-                            function setupAutoTranslateObserver() {
-                                translationObserver = new MutationObserver(() => {
-                                    clearTimeout(translationObserverTimer);
-                                    translationObserverTimer = setTimeout(() => {
-                                        translationObserver.disconnect();
-                                        storeOriginalText();
-                                        applyLanguage(localStorage.getItem('lang') || 'en');
-                                        translationObserver.observe(document.body, { childList: true, subtree: true });
-                                    }, 150);
-                                });
-                                translationObserver.observe(document.body, { childList: true, subtree: true });
-                            }
-
-                            document.addEventListener('DOMContentLoaded', setupAutoTranslateObserver);
-
-                        </script>
-
-                        <% if (typeof user !=='undefined' && user) { %>
-                            <!-- AI Chat Widget -->
-                            <link rel="stylesheet" href="/css/ai-chat.css">
-                            <script src="/js/ai-chat.js" defer></script>
-                            <% } %>
-                                <script src="/js/offlineService.js" defer></script>
-                                <script src="/js/syncStatus.js" defer></script>
+            window.addEventListener('popstate', function(e) {
+                loadPage(window.location.pathname, false);
+            });
+        });
+    </script>
 </body>
-
 </html>

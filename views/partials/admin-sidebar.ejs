@@ -1,0 +1,76 @@
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h3><i class="fas fa-shield-alt"></i> Admin Panel</h3>
+        <div class="shop-name">
+            <i class="fas fa-user-shield"></i>
+            <%= (typeof admin !== 'undefined' && admin && admin.username) ? admin.username : 'Super Admin' %>
+        </div>
+    </div>
+    
+    <ul class="sidebar-menu">
+        <!-- Admin Dashboard -->
+        <li class="<%= currentPath === '/admin/dashboard' ? 'active' : '' %>">
+            <a href="/admin/dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a>
+        </li>
+        
+        <div class="menu-divider"></div>
+        
+        <!-- Manage Shops -->
+        <li class="<%= currentPath.startsWith('/admin/shops') ? 'active' : '' %>">
+            <a href="/admin/shops"><i class="fas fa-store"></i> <span>Manage Shops</span></a>
+        </li>
+        
+        <!-- Manage Users -->
+        <li class="<%= currentPath.startsWith('/admin/users') ? 'active' : '' %>">
+            <a href="/admin/users"><i class="fas fa-users-cog"></i> <span>Manage Users</span></a>
+        </li>
+
+        <div class="menu-divider"></div>
+
+        <!-- Active Subscriptions -->
+        <li class="<%= currentPath.startsWith('/admin/active-subscriptions') ? 'active' : '' %>">
+            <a href="/admin/active-subscriptions"><i class="fas fa-check-circle"></i> <span>Active Subscriptions</span></a>
+        </li>
+
+        <!-- Pending Payments -->
+        <li class="<%= currentPath.startsWith('/admin/pending-payments') ? 'active' : '' %>">
+            <a href="/admin/pending-payments"><i class="fas fa-hourglass-half"></i> <span>Pending Payments</span></a>
+        </li>
+
+        <!-- Business Types & Modules -->
+        <li class="<%= currentPath.startsWith('/admin/business-types') ? 'active' : '' %>">
+            <a href="/admin/business-types"><i class="fas fa-briefcase"></i> <span>Business Types</span></a>
+        </li>
+
+        <!-- Plans Management -->
+        <li class="<%= currentPath.startsWith('/admin/plans') ? 'active' : '' %>">
+            <a href="/admin/plans"><i class="fas fa-layer-group"></i> <span>Plans Management</span></a>
+        </li>
+        
+        <div class="menu-divider"></div>
+        
+        <!-- Feedback -->
+        <li class="<%= currentPath.startsWith('/admin/feedback') ? 'active' : '' %>">
+            <a href="/admin/feedback"><i class="fas fa-comment-dots"></i> <span>Feedback</span></a>
+        </li>
+        
+        <!-- Roles & Permissions -->
+        <li class="<%= currentPath.startsWith('/admin/roles') ? 'active' : '' %>">
+            <a href="/admin/roles"><i class="fas fa-lock"></i> <span>Roles & Perms</span></a>
+        </li>
+
+        <div class="menu-divider"></div>
+        
+        <li>
+            <a href="/" target="_blank"><i class="fas fa-external-link-alt"></i> <span>View Website</span></a>
+        </li>
+        <li>
+            <a href="/logout" style="color: #f87171;"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a>
+        </li>
+    </ul>
+    
+    <div class="sidebar-footer">
+        <small>&copy; <%= new Date().getFullYear() %> Manage Hub Admin</small>
+    </div>
+</div>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>

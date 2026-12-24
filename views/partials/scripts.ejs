@@ -1,0 +1,119 @@
+<!-- ============================================================
+     CORE LIBRARIES — Loaded ONCE, always available
+     ============================================================ -->
+
+<!-- 1. jQuery MUST be first -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+<!-- 2. Translations -->
+<script src="/js/translations.js"></script>
+
+<!-- 3. DataTables CSS + JS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<!-- <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.bootstrap5.min.js"></script> -->
+
+<!-- ============================================================
+     THEME & LANGUAGE SCRIPTS
+     ============================================================ -->
+<script>
+    // Theme Toggle
+    function toggleTheme() {
+        const html = document.documentElement;
+        const currentTheme = html.getAttribute('data-theme');
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        html.setAttribute('data-theme', newTheme);
+        html.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        const themeBtn = document.querySelector('button[onclick="toggleTheme()"]');
+        if (themeBtn) themeBtn.textContent = newTheme === 'light' ? '🌓 Dark' : '🌓 Light';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const savedTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const themeBtn = document.querySelector('button[onclick="toggleTheme()"]');
+        if (themeBtn) themeBtn.textContent = savedTheme === 'light' ? '🌓 Dark' : '🌓 Light';
+    });
+
+    // UI Zoom
+    function applyUiZoom(zoom) {
+        document.documentElement.style.zoom = zoom + '%';
+    }
+    window.setUiZoom = function (zoom) {
+        localStorage.setItem('uiZoom', zoom);
+        applyUiZoom(zoom);
+    };
+
+    // Language Toggle
+    function applyLanguage(lang) {
+        const dict = translations[lang];
+        document.querySelectorAll('button,a,span,p,div,h1,h2,h3,h4,h5,label,th,td')
+            .forEach(el => {
+                if (el.children.length > 0) return;
+                const original = el.dataset.original;
+                if (!original) return;
+                const target = lang === 'en' ? original : (dict[original] || original);
+                if (el.textContent !== target) el.textContent = target;
+            });
+    }
+
+    function toggleLanguage() {
+        let lang = localStorage.getItem('lang') || 'en';
+        lang = lang === 'en' ? 'ur' : 'en';
+        localStorage.setItem('lang', lang);
+        applyLanguage(lang);
+        const langText = document.getElementById('langText');
+        if (langText) langText.innerText = lang === 'en' ? 'اردو' : 'English';
+    }
+
+    function storeOriginalText() {
+        const dict = translations.ur;
+        document.querySelectorAll('button,a,span,p,div,h1,h2,h3,h4,h5,label,th,td')
+            .forEach(el => {
+                if (el.children.length > 0) return;
+                const current = el.textContent.trim().replace(/\s+/g, ' ');
+                if (!current) return;
+                const prevOriginal = el.dataset.original;
+                const isOwnTranslation = prevOriginal &&
+                    (current === prevOriginal || current === (dict[prevOriginal] || prevOriginal));
+                if (!prevOriginal || !isOwnTranslation) {
+                    el.dataset.original = current;
+                }
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        storeOriginalText();
+        const lang = localStorage.getItem('lang') || 'en';
+        applyLanguage(lang);
+        const langText = document.getElementById('langText');
+        if (langText) langText.innerText = lang === 'en' ? 'اردو' : 'English';
+    });
+
+    // Auto Translate for dynamic content
+    let translationObserver = null;
+    let translationObserverTimer = null;
+
+    function setupAutoTranslateObserver() {
+        translationObserver = new MutationObserver(() => {
+            clearTimeout(translationObserverTimer);
+            translationObserverTimer = setTimeout(() => {
+                translationObserver.disconnect();
+                storeOriginalText();
+                applyLanguage(localStorage.getItem('lang') || 'en');
+                translationObserver.observe(document.body, { childList: true, subtree: true });
+            }, 150);
+        });
+        translationObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    document.addEventListener('DOMContentLoaded', setupAutoTranslateObserver);
+</script>
+
+<!-- ============================================================
+     SYNC & OFFLINE
+     ============================================================ -->
+<script src="/js/offlineService.js" defer></script>
+<script src="/js/syncStatus.js" defer></script>

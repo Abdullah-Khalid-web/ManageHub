@@ -1,26 +1,22 @@
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../db');
+const crypto = require('crypto');
 const { requirePermissionOrAdmin } = require('../middleware/roleAuth');
 
-// Helper function to generate UUID
-const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-        const r = Math.random() * 16 | 0;
-        const v = c === 'x' ? r : (r & 0x3 | 0x8);
-        return v.toString(16);
-    });
-};
+// Helper: Generate normal UUID String
+const generateUUID = () => crypto.randomUUID();
 
-// Middleware to get shop details
+// Middleware to get shop details (FIXED)
 const getShopDetails = async (req, res, next) => {
     if (!req.session.shopId) {
         return res.status(403).json({ success: false, message: 'Shop not identified' });
     }
 
     try {
+        // FIXED: Removed UUID_TO_BIN
         const [shops] = await pool.execute(
-            'SELECT * FROM shops WHERE id = UUID_TO_BIN(?)',
+            'SELECT * FROM shops WHERE id = ?',
             [req.session.shopId]
         );
 
@@ -32,7 +28,7 @@ const getShopDetails = async (req, res, next) => {
             id: req.session.shopId,
             name: shops[0].name || 'My Shop',
             logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
-            currency: shops[0].currency || '₹',
+            currency: shops[0].currency || 'PKR',
             primary_color: shops[0].primary_color || '#007bff',
             secondary_color: shops[0].secondary_color || '#6c757d'
         };
@@ -43,10 +39,7 @@ const getShopDetails = async (req, res, next) => {
         return res.status(500).json({
             success: false,
             message: 'Internal server error',
-            details: (err && err.message) ? err.message : String(err),
-            errName: err && err.name,
-            errCode: err && err.code,
-            errStack: err && err.stack ? String(err.stack).split('\n').slice(0, 4) : undefined
+            details: err.message
         });
     }
 };
@@ -58,33 +51,28 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
         const limit = 10;
         const offset = (page - 1) * limit;
 
-        // Get bills with item counts
+        // FIXED: Removed BIN_TO_UUID
         const [bills] = await pool.execute(`
-            SELECT b.*, 
-                   COUNT(bi.id) as item_count,
-                   BIN_TO_UUID(b.id) as bill_id_str,
-                   BIN_TO_UUID(b.shop_id) as shop_id_str,
-                   BIN_TO_UUID(b.created_by) as created_by_str
+            SELECT b.*, COUNT(bi.id) as item_count
             FROM bills b
             LEFT JOIN bill_items bi ON b.id = bi.bill_id
-            WHERE b.shop_id = UUID_TO_BIN(?)
+            WHERE b.shop_id = ?
             GROUP BY b.id
             ORDER BY b.created_at DESC
             LIMIT ? OFFSET ?
         `, [req.shop.id, limit, offset]);
 
-        // Get total count for pagination
         const [[{ total }]] = await pool.execute(`
             SELECT COUNT(*) as total FROM bills 
-            WHERE shop_id = UUID_TO_BIN(?)
+            WHERE shop_id = ?
         `, [req.shop.id]);
 
         const totalPages = Math.ceil(total / limit);
 
-        // Get products with stock information
+        // FIXED: Removed BIN_TO_UUID
         const [products] = await pool.execute(`
             SELECT 
-                BIN_TO_UUID(p.id) as id,
+                p.id,
                 p.name,
                 p.sku,
                 COALESCE(i.selling_price, 0) as selling_price,
@@ -93,7 +81,7 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
                 p.status
             FROM products p
             LEFT JOIN inventory i ON p.id = i.product_id
-            WHERE p.shop_id = UUID_TO_BIN(?)
+            WHERE p.shop_id = ?
             AND COALESCE(i.current_quantity, 0) > 0
             AND p.status = 'active'
             ORDER BY p.name
@@ -117,24 +105,13 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
 });
 
 // POST /bills - Create new bill
-// POST /bills - Create new bill
 router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, async (req, res) => {
-    console.log('Received bill creation request:', {
-        body: req.body,
-        shopId: req.shop.id,
-        userId: req.session.userId
-    });
-
+    console.log('Received bill creation request:', { body: req.body, shopId: req.shop.id });
     const userId = req.session.userId;
     const { customer_name, customer_phone, payment_method, paid_amount, notes, items, tax_amount } = req.body;
 
-    // Validate required fields
     if (!items || !Array.isArray(items) || items.length === 0) {
-        console.error('No items in transaction');
-        return res.status(400).json({
-            success: false,
-            message: 'No items in transaction'
-        });
+        return res.status(400).json({ success: false, message: 'No items in transaction' });
     }
 
     let connection;
@@ -142,80 +119,44 @@ router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, async
         connection = await pool.getConnection();
         await connection.beginTransaction();
 
-        console.log('Transaction started, validating products and stock...');
-        console.log('Items received:', JSON.stringify(items, null, 2));
+        // FIXED: Removed UUID_TO_BIN from placeholders
+        const productIds = items.map(item => item.productId).filter(id => id && id.length === 36);
+        if (productIds.length === 0) throw new Error('No valid product IDs found.');
 
-        // Filter valid product IDs (UUID strings)
-        const productIds = items
-            .map(item => item.productId)
-            .filter(id => id && typeof id === 'string' && id.length === 36); // UUID validation
-
-        console.log('Valid product IDs:', productIds);
-
-        if (productIds.length === 0) {
-            throw new Error('No valid product IDs found in transaction items. Please ensure products are selected correctly.');
-        }
-
-        // Get all products at once for validation
-        const placeholders = productIds.map(() => 'UUID_TO_BIN(?)').join(',');
+        const placeholders = productIds.map(() => '?').join(',');
+        
+        // FIXED: Removed BIN_TO_UUID
         const [products] = await connection.execute(`
-            SELECT
-                BIN_TO_UUID(p.id) as id_str,
-                p.id,
-                p.name,
-                COALESCE(i.current_quantity, 0) as quantity,
-                COALESCE(i.selling_price, 0) as selling_price
+            SELECT p.id, p.name, COALESCE(i.current_quantity, 0) as quantity, COALESCE(i.selling_price, 0) as selling_price
             FROM products p
             LEFT JOIN inventory i ON p.id = i.product_id
             WHERE p.id IN (${placeholders})
-            AND p.shop_id = UUID_TO_BIN(?)
+            AND p.shop_id = ?
             AND p.status = 'active'
         `, [...productIds, req.shop.id]);
 
-        console.log('Found products in database:', products);
+        if (products.length === 0) throw new Error('No valid products found.');
 
-        if (products.length === 0) {
-            throw new Error('No valid products found in database. Please check product selection.');
-        }
-
-        // Create a map for easy lookup
         const productMap = new Map();
-        products.forEach(product => {
-            productMap.set(product.id_str, {
-                id: product.id,
-                name: product.name,
-                quantity: product.quantity,
-                selling_price: product.selling_price
-            });
-        });
+        products.forEach(p => productMap.set(p.id, p));
 
-        // Validate all items exist and have sufficient stock
         const saleItems = items.filter(item => item.type === 'sale');
         for (const item of saleItems) {
             const product = productMap.get(item.productId);
-
-            if (!product) {
-                throw new Error(`Product not found: "${item.name}" (ID: ${item.productId}). The product may have been deleted or is inactive.`);
-            }
-
-            if (product.quantity < item.quantity) {
-                throw new Error(`Insufficient stock for ${item.name}. Available: ${product.quantity}, Requested: ${item.quantity}`);
-            }
-            console.log(`Stock validation passed for ${item.name}: ${product.quantity} available`);
+            if (!product) throw new Error(`Product not found: ${item.name}`);
+            if (product.quantity < item.quantity) throw new Error(`Insufficient stock for ${item.name}. Available: ${product.quantity}`);
         }
 
         // Calculate totals
         const salesSubtotal = saleItems.reduce((sum, item) => {
             const product = productMap.get(item.productId);
-            const price = product ? product.selling_price : item.price;
-            return sum + (price * item.quantity);
+            return sum + ((product ? product.selling_price : item.price) * item.quantity);
         }, 0);
 
         const returnItems = items.filter(item => item.type === 'return');
         const returnsSubtotal = returnItems.reduce((sum, item) => {
             const product = productMap.get(item.productId);
-            const price = product ? product.selling_price : item.price;
-            return sum + (price * item.quantity);
+            return sum + ((product ? product.selling_price : item.price) * item.quantity);
         }, 0);
 
         const totalDiscount = items.reduce((sum, item) => sum + (item.discount || 0), 0);
@@ -223,125 +164,47 @@ router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, async
         const total = salesSubtotal - returnsSubtotal - totalDiscount + tax;
         const due = total - (parseFloat(paid_amount) || 0);
 
-        console.log('Calculated totals:', {
-            salesSubtotal,
-            returnsSubtotal,
-            totalDiscount,
-            tax,
-            total,
-            due
-        });
-
-        // Generate bill number
         const billNumber = 'INV-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
         const billId = generateUUID();
 
-        // Insert bill
+        // FIXED: Removed UUID_TO_BIN
         await connection.execute(`
             INSERT INTO bills
-            (id, shop_id, bill_number, customer_name, customer_phone,
-             subtotal, tax, total_amount, paid_amount, due_amount,
-             payment_method, notes, created_by, created_at)
-            VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UUID_TO_BIN(?), NOW())
+            (id, shop_id, bill_number, customer_name, customer_phone, subtotal, tax, total_amount, paid_amount, due_amount, payment_method, notes, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         `, [
-            billId,
-            req.shop.id,
-            billNumber,
-            customer_name || 'Walk-in Customer',
-            customer_phone || '',
-            salesSubtotal - returnsSubtotal,
-            tax,
-            total,
-            paid_amount || 0,
-            due,
-            payment_method || 'cash',
-            notes || '',
-            userId || null
+            billId, req.shop.id, billNumber, customer_name || 'Walk-in Customer',
+            customer_phone || '', salesSubtotal - returnsSubtotal, tax, total,
+            paid_amount || 0, due, payment_method || 'cash', notes || '', userId || null
         ]);
 
-        console.log('Bill created with ID:', billId);
-
-        // Insert bill items and update inventory
         for (const item of items) {
             const product = productMap.get(item.productId);
             const unitPrice = product ? product.selling_price : item.price;
             const itemTotal = (unitPrice * item.quantity) - (item.discount || 0);
-            const itemTax = (unitPrice * item.quantity) * 0.1;
-            
             const billItemId = generateUUID();
 
-            // Insert bill item
+            // FIXED: Removed UUID_TO_BIN
             await connection.execute(`
                 INSERT INTO bill_items
                 (id, shop_id, bill_id, product_id, quantity, unit_price, total_price, created_at)
-                VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), UUID_TO_BIN(?), UUID_TO_BIN(?), ?, ?, ?, NOW())
-            `, [
-                billItemId,
-                req.shop.id,
-                billId,
-                item.productId,
-                item.quantity,
-                unitPrice,
-                itemTotal
-            ]);
+                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+            `, [billItemId, req.shop.id, billId, item.productId, item.quantity, unitPrice, itemTotal]);
 
-            console.log(`Inserted bill item: ${item.name} (Database ID: ${item.productId}, Type: ${item.type})`);
-
-            // Update inventory
             if (item.type === 'sale') {
                 await connection.execute(`
-                    UPDATE inventory
-                    SET current_quantity = current_quantity - ?,
-                        updated_at = NOW()
-                    WHERE product_id = UUID_TO_BIN(?)
-                    AND shop_id = UUID_TO_BIN(?)
+                    UPDATE inventory SET current_quantity = current_quantity - ?, updated_at = NOW()
+                    WHERE product_id = ? AND shop_id = ?
                 `, [item.quantity, item.productId, req.shop.id]);
-                console.log(`Updated stock for sale: ${item.name} -${item.quantity}`);
             } else if (item.type === 'return') {
                 await connection.execute(`
-                    UPDATE inventory
-                    SET current_quantity = current_quantity + ?,
-                        updated_at = NOW()
-                    WHERE product_id = UUID_TO_BIN(?)
-                    AND shop_id = UUID_TO_BIN(?)
+                    UPDATE inventory SET current_quantity = current_quantity + ?, updated_at = NOW()
+                    WHERE product_id = ? AND shop_id = ?
                 `, [item.quantity, item.productId, req.shop.id]);
-                console.log(`Updated stock for return: ${item.name} +${item.quantity}`);
             }
         }
 
         await connection.commit();
-        console.log('Transaction committed successfully');
-
-        // Get the complete bill details for response
-        const [[billDetails]] = await connection.execute(
-            `SELECT
-                BIN_TO_UUID(id) as id_str,
-                bill_number,
-                customer_name,
-                customer_phone,
-                subtotal,
-                tax,
-                total_amount,
-                paid_amount,
-                due_amount,
-                payment_method,
-                notes,
-                created_at
-             FROM bills
-             WHERE id = UUID_TO_BIN(?)`,
-            [billId]
-        );
-
-        const [billItems] = await connection.execute(
-            `SELECT
-                BIN_TO_UUID(product_id) as product_id_str,
-                quantity,
-                unit_price,
-                total_price
-             FROM bill_items
-             WHERE bill_id = UUID_TO_BIN(?)`,
-            [billId]
-        );
 
         res.json({
             success: true,
@@ -364,142 +227,83 @@ router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, async
             },
             billItems: items.map(item => {
                 const product = productMap.get(item.productId);
-                const unitPrice = product ? product.selling_price : item.price;
                 return {
                     product_name: item.name,
                     quantity: item.quantity,
-                    unit_price: unitPrice,
+                    unit_price: product ? product.selling_price : item.price,
                     discount: item.discount || 0,
-                    total_price: (unitPrice * item.quantity) - (item.discount || 0),
+                    total_price: (product ? product.selling_price * item.quantity : item.price * item.quantity) - (item.discount || 0),
                     item_type: item.type
                 };
             }),
             message: 'Transaction completed successfully'
         });
     } catch (err) {
-        if (connection) {
-            await connection.rollback();
-            console.error('Transaction rolled back due to error:', err);
-        }
-
+        if (connection) await connection.rollback();
         console.error('Error creating bill:', err);
-
-        res.status(500).json({
-            success: false,
-            message: err.message
-        });
+        res.status(500).json({ success: false, message: err.message });
     } finally {
-        if (connection) {
-            connection.release();
-            console.log('Database connection released');
-        }
+        if (connection) connection.release();
     }
 });
 
-// GET /bills/search - Search bills by customer or bill number
+// GET /bills/search - Search bills
 router.get('/search', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
     try {
         const { query, type } = req.query;
-
-        if (!query) {
-            return res.json({ success: true, bills: [] });
-        }
+        if (!query) return res.json({ success: true, bills: [] });
 
         let searchQuery = '';
         let params = [req.shop.id];
 
         if (type === 'customer') {
+            // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
             searchQuery = `
-                SELECT 
-                    b.*,
-                    COUNT(bi.id) as item_count,
-                    BIN_TO_UUID(b.id) as bill_id_str
-                FROM bills b
-                LEFT JOIN bill_items bi ON b.id = bi.bill_id
-                WHERE b.shop_id = UUID_TO_BIN(?)
-                AND (b.customer_name LIKE ? OR b.customer_phone LIKE ?)
-                GROUP BY b.id
-                ORDER BY b.created_at DESC
-                LIMIT 10
+                SELECT b.*, COUNT(bi.id) as item_count
+                FROM bills b LEFT JOIN bill_items bi ON b.id = bi.bill_id
+                WHERE b.shop_id = ? AND (b.customer_name LIKE ? OR b.customer_phone LIKE ?)
+                GROUP BY b.id ORDER BY b.created_at DESC LIMIT 10
             `;
             params.push(`%${query}%`, `%${query}%`);
         } else if (type === 'bill') {
             searchQuery = `
-                SELECT 
-                    b.*,
-                    COUNT(bi.id) as item_count,
-                    BIN_TO_UUID(b.id) as bill_id_str
-                FROM bills b
-                LEFT JOIN bill_items bi ON b.id = bi.bill_id
-                WHERE b.shop_id = UUID_TO_BIN(?)
-                AND b.bill_number LIKE ?
-                GROUP BY b.id
-                ORDER BY b.created_at DESC
-                LIMIT 10
+                SELECT b.*, COUNT(bi.id) as item_count
+                FROM bills b LEFT JOIN bill_items bi ON b.id = bi.bill_id
+                WHERE b.shop_id = ? AND b.bill_number LIKE ?
+                GROUP BY b.id ORDER BY b.created_at DESC LIMIT 10
             `;
             params.push(`%${query}%`);
         }
 
         const [bills] = await pool.execute(searchQuery, params);
-
         res.json({ success: true, bills });
     } catch (err) {
-        console.error('Error searching bills:', err);
         res.status(500).json({ success: false, message: 'Failed to search bills' });
     }
 });
 
-// GET /bills/:id/items - Get bill items for return
+// GET /bills/:id/items - Get bill items
 router.get('/:id/items', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
     try {
         const billId = req.params.id;
 
+        // FIXED: Removed UUID_TO_BIN and BIN_TO_UUID
         const [items] = await pool.execute(`
-            SELECT
-                bi.*,
-                BIN_TO_UUID(bi.product_id) as product_id_str,
-                p.sku,
-                COALESCE(i.current_quantity, 0) as current_stock,
-                p.brand
+            SELECT bi.*, p.sku, COALESCE(i.current_quantity, 0) as current_stock, p.brand
             FROM bill_items bi
             LEFT JOIN products p ON bi.product_id = p.id
             LEFT JOIN inventory i ON p.id = i.product_id
-            WHERE bi.bill_id = UUID_TO_BIN(?)
-            AND bi.shop_id = UUID_TO_BIN(?)
+            WHERE bi.bill_id = ? AND bi.shop_id = ?
         `, [billId, req.shop.id]);
 
         const [[bill]] = await pool.execute(`
-            SELECT
-                BIN_TO_UUID(id) as id_str,
-                bill_number,
-                customer_name,
-                customer_phone,
-                subtotal,
-                tax,
-                total_amount,
-                paid_amount,
-                due_amount,
-                payment_method,
-                notes,
-                created_at
-            FROM bills
-            WHERE id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            SELECT id, bill_number, customer_name, customer_phone, subtotal, tax, total_amount, paid_amount, due_amount, payment_method, notes, created_at
+            FROM bills WHERE id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
-        res.json({
-            success: true,
-            bill: {
-                ...bill,
-                items: items
-            }
-        });
+        res.json({ success: true, bill: { ...bill, items: items } });
     } catch (err) {
-        console.error('Error fetching bill items:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to load bill items'
-        });
+        res.status(500).json({ success: false, message: 'Failed to load bill items' });
     }
 });
 
@@ -508,71 +312,35 @@ router.get('/:id', requirePermissionOrAdmin('bills.view'), getShopDetails, async
     try {
         const billId = req.params.id;
 
+        // FIXED: Removed UUID_TO_BIN and BIN_TO_UUID
         const [[bill]] = await pool.execute(`
-            SELECT
-                BIN_TO_UUID(id) as id_str,
-                bill_number,
-                customer_name,
-                customer_phone,
-                subtotal,
-                tax,
-                total_amount,
-                paid_amount,
-                due_amount,
-                payment_method,
-                notes,
-                created_at
-            FROM bills
-            WHERE id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            SELECT id, bill_number, customer_name, customer_phone, subtotal, tax, total_amount, paid_amount, due_amount, payment_method, notes, created_at
+            FROM bills WHERE id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
         const [items] = await pool.execute(`
-            SELECT
-                BIN_TO_UUID(product_id) as product_id_str,
-                quantity,
-                unit_price,
-                total_price
-            FROM bill_items
-            WHERE bill_id = UUID_TO_BIN(?)
-            AND shop_id = UUID_TO_BIN(?)
+            SELECT product_id, quantity, unit_price, total_price
+            FROM bill_items WHERE bill_id = ? AND shop_id = ?
         `, [billId, req.shop.id]);
 
-        res.json({
-            success: true,
-            bill,
-            items,
-            shop: {
-                currency: req.shop.currency,
-                logo: req.shop.logo,
-                name: req.shop.name
-            }
+        res.json({ 
+            success: true, bill, items, 
+            shop: { currency: req.shop.currency, logo: req.shop.logo, name: req.shop.name } 
         });
     } catch (err) {
-        console.error('Error fetching bill details:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to load bill details'
-        });
+        res.status(500).json({ success: false, message: 'Failed to load bill details' });
     }
 });
 
-// GET /bills/api/products - API endpoint for product search
+// GET /bills/api/products
 router.get('/api/products', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
     try {
         const { search } = req.query;
+        // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
         let query = `
-            SELECT 
-                BIN_TO_UUID(p.id) as id,
-                p.name,
-                p.sku,
-                COALESCE(i.selling_price, 0) as price,
-                COALESCE(i.current_quantity, 0) as stock,
-                p.brand
-            FROM products p
-            LEFT JOIN inventory i ON p.id = i.product_id
-            WHERE p.shop_id = UUID_TO_BIN(?)
-            AND p.status = 'active'
+            SELECT p.id, p.name, p.sku, COALESCE(i.selling_price, 0) as price, COALESCE(i.current_quantity, 0) as stock, p.brand
+            FROM products p LEFT JOIN inventory i ON p.id = i.product_id
+            WHERE p.shop_id = ? AND p.status = 'active'
         `;
         let params = [req.shop.id];
 
@@ -582,90 +350,53 @@ router.get('/api/products', requirePermissionOrAdmin('bills.view'), getShopDetai
         }
 
         query += ' ORDER BY p.name LIMIT 20';
-
         const [products] = await pool.execute(query, params);
-
         res.json({ success: true, products });
     } catch (err) {
-        console.error('Error fetching products:', err);
         res.status(500).json({ success: false, message: 'Failed to fetch products' });
     }
 });
 
-// GET /bills/api/customer-bills - Get customer's previous bills
-
+// GET /bills/api/customer-bills
 router.get('/api/customer-bills', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
     try {
         const { phone, name, search } = req.query;
+        if (!phone && !name && !search) return res.json({ success: true, bills: [] });
 
-        if (!phone && !name && !search) {
-            return res.json({ success: true, bills: [] });
-        }
-
+        // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
         let query = `
-            SELECT 
-                b.*,
-                COUNT(bi.id) as item_count,
-                BIN_TO_UUID(b.id) as bill_id_str
-            FROM bills b
-            LEFT JOIN bill_items bi ON b.id = bi.bill_id
-            WHERE b.shop_id = UUID_TO_BIN(?)
+            SELECT b.*, COUNT(bi.id) as item_count
+            FROM bills b LEFT JOIN bill_items bi ON b.id = bi.bill_id
+            WHERE b.shop_id = ?
         `;
         let params = [req.shop.id];
 
-        if (phone) {
-            query += ' AND b.customer_phone LIKE ?';
-            params.push(`%${phone}%`);
-        }
-
-        if (name) {
-            query += ' AND b.customer_name LIKE ?';
-            params.push(`%${name}%`);
-        }
-
-        if (search) {
-            query += ' AND (b.customer_name LIKE ? OR b.customer_phone LIKE ?)';
-            params.push(`%${search}%`, `%${search}%`);
-            // Search by customer name, phone, OR bill number
-            query += ' AND (b.customer_name LIKE ? OR b.customer_phone LIKE ? OR b.bill_number LIKE ?)';
-            params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        if (phone) { query += ' AND b.customer_phone LIKE ?'; params.push(`%${phone}%`); }
+        if (name) { query += ' AND b.customer_name LIKE ?'; params.push(`%${name}%`); }
+        if (search) { 
+            query += ' AND (b.customer_name LIKE ? OR b.customer_phone LIKE ? OR b.bill_number LIKE ?)'; 
+            params.push(`%${search}%`, `%${search}%`, `%${search}%`); 
         }
 
         query += ' GROUP BY b.id ORDER BY b.created_at DESC LIMIT 10';
-
         const [bills] = await pool.execute(query, params);
-
         res.json({ success: true, bills });
     } catch (err) {
-        console.error('Error fetching customer bills:', err);
         res.status(500).json({ success: false, message: 'Failed to fetch customer bills' });
     }
 });
 
-// GET /bills/api/debug-stock - Debug stock information
+// GET /bills/api/debug-stock
 router.get('/api/debug-stock', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
     try {
+        // FIXED: Removed BIN_TO_UUID and UUID_TO_BIN
         const [products] = await pool.execute(`
-            SELECT 
-                BIN_TO_UUID(p.id) as id,
-                p.name,
-                p.sku,
-                COALESCE(i.current_quantity, 0) as stock,
-                COALESCE(i.selling_price, 0) as selling_price
-            FROM products p
-            LEFT JOIN inventory i ON p.id = i.product_id
-            WHERE p.shop_id = UUID_TO_BIN(?)
-            AND p.status = 'active'
-            ORDER BY p.name
+            SELECT p.id, p.name, p.sku, COALESCE(i.current_quantity, 0) as stock, COALESCE(i.selling_price, 0) as selling_price
+            FROM products p LEFT JOIN inventory i ON p.id = i.product_id
+            WHERE p.shop_id = ? AND p.status = 'active' ORDER BY p.name
         `, [req.shop.id]);
-
-        res.json({
-            success: true,
-            products,
-            shopId: req.shop.id
-        });
+        res.json({ success: true, products, shopId: req.shop.id });
     } catch (err) {
-        console.error('Error fetching stock debug info:', err);
         res.status(500).json({ success: false, message: 'Failed to fetch stock info' });
     }
 });

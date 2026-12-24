@@ -1,290 +1,256 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <%- include('partials/admin-head') %>
-    <style>
-        .card {
-            background: var(--sa-white);
-            border-radius: 14px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            border: 1px solid var(--sa-gray-200);
-            margin-bottom: 20px;
-        }
-        .card-header {
-            background: var(--sa-white);
-            padding: 16px 22px;
-            border-bottom: 1px solid var(--sa-gray-100);
-            border-radius: 14px 14px 0 0;
-            font-weight: 700;
-        }
-        .feedback-item {
-            border-bottom: 1px solid var(--sa-gray-200);
-            padding: 1.5rem;
-            transition: background-color 0.2s;
-        }
-        .feedback-item:hover { background-color: var(--sa-gray-50); }
-        .feedback-item:last-child { border-bottom: none; }
-        .rating-stars { color: #fbbf24; }
-        .status-badge-new { background-color: #3b82f6; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
-        .status-badge-read { background-color: #64748b; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
-        .status-badge-replied { background-color: #10b981; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
-        .status-badge-resolved { background-color: #8b5cf6; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
-    </style>
-</head>
-<body>
-    <div class="sa-wrapper">
-        <%- include('partials/admin-sidebar') %>
-        <div class="sa-main">
-            <%- include('partials/admin-topbar') %>
-            <div class="sa-content">
-        <!-- Filters -->
-        <div class="card">
-            <div class="card-body">
-                <div class="status-filter">
-                    <label class="form-label me-2">Filter by Status:</label>
-                    <div class="btn-group" role="group">
-                        <a href="/admin/feedback" class="btn <%= currentStatus === 'all' ? 'btn-primary' : 'btn-outline-primary' %>">All</a>
-                        <a href="/admin/feedback?status=new" class="btn <%= currentStatus === 'new' ? 'btn-primary' : 'btn-outline-primary' %>">New</a>
-                        <a href="/admin/feedback?status=read" class="btn <%= currentStatus === 'read' ? 'btn-primary' : 'btn-outline-primary' %>">Read</a>
-                        <a href="/admin/feedback?status=replied" class="btn <%= currentStatus === 'replied' ? 'btn-primary' : 'btn-outline-primary' %>">Replied</a>
-                        <a href="/admin/feedback?status=resolved" class="btn <%= currentStatus === 'resolved' ? 'btn-primary' : 'btn-outline-primary' %>">Resolved</a>
-                    </div>
+<style>
+    /* Page specific styles */
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card-header { background: #fff; padding: 16px 22px; border-bottom: 1px solid #f1f5f9; border-radius: 14px 14px 0 0; font-weight: 700; }
+    
+    .feedback-item { border-bottom: 1px solid #e2e8f0; padding: 1.5rem; transition: background-color 0.2s; }
+    .feedback-item:hover { background-color: #f8fafc; }
+    .feedback-item:last-child { border-bottom: none; }
+    
+    .rating-stars { color: #fbbf24; }
+    
+    .status-badge-new { background-color: #3b82f6; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .status-badge-read { background-color: #64748b; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .status-badge-replied { background-color: #10b981; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .status-badge-resolved { background-color: #8b5cf6; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+
+    /* Dark Mode */
+    html[data-theme="dark"] .card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .card-header { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    html[data-theme="dark"] .feedback-item { border-color: #334155; }
+    html[data-theme="dark"] .feedback-item:hover { background-color: #334155; }
+    html[data-theme="dark"] .bg-light { background-color: #0f172a !important; }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; margin: 0;">Customer Feedback</h2>
+        <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="card">
+        <div class="card-body">
+            <div class="status-filter">
+                <label class="form-label me-2 fw-bold">Filter by Status:</label>
+                <div class="btn-group" role="group">
+                    <a href="/admin/feedback" class="btn btn-sm <%= currentStatus === 'all' ? 'btn-primary' : 'btn-outline-primary' %>">All</a>
+                    <a href="/admin/feedback?status=new" class="btn btn-sm <%= currentStatus === 'new' ? 'btn-primary' : 'btn-outline-primary' %>">New</a>
+                    <a href="/admin/feedback?status=read" class="btn btn-sm <%= currentStatus === 'read' ? 'btn-primary' : 'btn-outline-primary' %>">Read</a>
+                    <a href="/admin/feedback?status=replied" class="btn btn-sm <%= currentStatus === 'replied' ? 'btn-primary' : 'btn-outline-primary' %>">Replied</a>
+                    <a href="/admin/feedback?status=resolved" class="btn btn-sm <%= currentStatus === 'resolved' ? 'btn-primary' : 'btn-outline-primary' %>">Resolved</a>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Feedback List -->
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-list me-2"></i>
-                    Feedback (<%= feedback.length %> found)
-                </h5>
-            </div>
-            <div class="card-body p-0">
-                <% feedback.forEach(item => { %>
-                <div class="feedback-item">
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="mb-0 fw-semibold"><%= item.subject %></h6>
-                                <span class="badge status-badge-<%= item.status %>">
-                                    <%= item.status.charAt(0).toUpperCase() + item.status.slice(1) %>
-                                </span>
-                            </div>
-                            
-                            <p class="text-muted mb-2"><%= item.message %></p>
-                            
-                            <div class="d-flex align-items-center text-muted small">
-                                <div class="me-3">
-                                    <i class="fas fa-store me-1"></i>
-                                    <strong><%= item.shop_name %></strong>
-                                </div>
-                                <div class="me-3">
-                                    <i class="fas fa-envelope me-1"></i>
-                                    <%= item.shop_email %>
-                                </div>
-                                <% if (item.rating) { %>
-                                <div class="me-3">
-                                    <span class="rating-stars">
-                                        <% for (let i = 1; i <= 5; i++) { %>
-                                        <i class="fas fa-star<%= i > item.rating ? '-half-alt' : '' %>"></i>
-                                        <% } %>
-                                    </span>
-                                    (<%= item.rating %>/5)
-                                </div>
-                                <% } %>
-                                <div>
-                                    <i class="fas fa-clock me-1"></i>
-                                    <%= new Date(item.created_at).toLocaleString() %>
-                                </div>
-                            </div>
-                            
-                            <% if (item.admin_notes) { %>
-                            <div class="mt-2 p-2 bg-light rounded">
-                                <small class="text-muted">
-                                    <strong>Admin Notes:</strong> <%= item.admin_notes %>
-                                </small>
-                            </div>
-                            <% } %>
+    <!-- Feedback List -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-list me-2 text-primary"></i> Feedback List</span>
+            <span class="badge bg-primary"><%= feedback.length %> Found</span>
+        </div>
+        <div class="card-body p-0">
+            <% feedback.forEach(item => { %>
+            <div class="feedback-item">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="mb-0 fw-bold"><%= item.subject %></h6>
+                            <span class="badge status-badge-<%= item.status %>">
+                                <%= item.status.charAt(0).toUpperCase() + item.status.slice(1) %>
+                            </span>
                         </div>
                         
-                        <div class="col-md-4">
-                            <div class="btn-group-vertical w-100">
-                                <% if (item.status === 'new') { %>
-                                <button class="btn btn-outline-primary btn-sm mb-1" onclick="updateFeedbackStatus('<%= item.id %>', 'read')">
-                                    <i class="fas fa-eye me-1"></i>Mark as Read
-                                </button>
-                                <% } %>
-                                
-                                <% if (item.status === 'read') { %>
-                                <button class="btn btn-outline-success btn-sm mb-1" onclick="updateFeedbackStatus('<%= item.id %>', 'replied')">
-                                    <i class="fas fa-reply me-1"></i>Mark as Replied
-                                </button>
-                                <% } %>
-                                
-                                <% if (item.status !== 'resolved') { %>
-                                <button class="btn btn-outline-info btn-sm mb-1" onclick="updateFeedbackStatus('<%= item.id %>', 'resolved')">
-                                    <i class="fas fa-check me-1"></i>Mark as Resolved
-                                </button>
-                                <% } %>
-                                
-                                <button class="btn btn-outline-warning btn-sm mb-1" onclick="addAdminNotes('<%= item.id %>', '<%= item.subject %>')">
-                                    <i class="fas fa-edit me-1"></i>Add Notes
-                                </button>
-
-                                <% if (item.show_on_website) { %>
-                                <button class="btn btn-secondary btn-sm" onclick="toggleFeatured('<%= item.id %>', false)">
-                                    <i class="fas fa-eye-slash me-1"></i>Remove from Website
-                                </button>
-                                <% } else { %>
-                                <button class="btn btn-outline-primary btn-sm" onclick="toggleFeatured('<%= item.id %>', true)" <%= item.rating ? '' : 'disabled title="Needs a star rating to show as a testimonial"' %>>
-                                    <i class="fas fa-globe me-1"></i>Show on Website
-                                </button>
-                                <% } %>
+                        <p class="text-muted mb-3"><%= item.message %></p>
+                        
+                        <div class="d-flex align-items-center text-muted small flex-wrap gap-3">
+                            <div><i class="fas fa-store me-1"></i> <strong><%= item.shop_name %></strong></div>
+                            <div><i class="fas fa-envelope me-1"></i> <%= item.shop_email %></div>
+                            <% if (item.rating) { %>
+                            <div>
+                                <span class="rating-stars">
+                                    <% for (let i = 1; i <= 5; i++) { %>
+                                    <i class="fas fa-star<%= i > item.rating ? '-half-alt' : '' %>"></i>
+                                    <% } %>
+                                </span>
+                                (<%= item.rating %>/5)
                             </div>
+                            <% } %>
+                            <div><i class="fas fa-clock me-1"></i> <%= new Date(item.created_at).toLocaleString() %></div>
                         </div>
-                    </div>
-                </div>
-                <% }); %>
-                
-                <% if (feedback.length === 0) { %>
-                <div class="text-center py-5">
-                    <i class="fas fa-comments fa-3x text-muted mb-3"></i>
-                    <h5>No Feedback Found</h5>
-                    <p class="text-muted">
-                        <% if (currentStatus !== 'all') { %>
-                        No feedback with status "<%= currentStatus %>" found
-                        <% } else { %>
-                        No feedback has been submitted yet
+                        
+                        <% if (item.admin_notes) { %>
+                        <div class="mt-3 p-3 rounded" style="background: #f8fafc; border-left: 3px solid #0ea5e9;">
+                            <small class="text-muted"><strong>Admin Notes:</strong> <%= item.admin_notes %></small>
+                        </div>
                         <% } %>
-                    </p>
-                </div>
-                <% } %>
-            </div>
-        </div>
-            </div>
-        </div>
-    </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="d-flex flex-column gap-2">
+                            <% if (item.status === 'new') { %>
+                            <button class="btn btn-outline-primary btn-sm" onclick="updateFeedbackStatus('<%= item.id %>', 'read')">
+                                <i class="fas fa-eye me-1"></i> Mark as Read
+                            </button>
+                            <% } %>
+                            
+                            <% if (item.status === 'read') { %>
+                            <button class="btn btn-outline-success btn-sm" onclick="updateFeedbackStatus('<%= item.id %>', 'replied')">
+                                <i class="fas fa-reply me-1"></i> Mark as Replied
+                            </button>
+                            <% } %>
+                            
+                            <% if (item.status !== 'resolved') { %>
+                            <button class="btn btn-outline-info btn-sm" onclick="updateFeedbackStatus('<%= item.id %>', 'resolved')">
+                                <i class="fas fa-check me-1"></i> Mark as Resolved
+                            </button>
+                            <% } %>
+                            
+                            <button class="btn btn-outline-warning btn-sm" onclick="addAdminNotes('<%= item.id %>', '<%= item.subject %>')">
+                                <i class="fas fa-edit me-1"></i> Add Notes
+                            </button>
 
-    <!-- Add Admin Notes Modal -->
-    <div class="modal fade sa-modal" id="adminNotesModal" tabindex="-1">
-
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Add Admin Notes</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <form id="adminNotesForm">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Feedback Subject</label>
-                            <input type="text" class="form-control" id="feedbackSubject" readonly>
-                        </div>
-                        <div class="mb-3">
-                            <label for="adminNotes" class="form-label">Admin Notes</label>
-                            <textarea class="form-control" id="adminNotes" name="notes" rows="4" placeholder="Add your notes here..."></textarea>
+                            <% if (item.show_on_website) { %>
+                            <button class="btn btn-secondary btn-sm" onclick="toggleFeatured('<%= item.id %>', false)">
+                                <i class="fas fa-eye-slash me-1"></i> Remove from Website
+                            </button>
+                            <% } else { %>
+                                <% if (item.rating) { %>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="toggleFeatured('<%= item.id %>', true)">
+                                        <i class="fas fa-globe me-1"></i> Show on Website
+                                    </button>
+                                <% } else { %>
+                                    <button class="btn btn-outline-secondary btn-sm" disabled title="Add a star rating first">
+                                        <i class="fas fa-globe me-1"></i> Show on Website
+                                    </button>
+                                    <small class="text-muted">Add a rating to feature this testimonial</small>
+                                <% } %>
+                            <% } %>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save Notes</button>
-                    </div>
-                </form>
+                </div>
             </div>
+            <% }); %>
+            
+            <% if (feedback.length === 0) { %>
+            <div class="text-center py-5">
+                <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                <h5>No Feedback Found</h5>
+                <p class="text-muted">
+                    <% if (currentStatus !== 'all') { %>
+                    No feedback with status "<%= currentStatus %>" found
+                    <% } else { %>
+                    No feedback has been submitted yet
+                    <% } %>
+                </p>
+            </div>
+            <% } %>
         </div>
     </div>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        let currentFeedbackId = null;
-        
-        async function updateFeedbackStatus(feedbackId, status) {
-            const statusText = status.charAt(0).toUpperCase() + status.slice(1);
-            
-            try {
-                const response = await fetch(`/admin/api/feedback/${feedbackId}/status`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ status })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    alert(`Feedback marked as ${statusText}!`);
-                    location.reload();
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                alert('Error: ' + error.message);
+<!-- Add Admin Notes Modal -->
+<div class="modal fade" id="adminNotesModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Admin Notes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="adminNotesForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Feedback Subject</label>
+                        <input type="text" class="form-control" id="feedbackSubject" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="adminNotes" class="form-label">Admin Notes</label>
+                        <textarea class="form-control" id="adminNotes" name="notes" rows="4" placeholder="Add your notes here..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Notes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentFeedbackId = null;
+    
+    async function updateFeedbackStatus(feedbackId, status) {
+        const statusText = status.charAt(0).toUpperCase() + status.slice(1);
+        try {
+            const response = await fetch(`/admin/api/feedback/${feedbackId}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert(`Feedback marked as ${statusText}!`);
+                location.reload();
+            } else {
+                throw new Error(data.message);
             }
+        } catch (error) {
+            alert('Error: ' + error.message);
         }
-        
-        function addAdminNotes(feedbackId, subject) {
-            currentFeedbackId = feedbackId;
-            document.getElementById('feedbackSubject').value = subject;
-            document.getElementById('adminNotes').value = '';
-            new bootstrap.Modal(document.getElementById('adminNotesModal')).show();
+    }
+    
+    function addAdminNotes(feedbackId, subject) {
+        currentFeedbackId = feedbackId;
+        document.getElementById('feedbackSubject').value = subject;
+        document.getElementById('adminNotes').value = '';
+        new bootstrap.Modal(document.getElementById('adminNotesModal')).show();
+    }
+
+    async function toggleFeatured(feedbackId, featured) {
+        try {
+            const response = await fetch(`/admin/api/feedback/${feedbackId}/toggle-featured`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ featured })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                throw new Error(data.message);
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
         }
+    }
 
-        async function toggleFeatured(feedbackId, featured) {
-            try {
-                const response = await fetch(`/admin/api/feedback/${feedbackId}/toggle-featured`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ featured })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    alert(data.message);
-                    location.reload();
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                alert('Error: ' + error.message);
-            }
+    document.getElementById('adminNotesForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const notes = document.getElementById('adminNotes').value;
+        if (!notes.trim()) {
+            alert('Please enter some notes');
+            return;
         }
-
-        document.getElementById('adminNotesForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const notes = document.getElementById('adminNotes').value;
-            
-            if (!notes.trim()) {
-                alert('Please enter some notes');
-                return;
+        try {
+            const response = await fetch(`/admin/api/feedback/${currentFeedbackId}/notes`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notes })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert('Notes saved successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('adminNotesModal')).hide();
+                location.reload();
+            } else {
+                throw new Error(data.message);
             }
-            
-            try {
-                const response = await fetch(`/admin/api/feedback/${currentFeedbackId}/notes`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ notes })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    alert('Notes saved successfully!');
-                    bootstrap.Modal.getInstance(document.getElementById('adminNotesModal')).hide();
-                    location.reload();
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                alert('Error: ' + error.message);
-            }
-        });
-    </script>
-</body>
-</html>
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    });
+</script>

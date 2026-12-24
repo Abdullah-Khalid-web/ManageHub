@@ -1,18 +1,20 @@
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../db');
+const crypto = require('crypto');
 const { requirePermissionOrAdmin } = require('../middleware/roleAuth');
 
-// Middleware to get shop info
+// ==========================================
+// MIDDLEWARE: shop + branch context
+// ==========================================
 const getShopInfo = async (req, res, next) => {
     if (!req.session.userId) {
         return res.status(401).json({ success: false, message: 'Not authenticated' });
     }
 
     try {
-        // Get shop_id from user
         const [users] = await pool.execute(
-            'SELECT BIN_TO_UUID(shop_id) as shop_id FROM users WHERE id = UUID_TO_BIN(?)',
+            'SELECT shop_id, home_branch_id FROM users WHERE id = ?',
             [req.session.userId]
         );
 
@@ -22,183 +24,231 @@ const getShopInfo = async (req, res, next) => {
 
         req.shopId = users[0].shop_id;
 
-        // Get shop details
+        let userHomeBranchId = users[0].home_branch_id || null;
+        if (userHomeBranchId && req.session.branchId !== userHomeBranchId) {
+            req.session.branchId = userHomeBranchId;
+        }
+
+        const isPlatformSuperAdmin =
+            req.session.roleName === 'Super Admin' && !req.shopId;
+
+        req.branchId = isPlatformSuperAdmin ? null : userHomeBranchId;
+
         const [shops] = await pool.execute(
-            'SELECT name, logo, currency, primary_color, secondary_color FROM shops WHERE id = UUID_TO_BIN(?)',
+            'SELECT * FROM shops WHERE id = ?',
             [req.shopId]
         );
 
-        if (shops.length > 0) {
-            req.shop = {
-                id: req.shopId,
-                name: shops[0].name || 'My Shop',
-                logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
-                currency: shops[0].currency || 'PKR',
-                primary_color: shops[0].primary_color || '#007bff',
-                secondary_color: shops[0].secondary_color || '#6c757d'
-            };
-        } else {
-            req.shop = {
-                id: req.shopId,
-                name: 'My Shop',
-                logo: null,
-                currency: 'PKR',
-                primary_color: '#007bff',
-                secondary_color: '#6c757d'
-            };
-        }
+        req.shop = shops[0] ? {
+            id: req.shopId,
+            name: shops[0].name || 'My Shop',
+            logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
+            currency: shops[0].currency || 'PKR',
+            primary_color: shops[0].primary_color || '#e70d8d',
+            secondary_color: shops[0].secondary_color || '#592d86'
+        } : {
+            id: req.shopId, name: 'My Shop', logo: null,
+            currency: 'PKR', primary_color: '#e70d8d', secondary_color: '#592d86'
+        };
+
         next();
     } catch (err) {
         console.error('Error in getShopInfo middleware:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Server error',
-            details: (err && err.message) ? err.message : String(err),
-            errName: err && err.name,
-            errCode: err && err.code,
-            errStack: err && err.stack ? String(err.stack).split('\n').slice(0, 4) : undefined
-        });
+        res.status(500).json({ success: false, message: 'Server error', details: err.message });
     }
 };
 
-// Common expense categories
+// ==========================================
+// HELPER: branch filter
+// ==========================================
+function applyBranchFilter(req, alias = '') {
+    const prefix = alias ? `${alias}.` : '';
+    if (req.branchId) {
+        return { clause: ` AND ${prefix}branch_id = ?`, params: [req.branchId] };
+    }
+    return { clause: '', params: [] };
+}
+
 const EXPENSE_CATEGORIES = [
-    'Electricity',
-    'Water',
-    'Gas',
-    'Internet',
-    'Rent',
-    'Salaries',
-    'Tea & Refreshments',
-    'Office Supplies',
-    'Maintenance',
-    'Transportation',
-    'Marketing',
-    'Taxes',
-    'Insurance',
-    'Other'
+    'Electricity', 'Water', 'Gas', 'Internet', 'Rent', 'Salaries',
+    'Tea & Refreshments', 'Office Supplies', 'Maintenance', 'Transportation',
+    'Marketing', 'Taxes', 'Insurance', 'Other'
 ];
 
-// GET expenses page
+// ==========================================
+// GET /expenses — page shell (no row data here)
+// ==========================================
 router.get('/', requirePermissionOrAdmin('expenses.view'), getShopInfo, async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = 10;
-        const offset = (page - 1) * limit;
-        
-        const { category, date_from, date_to, payment_method } = req.query;
+        const bf = applyBranchFilter(req);
 
-        let whereClause = 'WHERE e.shop_id = UUID_TO_BIN(?)';
-        const queryParams = [req.shopId];
-
-        if (category && category !== 'all') {
-            whereClause += ' AND e.category = ?';
-            queryParams.push(category);
-        }
-
-        if (date_from) {
-            whereClause += ' AND e.expense_date >= ?';
-            queryParams.push(date_from);
-        }
-
-        if (date_to) {
-            whereClause += ' AND e.expense_date <= ?';
-            queryParams.push(date_to);
-        }
-
-        if (payment_method && payment_method !== 'all') {
-            whereClause += ' AND e.payment_method = ?';
-            queryParams.push(payment_method);
-        }
-
-        // Get expenses with user information
-        const [expenses] = await pool.execute(
-            `SELECT 
-                BIN_TO_UUID(e.id) as id,
-                e.category,
-                e.description,
-                e.amount,
-                e.expense_date,
-                e.payment_method,
-                e.receipt_number,
-                e.created_at,
-                BIN_TO_UUID(u.id) as created_by_id,
-                u.name as created_by_name
-             FROM expenses e
-             LEFT JOIN users u ON e.created_by = u.id
-             ${whereClause}
-             ORDER BY e.expense_date DESC, e.created_at DESC
-             LIMIT ? OFFSET ?`,
-            [...queryParams, limit, offset]
-        );
-
-        // Get total count for pagination
-        const [countResult] = await pool.execute(
-            `SELECT COUNT(*) as total FROM expenses e ${whereClause}`,
-            queryParams
-        );
-        const total = countResult[0].total;
-        const totalPages = Math.ceil(total / limit);
-
-        // Get summary statistics
+        // Summary stats only — rows are loaded via /datatables
         const [allTimeSummary] = await pool.execute(
-            `SELECT COALESCE(SUM(amount), 0) as total
-             FROM expenses
-             WHERE shop_id = UUID_TO_BIN(?)`,
-            [req.shopId]
+            `SELECT COALESCE(SUM(amount), 0) AS total FROM expenses 
+             WHERE shop_id = ?${bf.clause}`,
+            [req.shopId, ...bf.params]
         );
 
         const [todaySummary] = await pool.execute(
-            `SELECT COALESCE(SUM(amount), 0) as total
-             FROM expenses
-             WHERE shop_id = UUID_TO_BIN(?) AND expense_date = CURDATE()`,
-            [req.shopId]
+            `SELECT COALESCE(SUM(amount), 0) AS total FROM expenses 
+             WHERE shop_id = ?${bf.clause} AND expense_date = CURDATE()`,
+            [req.shopId, ...bf.params]
         );
 
         const [monthSummary] = await pool.execute(
-            `SELECT COALESCE(SUM(amount), 0) as total 
-             FROM expenses 
-             WHERE shop_id = UUID_TO_BIN(?) 
-             AND YEAR(expense_date) = YEAR(CURDATE()) 
-             AND MONTH(expense_date) = MONTH(CURDATE())`,
-            [req.shopId]
+            `SELECT COALESCE(SUM(amount), 0) AS total FROM expenses 
+             WHERE shop_id = ?${bf.clause} 
+               AND YEAR(expense_date) = YEAR(CURDATE())
+               AND MONTH(expense_date) = MONTH(CURDATE())`,
+            [req.shopId, ...bf.params]
+        );
+
+        const [countResult] = await pool.execute(
+            `SELECT COUNT(*) AS total FROM expenses 
+             WHERE shop_id = ?${bf.clause}`,
+            [req.shopId, ...bf.params]
         );
 
         res.render('expenses/index', {
             title: 'Shop Expenses',
-            expenses,
             categories: EXPENSE_CATEGORIES,
-            currentPage: page,
-            totalPages,
             totalExpenses: allTimeSummary[0].total,
-            totalRecords: total,
             todayTotal: todaySummary[0].total,
             monthTotal: monthSummary[0].total,
-            shop: req.shop || {},
-            filters: { category, date_from, date_to, payment_method }
+            totalRecords: countResult[0].total,
+            shop: req.shop || {}
         });
     } catch (err) {
-        console.error('Error fetching expenses:', err);
+        console.error('Error fetching expenses page:', err);
         res.status(500).render('error', {
             title: 'Error',
-            message: 'An error occurred while fetching expenses'
+            message: 'An error occurred while fetching expenses',
+            shop: req.shop || {}
         });
     }
 });
 
-// POST create new expense
+// ==========================================
+// POST /expenses/datatables — SERVER-SIDE
+// ==========================================
+router.post('/datatables', requirePermissionOrAdmin('expenses.view'), getShopInfo, async (req, res) => {
+    try {
+        const draw   = parseInt(req.body.draw)   || 1;
+        const start  = parseInt(req.body.start)  || 0;
+        const length = parseInt(req.body.length) || 10;
+
+        // Search
+        const searchValue = req.body.search?.value || '';
+
+        // Custom filters (from dropdowns)
+        const filterCategory = req.body.category       || 'all';
+        const filterMethod   = req.body.payment_method || 'all';
+        const filterFrom     = req.body.date_from      || null;
+        const filterTo       = req.body.date_to        || null;
+
+        const bf = applyBranchFilter(req, 'e');
+
+        let whereClause = 'WHERE e.shop_id = ?' + bf.clause;
+        let params = [req.shopId, ...bf.params];
+
+        // Custom filters
+        if (filterCategory !== 'all') {
+            whereClause += ' AND e.category = ?';
+            params.push(filterCategory);
+        }
+        if (filterMethod !== 'all') {
+            whereClause += ' AND e.payment_method = ?';
+            params.push(filterMethod);
+        }
+        if (filterFrom) {
+            whereClause += ' AND e.expense_date >= ?';
+            params.push(filterFrom);
+        }
+        if (filterTo) {
+            whereClause += ' AND e.expense_date <= ?';
+            params.push(filterTo);
+        }
+
+        // Search (description, category, receipt, created_by name)
+        if (searchValue) {
+            whereClause += ' AND (e.description LIKE ? OR e.category LIKE ? OR e.receipt_number LIKE ? OR u.name LIKE ?)';
+            const like = `%${searchValue}%`;
+            params.push(like, like, like, like);
+        }
+
+        // Total (branch-scoped, no filters) — recordsTotal
+        const [totalRows] = await pool.execute(
+            `SELECT COUNT(*) AS total FROM expenses e
+             WHERE e.shop_id = ?${bf.clause}`,
+            [req.shopId, ...bf.params]
+        );
+        const totalRecords = totalRows[0].total;
+
+        // Filtered — recordsFiltered
+        const [filteredRows] = await pool.execute(
+            `SELECT COUNT(*) AS total 
+             FROM expenses e
+             LEFT JOIN users u ON e.created_by = u.id
+             ${whereClause}`,
+            params
+        );
+        const filteredRecords = filteredRows[0].total;
+
+        // Sorting
+        const columns = [
+            'e.expense_date',   // 0 Date
+            'e.category',       // 1 Category
+            'e.description',    // 2 Description
+            'e.amount',         // 3 Amount
+            'e.payment_method', // 4 Payment
+            'u.name',           // 5 Added By
+            'e.receipt_number', // 6 Receipt
+            'e.id'              // 7 Actions (not sortable)
+        ];
+
+        let orderBy = 'ORDER BY e.expense_date DESC, e.created_at DESC';
+        if (req.body.order && req.body.order[0]) {
+            const idx = parseInt(req.body.order[0].column);
+            const dir = req.body.order[0].dir?.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+            if (columns[idx] && idx !== 7) {
+                orderBy = `ORDER BY ${columns[idx]} ${dir}`;
+            }
+        }
+
+        // Fetch rows
+        const [rows] = await pool.execute(
+            `SELECT 
+                e.id, e.category, e.description, e.amount,
+                e.expense_date, e.payment_method, e.receipt_number,
+                e.created_at, e.branch_id,
+                u.id AS created_by_id, u.name AS created_by_name
+             FROM expenses e
+             LEFT JOIN users u ON e.created_by = u.id
+             ${whereClause}
+             ${orderBy}
+             LIMIT ? OFFSET ?`,
+            [...params, parseInt(length), parseInt(start)]
+        );
+
+        res.json({
+            draw,
+            recordsTotal: totalRecords,
+            recordsFiltered: filteredRecords,
+            data: rows
+        });
+    } catch (err) {
+        console.error('Expenses DataTables error:', err);
+        res.status(500).json({ error: 'Failed to load data' });
+    }
+});
+
+// ==========================================
+// POST /expenses — create
+// ==========================================
 router.post('/', requirePermissionOrAdmin('expenses.create'), getShopInfo, async (req, res) => {
     try {
-        const {
-            category,
-            description,
-            amount,
-            expense_date,
-            payment_method,
-            receipt_number
-        } = req.body;
+        const { category, description, amount, expense_date, payment_method, receipt_number } = req.body;
 
-        // Validation
         if (!category || !description || !amount || !expense_date) {
             return res.status(400).json({
                 success: false,
@@ -206,160 +256,66 @@ router.post('/', requirePermissionOrAdmin('expenses.create'), getShopInfo, async
             });
         }
 
-        if (isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+        const parsedAmount = parseFloat(amount);
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
+            return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
+        }
+        if (!EXPENSE_CATEGORIES.includes(category)) {
+            return res.status(400).json({ success: false, message: 'Invalid category' });
+        }
+
+        const branchId = req.branchId || req.session.branchId || null;
+        if (!branchId) {
             return res.status(400).json({
                 success: false,
-                message: 'Amount must be a positive number'
+                message: 'No active branch context. Please select a branch first.'
             });
         }
 
+        const expenseId = crypto.randomUUID();
+
         await pool.execute(
             `INSERT INTO expenses 
-             (id, shop_id, category, description, amount, expense_date, payment_method, receipt_number, created_by)
-             VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(?), ?, ?, ?, ?, ?, ?, UUID_TO_BIN(?))`,
+             (id, shop_id, branch_id, category, description, amount, expense_date, payment_method, receipt_number, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-                req.shopId,
-                category,
-                description,
-                parseFloat(amount),
-                expense_date,
-                payment_method || 'cash',
-                receipt_number || null,
+                expenseId, req.shopId, branchId, category,
+                description.trim(), parsedAmount, expense_date,
+                payment_method || 'cash', receipt_number || null,
                 req.session.userId
             ]
         );
 
-        res.json({
-            success: true,
-            message: 'Expense added successfully'
-        });
+        res.json({ success: true, message: 'Expense added successfully', expenseId });
     } catch (err) {
         console.error('Error creating expense:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error creating expense'
-        });
+        res.status(500).json({ success: false, message: 'Error creating expense' });
     }
 });
 
-// GET expense statistics
-router.get('/statistics', requirePermissionOrAdmin('expenses.view'), getShopInfo, async (req, res) => {
-    try {
-        const { period = 'monthly' } = req.query;
-
-        let dateFormat, groupBy;
-        switch (period) {
-            case 'daily':
-                dateFormat = '%Y-%m-%d';
-                groupBy = 'expense_date';
-                break;
-            case 'weekly':
-                dateFormat = '%Y-%u';
-                groupBy = 'YEARWEEK(expense_date)';
-                break;
-            case 'monthly':
-            default:
-                dateFormat = '%Y-%m';
-                groupBy = 'DATE_FORMAT(expense_date, "%Y-%m")';
-                break;
-            case 'yearly':
-                dateFormat = '%Y';
-                groupBy = 'YEAR(expense_date)';
-                break;
-        }
-
-        // Category-wise summary
-        const [categorySummary] = await pool.execute(
-            `SELECT 
-                category,
-                COUNT(*) as count,
-                SUM(amount) as total_amount
-             FROM expenses
-             WHERE shop_id = UUID_TO_BIN(?) AND expense_date >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
-             GROUP BY category
-             ORDER BY total_amount DESC`,
-            [req.shopId]
-        );
-
-        // Time-based summary
-        const [timeSummary] = await pool.execute(
-            `SELECT 
-                DATE_FORMAT(expense_date, '${dateFormat}') as period,
-                COUNT(*) as count,
-                SUM(amount) as total_amount
-             FROM expenses
-             WHERE shop_id = UUID_TO_BIN(?) AND expense_date >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
-             GROUP BY ${groupBy}
-             ORDER BY period DESC
-             LIMIT 12`,
-            [req.shopId]
-        );
-
-        // User-wise summary
-        const [userSummary] = await pool.execute(
-            `SELECT 
-                u.name,
-                COUNT(e.id) as expense_count,
-                SUM(e.amount) as total_amount
-             FROM expenses e
-             LEFT JOIN users u ON e.created_by = u.id
-             WHERE e.shop_id = UUID_TO_BIN(?) AND e.expense_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
-             GROUP BY e.created_by, u.name
-             ORDER BY total_amount DESC`,
-            [req.shopId]
-        );
-
-        res.json({
-            success: true,
-            data: {
-                categorySummary,
-                timeSummary,
-                userSummary,
-                period
-            }
-        });
-    } catch (err) {
-        console.error('Error fetching expense statistics:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching expense statistics'
-        });
-    }
-});
-
-// DELETE expense
+// ==========================================
+// DELETE /expenses/:id
+// ==========================================
 router.delete('/:id', requirePermissionOrAdmin('expenses.delete'), getShopInfo, async (req, res) => {
     try {
         const expenseId = req.params.id;
+        const bf = applyBranchFilter(req);
 
-        // Verify expense exists and belongs to this shop
         const [expenses] = await pool.execute(
-            `SELECT id FROM expenses WHERE id = UUID_TO_BIN(?) AND shop_id = UUID_TO_BIN(?)`,
-            [expenseId, req.shopId]
+            `SELECT id FROM expenses WHERE id = ? AND shop_id = ?${bf.clause}`,
+            [expenseId, req.shopId, ...bf.params]
         );
 
         if (expenses.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Expense not found'
-            });
+            return res.status(404).json({ success: false, message: 'Expense not found in this branch' });
         }
 
-        await pool.execute(
-            `DELETE FROM expenses WHERE id = UUID_TO_BIN(?)`,
-            [expenseId]
-        );
+        await pool.execute(`DELETE FROM expenses WHERE id = ?`, [expenseId]);
 
-        res.json({
-            success: true,
-            message: 'Expense deleted successfully'
-        });
+        res.json({ success: true, message: 'Expense deleted successfully' });
     } catch (err) {
         console.error('Error deleting expense:', err);
-        res.status(500).json({
-            success: false,
-            message: 'Error deleting expense'
-        });
+        res.status(500).json({ success: false, message: 'Error deleting expense' });
     }
 });
 

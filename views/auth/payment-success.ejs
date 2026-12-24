@@ -1,87 +1,222 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Successful - Manage Hub</title>
-    <style>
-       
-        .success-card {
-            background: white;
-            border-radius: 20px;
-            padding: 40px;
-            text-align: center;
-            max-width: 500px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            animation: slideIn 0.5s ease;
-        }
-        
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .success-icon {
-            width: 80px;
-            height: 80px;
-            background: #10b981;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 20px;
-        }
-        
-        .success-icon i {
-            font-size: 40px;
-            color: white;
-        }
-        
-        .btn-custom {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 12px 30px;
-            border-radius: 10px;
-            text-decoration: none;
-            display: inline-block;
-            margin-top: 20px;
-            transition: transform 0.3s;
-        }
-        
-        .btn-custom:hover {
-            transform: translateY(-2px);
-            color: white;
-        }
-    </style>
-</head>
-<body>
-    <div class="container d-flex min-vh-100 min-vw-100 align-items-center justify-content-center">
+<style>
+    /* Layout Fixes */
+    body.sidebar-enabled .main-content,
+    .main-content {
+        margin-top: 90px !important;
+        background: #f8fafc;
+        min-height: calc(100vh - 90px);
+        padding-bottom: 3rem;
+        display: flex;
+        align-items: center;
+    }
+    html[data-theme="dark"] body.sidebar-enabled .main-content,
+    html[data-theme="dark"] .main-content {
+        background: #0f172a;
+    }
+
+    /* Main Card */
+    .success-card {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        padding: 3rem 2.5rem;
+        max-width: 600px;
+        margin: 0 auto;
+        text-align: center;
+        border: 1px solid #e2e8f0;
+    }
+    html[data-theme="dark"] .success-card {
+        background: #1e293b;
+        border-color: #334155;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Icons Styling */
+    .icon-wrapper {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 2.5rem;
+    }
+    
+    /* 1. Paid (Green) */
+    .icon-paid { background: #dcfce7; color: #16a34a; animation: pulse-green 2s infinite; }
+    html[data-theme="dark"] .icon-paid { background: #064e3b; color: #4ade80; }
+    @keyframes pulse-green {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4); }
+        70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(22, 163, 74, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+    }
+
+    /* 2. Pending (Yellow) */
+    .icon-pending { background: #fef3c7; color: #d97706; animation: pulse-yellow 2s infinite; }
+    html[data-theme="dark"] .icon-pending { background: #78350f; color: #fcd34d; }
+    @keyframes pulse-yellow {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4); }
+        70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(217, 119, 6, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+    }
+
+    /* 3. Draft (Blue) */
+    .icon-draft { background: #e0f2fe; color: #0284c7; }
+    html[data-theme="dark"] .icon-draft { background: #0c4a6e; color: #38bdf8; }
+
+    /* 4. Failed / Void (Red) */
+    .icon-failed { background: #fee2e2; color: #ef4444; }
+    html[data-theme="dark"] .icon-failed { background: #7f1d1d; color: #fca5a5; }
+
+    /* 5. Refunded (Purple) */
+    .icon-refunded { background: #f3e8ff; color: #9333ea; }
+    html[data-theme="dark"] .icon-refunded { background: #4c1d95; color: #c084fc; }
+
+    /* Typography */
+    h1 { 
+        font-family: 'Outfit', sans-serif; 
+        font-weight: 800; 
+        font-size: 1.8rem; 
+        margin-bottom: 0.75rem; 
+        color: #0f172a; 
+        letter-spacing: -0.5px;
+    }
+    p { 
+        color: #64748b; 
+        margin-bottom: 1.5rem; 
+        line-height: 1.6; 
+        font-size: 1rem; 
+    }
+    html[data-theme="dark"] h1 { color: #f8fafc; }
+    html[data-theme="dark"] p { color: #94a3b8; }
+
+    /* Details Box */
+    .details-box {
+        text-align: left; 
+        background: #f8fafc; 
+        border: 1px solid #e2e8f0;
+        border-radius: 12px; 
+        padding: 1.25rem; 
+        margin: 1.5rem 0;
+    }
+    html[data-theme="dark"] .details-box { background: #0f172a; border-color: #334155; }
+    .details-row { display: flex; justify-content: space-between; margin-bottom: 0.75rem; font-size: 0.95rem; }
+    .details-row:last-child { margin-bottom: 0; }
+    .details-row span { color: #64748b; font-weight: 500; }
+    .details-row strong { color: #0f172a; font-weight: 600; }
+    html[data-theme="dark"] .details-row strong { color: #f8fafc; }
+
+    /* Instructions List */
+    .instruction-list {
+        text-align: left; list-style: none; padding: 1.25rem;
+        margin-bottom: 1.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+    }
+    html[data-theme="dark"] .instruction-list { background: #0f172a; border-color: #334155; }
+    .instruction-list li {
+        margin-bottom: 0.75rem; color: #475569; font-size: 0.9rem;
+        display: flex; align-items: flex-start; gap: 10px;
+    }
+    .instruction-list li:last-child { margin-bottom: 0; }
+    .instruction-list li i { color: #0ea5e9; margin-top: 3px; }
+    html[data-theme="dark"] .instruction-list li { color: #cbd5e1; }
+
+    /* Button */
+    .btn-custom {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 0.85rem 2rem; background: #0ea5e9; color: #ffffff;
+        border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 1rem;
+        transition: all 0.3s ease; border: none; width: 100%;
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    }
+    .btn-custom:hover { background: #0284c7; color: #ffffff; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(14, 165, 233, 0.4); }
+</style>
+
+<div class="container py-4">
     <div class="success-card">
-        <div class="success-icon">
-            <i class="fas fa-check"></i>
-        </div>
-        <h2 class="mb-3">Payment Successful!</h2>
-        <p class="text-muted mb-4">Your payment has been processed successfully. Your account is now being set up.</p>
-        <div class="alert alert-info">
-            <i class="fas fa-spinner fa-spin me-2"></i>
-            Please wait while we redirect you to login...
-        </div>
-        <a href="/login" class="btn-custom">
-            <i class="fas fa-sign-in-alt me-2"></i> Go to Login
+        
+        <!-- 1. PAID VIEW -->
+        <% if (invoiceStatus === 'paid') { %>
+            <div class="icon-wrapper icon-paid">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h1>Account Activated!</h1>
+            <p>Your payment has been verified successfully. <br>Your subscription is now <strong>Active</strong>.</p>
+
+        <!-- 2. PENDING VIEW -->
+        <% } else if (invoiceStatus === 'pending') { %>
+            <div class="icon-wrapper icon-pending">
+                <i class="fas fa-clock"></i>
+            </div>
+            <h1>Registration Received!</h1>
+            <p>Your account has been created. <br><strong>Payment verification is pending.</strong></p>
+
+        <!-- 3. DRAFT VIEW -->
+        <% } else if (invoiceStatus === 'draft') { %>
+            <div class="icon-wrapper icon-draft">
+                <i class="fas fa-file-alt"></i>
+            </div>
+            <h1>Draft Invoice</h1>
+            <p>Your invoice is currently in draft mode. <br>Please complete the payment to proceed.</p>
+
+        <!-- 4. FAILED / VOID VIEW -->
+        <% } else if (invoiceStatus === 'failed' || invoiceStatus === 'void') { %>
+            <div class="icon-wrapper icon-failed">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <h1><%= invoiceStatus === 'failed' ? 'Payment Failed' : 'Invoice Voided' %></h1>
+            <p>Your payment could not be verified. <br>Please contact support or try again.</p>
+
+        <!-- 5. REFUNDED VIEW -->
+        <% } else if (invoiceStatus === 'refunded') { %>
+            <div class="icon-wrapper icon-refunded">
+                <i class="fas fa-undo"></i>
+            </div>
+            <h1>Payment Refunded</h1>
+            <p>Your payment has been refunded. <br>Please contact support for more details.</p>
+
+        <!-- 6. UNKNOWN / DEFAULT VIEW -->
+        <% } else { %>
+            <div class="icon-wrapper icon-pending">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <h1>Processing...</h1>
+            <p>Your invoice status is currently being updated.</p>
+        <% } %>
+
+        <!-- DYNAMIC SHOP DETAILS -->
+        <% if (typeof shop !== 'undefined' && shop) { %>
+            <div class="details-box">
+                <div class="details-row">
+                    <span>Business Name</span>
+                    <strong><%= shop.shop_name %></strong>
+                </div>
+                <div class="details-row">
+                    <span>Plan Selected</span>
+                    <strong><%= shop.plan_name %></strong>
+                </div>
+                <div class="details-row">
+                    <span>Amount</span>
+                    <strong><%= shop.currency_snapshot %> <%= shop.formattedPrice %></strong>
+                </div>
+                <div class="details-row">
+                    <span>Billing Cycle</span>
+                    <strong class="text-capitalize"><%= shop.billing_cycle %></strong>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- INSTRUCTIONS (Sirf Pending par dikhao) -->
+        <% if (invoiceStatus === 'pending') { %>
+            <ul class="instruction-list">
+                <li><i class="fas fa-search"></i> <span>Our team will verify your Easypaisa transaction (usually within 24 hours).</span></li>
+                <li><i class="fas fa-envelope"></i> <span>You'll receive an email notification once your subscription is activated.</span></li>
+                <li><i class="fas fa-sign-in-alt"></i> <span>After activation, you can log in to access your dashboard.</span></li>
+            </ul>
+        <% } %>
+
+        <a href="/login" class="btn-custom mt-2">
+            Go to Login <i class="fas fa-arrow-right"></i>
         </a>
     </div>
-    </div>
-    
-    <script>
-        setTimeout(() => {
-            window.location.href = '/login';
-        }, 5000);
-    </script>
-</body>
-</html>
+</div>

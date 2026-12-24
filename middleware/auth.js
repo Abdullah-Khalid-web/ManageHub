@@ -23,34 +23,31 @@ function hasPermission(permissionSlug) {
         return res.redirect('/login');
       }
 
-      // Shop Owner/Admin/Super Admin always pass -- these roles rely on this
-      // bypass rather than needing explicit role_permissions rows (several
-      // top-level roles have none populated in the DB).
+      // Admin bypass
       const adminRoles = ['Super Admin', 'Admin', 'Shop Owner'];
       if (adminRoles.includes(req.session.roleName)) {
         return next();
       }
 
-      // Query the DB to check if user has the permission
+      // Check role permissions (FIXED: Removed UUID_TO_BIN)
       const [rows] = await pool.execute(
         `SELECT COUNT(*) AS allowed
          FROM users u
          JOIN role_permissions rp ON u.role_id = rp.role_id
          JOIN permissions p ON rp.permission_id = p.id
-         WHERE u.id = UUID_TO_BIN(?) AND p.slug = ? AND p.status = 'active'`,
+         WHERE u.id = ? AND p.slug = ? AND p.status = 'active'`,
         [req.session.userId, permissionSlug]
       );
 
       if (rows[0].allowed) {
-        return next(); // user has permission
+        return next(); 
       } else {
-
-        // Check for individual user permissions
+        // Check user specific permissions
         const [userPermRows] = await pool.execute(
           `SELECT COUNT(*) AS allowed
            FROM user_permissions up
            JOIN permissions p ON up.permission_id = p.id
-           WHERE up.user_id = UUID_TO_BIN(?) AND p.slug = ? AND p.status = 'active'`,
+           WHERE up.user_id = ? AND p.slug = ? AND p.status = 'active'`,
           [req.session.userId, permissionSlug]
         );
         
@@ -69,4 +66,3 @@ function hasPermission(permissionSlug) {
 }
 
 module.exports = { isAuthenticated, hasPermission };
-

@@ -1,141 +1,154 @@
+<style>
+    /* Sidebar Specific Fixes (profile image & menu spacing) */
+    .sidebar-user-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(255,255,255,0.2);
+    }
+    .sidebar-header .shop-name {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-top: 8px;
+    }
+    .sidebar-menu li a {
+        border-radius: 0 20px 20px 0;
+        margin-right: 10px;
+    }
+    .sidebar-menu li a:hover, 
+    .sidebar-menu li.active a {
+        background: linear-gradient(90deg, rgba(14, 165, 233, 0.15), rgba(14, 165, 233, 0));
+        color: #ffffff;
+        border-left: 3px solid #0ea5e9;
+        padding-left: 17px; /* Adjust padding to account for border */
+    }
+    .sidebar-menu .menu-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+        margin: 12px 20px;
+        list-style: none;
+    }
+</style>
+
 <div class="sidebar" id="sidebar">
     <div class="sidebar-header">
-        <h3><%= typeof shop !== 'undefined' && shop ? shop.name : 'Manage Hub' %></h3>
+        <h3><i class="fas fa-cube text-primary me-2"></i><%= typeof shop !== 'undefined' && shop ? shop.name : 'Manage Hub' %></h3>
         <div class="shop-name">
-            <% if (user.profile_picture) { %>
-                <img src="/uploads/profiles/<%= user.profile_picture %>" alt="<%= user.username || user.name %>" class="sidebar-user-avatar">
+            <% if (typeof user !== 'undefined' && user && user.profile_picture) { %>
+                <img src="/uploads/profiles/<%= user.profile_picture %>" alt="User" class="sidebar-user-avatar">
             <% } else { %>
-                <i class="fas fa-user-circle"></i>
+                <i class="fas fa-user-circle fs-6"></i>
             <% } %>
-            <%= user.username || user.name %>
+            <span class="text-truncate" style="max-width: 150px;"><%= user.username || user.name %></span>
         </div>
     </div>
     
     <% const onMobileApp = typeof isMobileApp !== 'undefined' && isMobileApp; %>
+    
+    <% 
+        const hasModule = (slug) => {
+            if (typeof allowedModules === 'undefined' || !allowedModules) return false;
+            if (allowedModules.includes('all')) return true;
+            return allowedModules.includes(slug);
+        }; 
+    %>
+
     <ul class="sidebar-menu">
-        <li>
-            <a href="/dashboard">
-                <i class="fas fa-tachometer-alt"></i>
-                <span>Dashboard</span>
-            </a>
+        <!-- MAIN SECTION -->
+        <li class="<%= currentPath === '/dashboard' ? 'active' : '' %>">
+            <a href="/dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a>
         </li>
 
-        <li>
-            <a href="/products">
-                <i class="fas fa-box-open"></i>
-                <span>Products</span>
-            </a>
-        </li>
-
-        <% if (!onMobileApp) { %>
-        <li>
-            <a href="/bills">
-                <i class="fas fa-receipt"></i>
-                <span>Point of Sale</span>
-            </a>
-        </li>
+        <% if (hasModule('pos') && !onMobileApp) { %>
+            <li class="<%= currentPath.startsWith('/bills') ? 'active' : '' %>">
+                <a href="/bills"><i class="fas fa-receipt"></i> <span>Point of Sale</span></a>
+            </li>
         <% } %>
 
-        <li>
-            <a href="/Allbills">
-                <i class="fas fa-list-alt"></i>
-                <span><%= onMobileApp ? 'Sales' : 'All Bills' %></span>
-            </a>
-        </li>
-
-        <li>
-            <a href="/customer">
-                <i class="fas fa-users"></i>
-                <span>Customers</span>
-            </a>
-        </li>
-
-        <div class="menu-divider"></div>
-
-        <% if (!onMobileApp) { %>
-        <li>
-            <a href="/expenses">
-                <i class="fas fa-money-bill-wave"></i>
-                <span>Expenses</span>
-            </a>
-        </li>
-
-        <li>
-            <a href="/cash-deposits">
-                <i class="fas fa-vault"></i>
-                <span>Cash Deposits</span>
-            </a>
-        </li>
+        <% if (hasModule('pos')) { %>
+            <li class="<%= currentPath.startsWith('/Allbills') ? 'active' : '' %>">
+                <a href="/Allbills"><i class="fas fa-list-alt"></i> <span><%= onMobileApp ? 'Sales' : 'Bills' %></span></a>
+            </li>
         <% } %>
 
-        <li>
-            <a href="/reports">
-                <i class="fas fa-chart-line"></i>
-                <span>Reports</span>
-            </a>
-        </li>
-
-        <div class="menu-divider"></div>
-
-        <li>
-            <a href="/EmpMgmt">
-                <i class="fas fa-user-tie"></i>
-                <span>Employees</span>
-            </a>
-        </li>
-
-        <li>
-            <a href="/suppliers">
-                <i class="fas fa-truck"></i>
-                <span>Suppliers</span>
-            </a>
-        </li>
-
-        <% if (!onMobileApp) { %>
-        <li>
-            <a href="/raw">
-                <i class="fas fa-boxes"></i>
-                <span>Raw Materials</span>
-            </a>
-        </li>
-
-        <li>
-            <a href="/alerts">
-                <i class="fas fa-bell"></i>
-                <span>Alerts</span>
-            </a>
-        </li>
+        <% if (hasModule('inventory')) { %>
+            <li class="<%= currentPath.startsWith('/products') ? 'active' : '' %>">
+                <a href="/products"><i class="fas fa-box-open"></i> <span>Products</span></a>
+            </li>
         <% } %>
 
-        <div class="menu-divider"></div>
-
-        <li>
-            <a href="/feedback">
-                <i class="fas fa-comment-dots"></i>
-                <span>Feedback</span>
-            </a>
+        <li class="<%= currentPath.startsWith('/customer') ? 'active' : '' %>">
+            <a href="/customer"><i class="fas fa-users"></i> <span>Customers</span></a>
         </li>
 
-        <li>
-            <a href="/shop_setting">
-                <i class="fas fa-cog"></i>
-                <span>Settings</span>
-            </a>
+        <li class="menu-divider"></li>
+
+        <!-- FINANCE SECTION -->
+        <% if (!onMobileApp) { %>
+            <li class="<%= currentPath.startsWith('/expenses') ? 'active' : '' %>">
+                <a href="/expenses"><i class="fas fa-money-bill-wave"></i> <span>Expenses</span></a>
+            </li>
+            <li class="<%= currentPath.startsWith('/cash-deposits') ? 'active' : '' %>">
+                <a href="/cash-deposits"><i class="fas fa-vault"></i> <span>Cash Deposits</span></a>
+            </li>
+        <% } %>
+
+        <% if (hasModule('reports')) { %>
+            <li class="<%= currentPath.startsWith('/reports') ? 'active' : '' %>">
+                <a href="/reports"><i class="fas fa-chart-line"></i> <span>Reports</span></a>
+            </li>
+        <% } %>
+
+        <li class="menu-divider"></li>
+
+        <!-- TEAM & SUPPLY SECTION -->
+        <li class="<%= currentPath.startsWith('/EmpMgmt') ? 'active' : '' %>">
+            <a href="/EmpMgmt"><i class="fas fa-user-tie"></i> <span>Employees</span></a>
         </li>
 
-        <li>
-            <a href="/user_profile">
-                <i class="fas fa-user"></i>
-                <span>My Profile</span>
-            </a>
+        <% if (hasModule('suppliers')) { %>
+            <li class="<%= currentPath.startsWith('/suppliers') ? 'active' : '' %>">
+                <a href="/suppliers"><i class="fas fa-truck"></i> <span>Suppliers</span></a>
+            </li>
+        <% } %>
+
+        <% if (hasModule('inventory') && !onMobileApp) { %>
+            <li class="<%= currentPath.startsWith('/raw') ? 'active' : '' %>">
+                <a href="/raw"><i class="fas fa-boxes"></i> <span>Raw Materials</span></a>
+            </li>
+            <li class="<%= currentPath.startsWith('/alerts') ? 'active' : '' %>">
+                <a href="/alerts"><i class="fas fa-bell"></i> <span>Alerts</span></a>
+            </li>
+        <% } %>
+
+        <li class="menu-divider"></li>
+
+        <!-- SYSTEM SECTION -->
+        <li class="<%= currentPath.startsWith('/branches') ? 'active' : '' %>">
+            <a href="/branches"><i class="fas fa-building"></i> <span>Branches</span></a>
+        </li>
+        <li class="<%= currentPath.startsWith('/feedback') ? 'active' : '' %>">
+            <a href="/feedback"><i class="fas fa-comment-dots"></i> <span>Feedback</span></a>
+        </li>
+        <li class="<%= currentPath.startsWith('/shop_setting') ? 'active' : '' %>">
+            <a href="/shop_setting"><i class="fas fa-cog"></i> <span>Settings</span></a>
+        </li>
+        <li class="<%= currentPath.startsWith('/user_profile') ? 'active' : '' %>">
+            <a href="/user_profile"><i class="fas fa-user"></i> <span>My Profile</span></a>
         </li>
 
-        <div class="menu-divider"></div>
+        <li class="menu-divider"></li>
 
+        <!-- LOGOUT -->
         <li>
             <a href="/logout" style="color: #f87171;">
-                <i class="fas fa-sign-out-alt"></i>
-                <span>Logout</span>
+                <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
             </a>
         </li>
     </ul>

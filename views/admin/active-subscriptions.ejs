@@ -1,0 +1,67 @@
+<style>
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card-header { background: #fff; padding: 16px 22px; border-bottom: 1px solid #f1f5f9; font-weight: 700; }
+    .badge-active { background-color: #10b981; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+    .badge-warning { background-color: #f59e0b; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+    
+    html[data-theme="dark"] .card { background: #1e293b; border-color: #334155; }
+    html[data-theme="dark"] .card-header { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    html[data-theme="dark"] .table { color: #cbd5e1; }
+    html[data-theme="dark"] .table th { border-color: #334155; color: #94a3b8; }
+    html[data-theme="dark"] .table td { border-color: #334155; }
+    html[data-theme="dark"] .table-hover tbody tr:hover { background-color: #334155; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; margin: 0;">Active Subscriptions</h2>
+        <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-check-circle text-success me-2"></i> All Active Subscriptions</span>
+            <span class="badge bg-success"><%= subscriptions.length %> Total</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Shop Name</th>
+                            <th>Email</th>
+                            <th>Plan</th>
+                            <th>Cycle</th>
+                            <th>Price</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (subscriptions.length === 0) { %>
+                            <tr><td colspan="8" class="text-center py-5 text-muted">No active subscriptions found.</td></tr>
+                        <% } %>
+                        <% subscriptions.forEach(sub => { %>
+                        <tr>
+                            <td class="fw-bold"><%= sub.shop_name %></td>
+                            <td><%= sub.shop_email %></td>
+                            <td><span class="badge bg-primary"><%= sub.plan_name %></span></td>
+                            <td class="text-capitalize"><%= sub.billing_cycle %></td>
+                            <td class="fw-bold text-success"><%= sub.currency_snapshot %> <%= Number(sub.price_snapshot).toLocaleString() %></td>
+                            <td><%= sub.starts_at ? new Date(sub.starts_at).toLocaleDateString() : 'N/A' %></td>
+                            <td>
+                                <%= new Date(sub.ends_at).toLocaleDateString() %>
+                                <% if (sub.days_remaining <= 7) { %>
+                                    <span class="badge badge-warning ms-1"><%= sub.days_remaining %> days</span>
+                                <% } %>
+                            </td>
+                            <td><span class="badge badge-active"><%= sub.status %></span></td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

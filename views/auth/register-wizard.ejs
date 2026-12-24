@@ -1,0 +1,599 @@
+<style>
+    /* Modern SaaS Variables */
+    :root {
+        --primary: #0ea5e9;
+        --primary-hover: #0284c7;
+        --bg-main: #f8fafc;
+        --card-bg: #ffffff;
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --border: #e2e8f0;
+    }
+
+    html[data-theme="dark"] {
+        --bg-main: #0f172a;
+        --card-bg: #1e293b;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #334155;
+    }
+
+    /* Form ko navbar ke neechay fit karne ke liye */
+    body.sidebar-enabled .main-content,
+    .main-content {
+        margin-top: 90px !important;
+        background: var(--bg-main);
+        min-height: calc(100vh - 90px);
+        padding-bottom: 4rem;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Premium Container */
+    .reg-container {
+        background: var(--card-bg);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 0 1px var(--border);
+        overflow: hidden;
+        width: 100%;
+    }
+    html[data-theme="dark"] .reg-container {
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border);
+    }
+
+    .reg-left { padding: 3.5rem 3rem; }
+    
+    /* Right Side Branding */
+    .reg-right {
+        background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+        color: white;
+        padding: 3.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    /* Abstract Background Shapes for Right Side */
+    .reg-right::before {
+        content: ''; position: absolute; width: 400px; height: 400px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(14, 165, 233, 0.15) 0%, transparent 70%);
+        top: -100px; right: -100px;
+    }
+
+    /* Stepper Styles */
+    .stepper { display: flex; align-items: center; margin-bottom: 2.5rem; gap: 0.5rem; }
+    .step-item { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; z-index: 2; }
+    .step-dot { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-main); color: var(--text-muted); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; border: 2px solid var(--border); transition: all 0.3s; }
+    .step-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .step-item.active .step-dot { background: var(--primary); border-color: var(--primary); color: white; box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.2); }
+    .step-item.active .step-label { color: var(--primary); }
+    .step-item.done .step-dot { background: #10b981; border-color: #10b981; color: white; }
+    .step-item.done .step-label { color: #10b981; }
+    .step-item:not(:last-child)::after { content: ''; position: absolute; top: 18px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 1; transition: all 0.3s; }
+    .step-item.done:not(:last-child)::after { background: #10b981; }
+
+    /* Form Elements */
+    .step-panel { display: none; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .step-panel.active { display: block; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .form-label { font-weight: 600; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.5rem; }
+    .form-control, .form-select { 
+        padding: 0.85rem 1rem; 
+        border-radius: 10px; 
+        border: 1px solid var(--border); 
+        background: var(--card-bg); 
+        color: var(--text-main);
+        font-size: 0.95rem;
+        transition: all 0.2s;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15);
+        background: var(--card-bg);
+        color: var(--text-main);
+    }
+
+    /* Business Type Cards */
+    .bt-card { 
+        border: 2px solid var(--border); 
+        border-radius: 16px; 
+        padding: 1.5rem 1rem; 
+        text-align: center; 
+        cursor: pointer; 
+        transition: all 0.2s; 
+        background: var(--card-bg); 
+        color: var(--text-main);
+        position: relative;
+        overflow: hidden;
+    }
+    .bt-card::before {
+        content: ''; position: absolute; inset: 0; background: var(--primary); opacity: 0; transition: 0.3s; z-index: 0;
+    }
+    .bt-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 10px 20px -10px rgba(14, 165, 233, 0.3); }
+    .bt-card.selected { border-color: var(--primary); background: rgba(14, 165, 233, 0.05); box-shadow: 0 0 0 1px var(--primary); }
+    .bt-card i { font-size: 2rem; color: var(--primary); margin-bottom: 0.75rem; display: block; position: relative; z-index: 1; }
+    .bt-card strong { position: relative; z-index: 1; font-size: 1rem; }
+
+    /* Plan Cards */
+    .plan-card {
+        border: 2px solid var(--border);
+        border-radius: 16px;
+        background: var(--card-bg);
+        transition: all 0.2s;
+        height: 100%;
+    }
+    .plan-card:hover { border-color: var(--primary); box-shadow: 0 10px 25px -10px rgba(14, 165, 233, 0.2); }
+    .plan-card.active-plan { border-color: var(--primary); background: rgba(14, 165, 233, 0.03); }
+    
+    /* Buttons */
+    .btn { padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-primary { background: var(--primary); border: none; color: white; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 6px 15px rgba(14, 165, 233, 0.4); }
+    .btn-outline-secondary { border: 2px solid var(--border); color: var(--text-main); background: transparent; }
+    .btn-outline-secondary:hover { background: var(--border); color: var(--text-main); border-color: var(--border); }
+
+    /* Easypaisa Box */
+    .ep-box {
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.1) 0%, rgba(2, 132, 199, 0.05) 100%);
+        border: 1px solid rgba(14, 165, 233, 0.3);
+        border-radius: 16px;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+    html[data-theme="dark"] .ep-box { background: linear-gradient(135deg, rgba(14, 165, 233, 0.15) 0%, rgba(2, 132, 199, 0.05) 100%); }
+    .ep-box h6 { color: var(--primary); font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; }
+    .ep-box .ep-amount { font-size: 2.5rem; font-weight: 800; color: var(--text-main); line-height: 1; letter-spacing: -1px; margin-bottom: 0.5rem; }
+    .ep-box .ep-number { font-size: 1.25rem; font-weight: 700; background: var(--card-bg); padding: 0.3rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); display: inline-block; }
+
+    /* Summary Box */
+    #planSummary {
+        background: var(--bg-main);
+        border-radius: 12px;
+        padding: 1.25rem;
+        border: 1px solid var(--border);
+    }
+    #planSummary hr { border-color: var(--border); opacity: 1; }
+
+    /* Right Content */
+    .brand-content { position: relative; z-index: 10; }
+    .brand-content h2 { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 2.8rem; line-height: 1.2; margin-bottom: 1rem; letter-spacing: -0.5px; }
+    .brand-content p { color: #94a3b8; font-size: 1.1rem; margin-bottom: 3rem; line-height: 1.6; }
+    .feature-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(14, 165, 233, 0.15); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+</style>
+
+<div class="container py-4">
+    <div class="row reg-container">
+        <!-- LEFT SIDE: FORM -->
+        <div class="col-lg-7 reg-left">
+            <h2 class="mb-1" style="font-family: 'Outfit', sans-serif; font-weight: 800; letter-spacing: -0.5px;">Register Your Business</h2>
+            <p class="text-muted mb-4">Set up your ManageHub account in 5 easy steps.</p>
+
+            <!-- Stepper -->
+            <div class="stepper mb-5">
+                <div class="step-item active" data-step="1"><div class="step-dot">1</div><div class="step-label">Business</div></div>
+                <div class="step-item" data-step="2"><div class="step-dot">2</div><div class="step-label">Details</div></div>
+                <div class="step-item" data-step="3"><div class="step-dot">3</div><div class="step-label">Plan</div></div>
+                <div class="step-item" data-step="4"><div class="step-dot">4</div><div class="step-label">Owner</div></div>
+                <div class="step-item" data-step="5"><div class="step-dot">5</div><div class="step-label">Payment</div></div>
+            </div>
+
+            <!-- Draft Banner -->
+            <div class="alert alert-info d-none justify-content-between align-items-center mb-4" id="draftBanner" style="border-radius: 12px; border: 1px solid rgba(14, 165, 233, 0.3); background: rgba(14, 165, 233, 0.1); color: var(--text-main);">
+                <span><i class="fas fa-history me-2"></i> Draft found. Continue where you left off?</span>
+                <div>
+                    <button type="button" class="btn btn-sm btn-primary" id="resumeDraft" style="padding: 0.4rem 1rem;">Resume</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="discardDraft" style="padding: 0.4rem 1rem;">Clear</button>
+                </div>
+            </div>
+
+            <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger mb-4" style="border-radius: 12px;"><i class="fas fa-exclamation-circle me-2"></i> <%= error %></div>
+            <% } %>
+            <div class="alert alert-danger d-none mb-4" id="clientError" style="border-radius: 12px;"></div>
+
+            <form id="regForm" action="/register" method="POST" enctype="multipart/form-data">
+                
+                <!-- STEP 1 -->
+                <div class="step-panel active" data-step="1">
+                    <h5 class="mb-4 fw-bold">What type of business?</h5>
+                    <div class="row g-3 mb-4" id="btGrid">
+                        <% businessTypes.forEach(bt => { %>
+                            <div class="col-md-6">
+                                <div class="bt-card" data-id="<%= bt.id %>" data-slug="<%= bt.slug %>">
+                                    <i class="fas fa-<%= bt.slug === 'retail' ? 'store' : bt.slug === 'restaurant' ? 'utensils' : bt.slug === 'clinic' ? 'stethoscope' : 'scissors' %>"></i>
+                                    <strong><%= bt.name %></strong>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                    <input type="hidden" name="businessTypeId" id="businessTypeId" required />
+                    <div class="d-flex justify-content-end mt-5">
+                        <button type="button" class="btn btn-primary" data-next="2">Continue <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="step-panel" data-step="2">
+                    <h5 class="mb-4 fw-bold">Business Information</h5>
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <label class="form-label">Business Name *</label>
+                            <input type="text" class="form-control" name="shopName" id="shopName" required placeholder="e.g., Abdullah Store" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Business Email *</label>
+                            <input type="email" class="form-control" name="shopEmail" id="shopEmail" required placeholder="shop@example.com" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" class="form-control" name="shopPhone" id="shopPhone" placeholder="+92 300 0000000" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">City</label>
+                            <input type="text" class="form-control" name="shopCity" id="shopCity" placeholder="Karachi" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Country</label>
+                            <input type="text" class="form-control" name="shopCountry" id="shopCountry" value="Pakistan" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Address</label>
+                            <input type="text" class="form-control" name="shopAddress" id="shopAddress" placeholder="Street, area, landmark" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Currency</label>
+                            <select class="form-select" name="currency" id="currency">
+                                <% currencies.forEach(curr => { %>
+                                    <option value="<%= curr.code %>" <%= curr.code === 'PKR' ? 'selected' : '' %>>
+                                        <%= curr.code %> — <%= curr.name %>
+                                    </option>
+                                <% }) %>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Logo (Optional)</label>
+                            <input type="file" class="form-control" name="logo" id="logo" accept="image/*" />
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-5">
+                        <button type="button" class="btn btn-outline-secondary" data-prev="1"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button type="button" class="btn btn-primary" data-next="3">Continue <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="step-panel" data-step="3">
+                    <h5 class="mb-4 fw-bold">Choose Your Plan</h5>
+                    <div id="plansLoading" class="text-muted mb-4"><i class="fas fa-spinner fa-spin me-2"></i> Loading plans...</div>
+                    <div class="row g-3 mb-4" id="planGrid"></div>
+                    <input type="hidden" name="planId" id="planId" required />
+                    <input type="hidden" name="billingCycle" id="billingCycle" value="monthly" />
+
+                    <label class="form-label mt-2">Billing Cycle</label>
+                    <div class="btn-group w-100 mb-4 p-1 bg-light rounded-3" style="background: var(--bg-main) !important;" role="group">
+                        <input type="radio" class="btn-check" name="cyclePick" id="cy1" value="monthly" checked>
+                        <label class="btn btn-outline-primary border-0 rounded-2" for="cy1">Monthly</label>
+                        
+                        <input type="radio" class="btn-check" name="cyclePick" id="cy2" value="quarterly">
+                        <label class="btn btn-outline-primary border-0 rounded-2" for="cy2">Quarterly</label>
+                        
+                        <input type="radio" class="btn-check" name="cyclePick" id="cy3" value="yearly">
+                        <label class="btn btn-outline-primary border-0 rounded-2" for="cy3">Yearly (Save 20%)</label>
+                    </div>
+
+                    <div class="d-none" id="planSummary">
+                        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Plan</span><strong id="sumPlanName">—</strong></div>
+                        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Billing Cycle</span><strong id="sumCycle">—</strong></div>
+                        <div class="d-flex justify-content-between mb-2 text-success"><span>Savings</span><strong id="sumSave">—</strong></div>
+                        <hr class="my-3">
+                        <div class="d-flex justify-content-between align-items-center"><span class="fw-bold fs-5">Total Due</span><strong class="text-primary fs-4" id="sumTotal">—</strong></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-5">
+                        <button type="button" class="btn btn-outline-secondary" data-prev="2"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button type="button" class="btn btn-primary" data-next="4">Continue <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="step-panel" data-step="4">
+                    <h5 class="mb-4 fw-bold">Owner Details</h5>
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <label class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" name="ownerName" id="ownerName" required placeholder="John Doe" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email (Login ID) *</label>
+                            <input type="email" class="form-control" name="ownerEmail" id="ownerEmail" required placeholder="owner@example.com" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone *</label>
+                            <input type="tel" class="form-control" name="ownerPhone" id="ownerPhone" required placeholder="+92 300 0000000" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password *</label>
+                            <input type="password" class="form-control" name="ownerPassword" id="ownerPassword" required minlength="8" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Confirm Password *</label>
+                            <input type="password" class="form-control" name="confirmPassword" id="confirmPassword" required />
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-5">
+                        <button type="button" class="btn btn-outline-secondary" data-prev="3"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button type="button" class="btn btn-primary" data-next="5">Continue <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="step-panel" data-step="5">
+                    <h5 class="mb-4 fw-bold">Payment via Easypaisa</h5>
+                    
+                    <div class="ep-box mb-4">
+                        <h6><i class="fas fa-mobile-alt"></i> Payment Instructions</h6>
+                        <p class="mb-1 text-muted small">Please transfer the exact amount to our Easypaisa account:</p>
+                        <div class="ep-amount" id="epAmount">PKR 0</div>
+                        <div class="mb-3">Easypaisa Number: <span class="ep-number">03XX-XXXXXXX</span></div>
+                        <p class="mb-0 text-muted small">After sending, enter your mobile number and Transaction ID (TID) below.</p>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Your Easypaisa Mobile *</label>
+                            <input type="tel" class="form-control" name="easypaisaMobile" id="easypaisaMobile" required placeholder="03XXXXXXXXX" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Transaction ID (TID) *</label>
+                            <input type="text" class="form-control" name="easypaisaTxnRef" id="easypaisaTxnRef" required placeholder="e.g., 12345678901" />
+                        </div>
+                    </div>
+                    <input type="hidden" name="draftToken" id="draftToken" />
+
+                    <div class="d-flex justify-content-between mt-5">
+                        <button type="button" class="btn btn-outline-secondary" data-prev="4"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button type="submit" class="btn btn-success" id="submitBtn" style="background: #10b981; border: none; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);"><i class="fas fa-check-circle"></i> Complete Registration</button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- RIGHT SIDE: BRANDING -->
+        <div class="col-lg-5 reg-right d-none d-lg-flex">
+            <div class="brand-content">
+                <h2>Run your business from one place.</h2>
+                <p>ManageHub empowers retail, restaurants, and clinics with intelligent management tools.</p>
+                
+                <div class="d-flex flex-column gap-4">
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                        <div>
+                            <h6 class="mb-1 text-white fw-bold">Real-time Analytics</h6>
+                            <p class="mb-0 text-muted small">Track sales and inventory live.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                        <div>
+                            <h6 class="mb-1 text-white fw-bold">Secure & Reliable</h6>
+                            <p class="mb-0 text-muted small">Enterprise-grade security for your data.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+                        <div>
+                            <h6 class="mb-1 text-white fw-bold">Offline-First</h6>
+                            <p class="mb-0 text-muted small">Works without internet, syncs instantly.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const DRAFT_KEY = 'managehub_reg_draft_v1';
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+
+const state = { currentStep: 1, draftToken: null, businessTypeId: null, plansCache: [], selectedPlan: null };
+
+function collectDraft() {
+  const fd = new FormData($('#regForm'));
+  const obj = {};
+  for (const [k, v] of fd.entries()) { if (!(v instanceof File)) obj[k] = v; }
+  return obj;
+}
+
+function saveDraftLocal() {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: state.currentStep, payload: collectDraft() })); } catch (e) {}
+}
+
+function loadLocalDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { return null; }
+}
+
+function applyDraft(payload) {
+  for (const [k, v] of Object.entries(payload || {})) {
+    const el = $(`[name="${k}"]`);
+    if (!el) continue;
+    if (el.type === 'radio') { const r = $(`[name="${k}"][value="${v}"]`); if (r) r.checked = true; }
+    else el.value = v;
+  }
+  if (payload.businessTypeId) {
+    state.businessTypeId = payload.businessTypeId;
+    $$('.bt-card').forEach(c => c.classList.toggle('selected', c.dataset.id === String(payload.businessTypeId)));
+  }
+  const cy = payload.billingCycle || 'monthly';
+  const cr = $(`input[name="cyclePick"][value="${cy}"]`);
+  if (cr) cr.checked = true;
+}
+
+function goToStep(n) {
+  state.currentStep = n;
+  $$('.step-panel').forEach(p => p.classList.toggle('active', Number(p.dataset.step) === n));
+  $$('.step-item').forEach(s => {
+    const sn = Number(s.dataset.step);
+    s.classList.toggle('active', sn === n);
+    s.classList.toggle('done', sn < n);
+  });
+  saveDraftLocal();
+}
+
+function validateStep(n) {
+  if (n === 1 && !state.businessTypeId) return 'Please choose a business type.';
+  if (n === 2 && (!$('#shopName').value || !$('#shopEmail').value)) return 'Business Name and Email required.';
+  if (n === 3 && !state.selectedPlan) return 'Please select a plan.';
+  if (n === 4) {
+    if (!$('#ownerName').value || !$('#ownerEmail').value) return 'Owner Name and Email required.';
+    if ($('#ownerPassword').value.length < 8) return 'Password must be 8+ characters.';
+    if ($('#ownerPassword').value !== $('#confirmPassword').value) return 'Passwords do not match.';
+  }
+  return null;
+}
+
+function showClientError(msg) {
+  const el = $('#clientError');
+  el.innerHTML = `<i class="fas fa-exclamation-circle me-2"></i> ${msg}`;
+  el.classList.remove('d-none');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function clearClientError() { $('#clientError').classList.add('d-none'); }
+
+$$('[data-next]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    clearClientError();
+    const err = validateStep(state.currentStep);
+    if (err) return showClientError(err);
+    if (Number(btn.dataset.next) === 3) await loadPlans();
+    goToStep(Number(btn.dataset.next));
+  });
+});
+$$('[data-prev]').forEach(btn => btn.addEventListener('click', () => goToStep(Number(btn.dataset.prev))));
+
+$$('.bt-card').forEach(card => {
+  card.addEventListener('click', () => {
+    $$('.bt-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    state.businessTypeId = card.dataset.id;
+    $('#businessTypeId').value = card.dataset.id;
+    state.plansCache = [];
+  });
+});
+
+async function loadPlans() {
+  if (!state.businessTypeId) return;
+  if (state.plansCache.length && state.plansCache._btid === state.businessTypeId) return renderPlans(state.plansCache);
+  $('#plansLoading').style.display = 'block'; $('#planGrid').innerHTML = '';
+  try {
+    const res = await fetch(`/register/plans?businessTypeId=${state.businessTypeId}`);
+    const json = await res.json();
+    if (!json.success) throw new Error(json.message);
+    state.plansCache = json.plans || []; state.plansCache._btid = state.businessTypeId;
+    renderPlans(state.plansCache);
+  } catch (e) {
+    $('#plansLoading').innerHTML = `<span class="text-danger">${e.message}</span>`;
+  } finally { $('#plansLoading').style.display = 'none'; }
+}
+
+function renderPlans(plans) {
+  const grid = $('#planGrid'); grid.innerHTML = '';
+  if (!plans.length) return grid.innerHTML = `<div class="alert alert-danger w-100">No plans available.</div>`;
+  plans.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'col-md-6';
+    card.innerHTML = `
+      <div class="plan-card p-4">
+        <h5 class="fw-bold mb-2">${p.name}</h5>
+        <div class="d-flex align-items-end gap-2 mb-3">
+            <h2 class="text-primary mb-0 fw-bold">${$('#currency').value} ${Number(p.price).toLocaleString()}</h2>
+            <span class="text-muted small mb-1">/mo</span>
+        </div>
+        <ul class="list-unstyled text-muted small mb-0 d-flex flex-column gap-2">
+            ${(p.features||[]).map(f=>`<li><i class="fas fa-check-circle text-success me-2"></i>${f.module_name}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+    const cardInner = card.querySelector('.plan-card');
+    cardInner.addEventListener('click', () => {
+      $$('.plan-card').forEach(c => c.classList.remove('active-plan'));
+      cardInner.classList.add('active-plan');
+      state.selectedPlan = { id: p.id, name: p.name, basePrice: Number(p.price) || 0 };
+      $('#planId').value = p.id;
+      updateSummary();
+    });
+    grid.appendChild(card);
+  });
+  grid.querySelector('.plan-card')?.click();
+}
+
+function currentCycle() { return $('input[name="cyclePick"]:checked')?.value || 'monthly'; }
+
+function updateSummary() {
+  if (!state.selectedPlan) return $('#planSummary').classList.add('d-none');
+  const cy = currentCycle(), base = state.selectedPlan.basePrice;
+  const factor = cy === 'quarterly' ? 3 : cy === 'yearly' ? 12 : 1;
+  const full = base * factor;
+  const total = cy === 'yearly' ? Math.round(full * 0.8) : full;
+  const save = full - total;
+  const symbol = $('#currency').value;
+
+  $('#planSummary').classList.remove('d-none');
+  $('#sumPlanName').textContent = state.selectedPlan.name;
+  $('#sumCycle').textContent = cy.toUpperCase();
+  $('#sumSave').textContent = `${symbol} ${save.toLocaleString()}`;
+  $('#sumTotal').textContent = `${symbol} ${total.toLocaleString()}`;
+  $('#epAmount').textContent = `${symbol} ${total.toLocaleString()}`;
+  $('#billingCycle').value = cy;
+}
+
+$$('input[name="cyclePick"]').forEach(r => r.addEventListener('change', updateSummary));
+$('#currency').addEventListener('change', () => {
+    if(state.currentStep === 3) updateSummary();
+});
+
+$('#regForm').addEventListener('submit', (e) => {
+  clearClientError();
+  for (let s = 1; s <= 4; s++) {
+    const err = validateStep(s);
+    if (err) { e.preventDefault(); goToStep(s); return showClientError(err); }
+  }
+  if (!$('#easypaisaMobile').value.trim()) { e.preventDefault(); return showClientError('Mobile required.'); }
+  if (!$('#easypaisaTxnRef').value.trim()) { e.preventDefault(); return showClientError('TID required.'); }
+  
+  $('#submitBtn').disabled = true;
+  $('#submitBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+});
+
+(function initDraft() {
+  const draft = loadLocalDraft();
+  if (!draft) return;
+  $('#draftBanner').classList.remove('d-none');
+  $('#draftBanner').classList.add('d-flex');
+  
+  $('#resumeDraft').addEventListener('click', () => {
+    applyDraft(draft.payload || {});
+    $('#draftBanner').classList.add('d-none');
+    $('#draftBanner').classList.remove('d-flex');
+    goToStep(Number(draft.step) || 1);
+    if (Number(draft.step) === 3) loadPlans();
+  });
+  $('#discardDraft').addEventListener('click', () => {
+    localStorage.removeItem(DRAFT_KEY);
+    $('#draftBanner').classList.add('d-none');
+    $('#draftBanner').classList.remove('d-flex');
+  });
+})();
+
+let saveTimer = null;
+$('#regForm').addEventListener('input', () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraftLocal, 400);
+});
+</script>

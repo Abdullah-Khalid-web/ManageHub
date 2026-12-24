@@ -1,48 +1,72 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= title %> - <%= shop.name %></title>
     <style>
         :root {
-            --primary: <%= shop.primary_color || '#4e73df' %>;
+            --primary:   <%= shop.primary_color   || '#4e73df' %>;
             --secondary: <%= shop.secondary_color || '#858796' %>;
             --success: #1cc88a;
             --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
+            --danger:  #e74a3b;
+            --info:    #36b9cc;
+            --dark:    #5a5c69;
+            --light:   #f8f9fc;
+
+            --surface:       #ffffff;
+            --surface-alt:   #f8fafc;
+            --border-color:  #e5e7eb;
+            --text-main:     #1e293b;
+            --text-muted:    #64748b;
         }
 
+        /* ============================================================
+           BASE
+           ============================================================ */
+        html, body { min-height: 100%; }
         body {
             background-color: #f5f7fa;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            min-height: 100vh;
+            color: var(--text-main);
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         .dashboard-container {
-            padding: 80px 20px;
+            padding: 80px 20px 40px;
             margin: 0 auto;
             min-height: 100vh;
         }
 
+        /* ============================================================
+           HEADER
+           ============================================================ */
         .settings-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 30px;
             padding: 20px;
-            background: white;
-            border-radius: 10px;
+            background: var(--surface);
+            border-radius: 12px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid var(--primary);
             animation: fadeIn 0.5s ease;
+            transition: background 0.25s ease, border-color 0.25s ease;
         }
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .settings-header h1 {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
         }
 
         .shop-logo {
@@ -50,14 +74,14 @@
             height: 60px;
             border-radius: 10px;
             object-fit: cover;
-            border: 2px solid #e5e7eb;
+            border: 2px solid var(--border-color);
             transition: transform 0.3s ease;
         }
+        .shop-logo:hover { transform: scale(1.05); }
 
-        .shop-logo:hover {
-            transform: scale(1.05);
-        }
-
+        /* ============================================================
+           STATS
+           ============================================================ */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -66,45 +90,46 @@
         }
 
         .stat-card {
-            background: white;
+            background: var(--surface);
             border-radius: 10px;
             padding: 20px;
             text-align: center;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
             border-left: 4px solid var(--primary);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.25s ease;
         }
-
         .stat-card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border-left-color: var(--secondary);
         }
-
         .stat-card h3 {
             font-size: 1.8rem;
             margin: 0;
-            color: var(--dark);
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
+        .stat-card p { margin: 5px 0 0; color: var(--text-muted); font-size: 0.9rem; }
 
-        .stat-card p {
-            margin: 5px 0 0;
-            color: var(--secondary);
-            font-size: 0.9rem;
-        }
-
+        /* ============================================================
+           SECTION CARD
+           ============================================================ */
         .section-card {
-            background: white;
-            border-radius: 10px;
+            background: var(--surface);
+            border-radius: 12px;
             padding: 25px;
             margin-bottom: 25px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--border-color);
             animation: slideUp 0.5s ease;
+            transition: background 0.25s ease, border-color 0.25s ease;
         }
-
         @keyframes slideUp {
             from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+            to   { opacity: 1; transform: translateY(0); }
         }
 
         .section-header {
@@ -114,482 +139,430 @@
             margin-bottom: 20px;
             padding-bottom: 15px;
             border-bottom: 2px solid var(--light);
+            transition: border-color 0.25s ease;
         }
-
         .section-header h2 {
             font-size: 1.3rem;
             margin: 0;
             display: flex;
             align-items: center;
-            color: var(--dark);
-        }
-
-        .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
-        }
-
-        .badge-plan {
-            font-size: 0.8rem;
-            padding: 5px 10px;
-            border-radius: 20px;
+            color: var(--text-main);
             font-weight: 600;
-            background-color: var(--primary);
-            color: white;
         }
+        .section-header h2 i { margin-right: 10px; color: var(--primary); }
 
+        /* ============================================================
+           TABS
+           ============================================================ */
+        .nav-tabs {
+            border-bottom: 2px solid var(--border-color);
+            gap: 4px;
+        }
+        .nav-tabs .nav-link {
+            border: none;
+            color: var(--text-muted);
+            font-weight: 500;
+            padding: 12px 20px;
+            position: relative;
+            background: transparent;
+            border-radius: 8px 8px 0 0;
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+        .nav-tabs .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px; left: 50%;
+            width: 0; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 0.3s ease, left 0.3s ease;
+            transform: translateX(-50%);
+            border-radius: 3px 3px 0 0;
+        }
+        .nav-tabs .nav-link:hover { color: var(--primary); }
+        .nav-tabs .nav-link:hover::after { width: 70%; }
+        .nav-tabs .nav-link.active {
+            color: var(--primary);
+            background: transparent;
+            font-weight: 700;
+        }
+        .nav-tabs .nav-link.active::after { width: 100%; }
+
+        /* ============================================================
+           SUBSCRIPTION CARDS
+           ============================================================ */
         .subscription-card {
             border: 2px solid var(--primary);
             border-radius: 10px;
             padding: 20px;
             margin-bottom: 15px;
-            background: linear-gradient(135deg, #f8f9fa, #ffffff);
+            background: linear-gradient(135deg, rgba(78,115,223,0.04), transparent);
             transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
         }
+        .subscription-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); }
+        .subscription-card.active  { border-color: var(--success); background: linear-gradient(135deg, rgba(28,200,138,0.08), transparent); }
+        .subscription-card.expired { border-color: var(--danger);  background: linear-gradient(135deg, rgba(231,74,59,0.08), transparent); }
+        .subscription-card.pending { border-color: var(--warning); background: linear-gradient(135deg, rgba(246,194,62,0.08), transparent); }
 
-        .subscription-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
-            transform: translateX(-100%);
-            transition: transform 0.6s;
+        .badge-plan {
+            font-size: 0.8rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            letter-spacing: 0.3px;
         }
 
-        .subscription-card:hover::before {
-            transform: translateX(100%);
-        }
-
-        .subscription-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-        }
-
-        .subscription-card.active {
-            border-color: var(--success);
-            background: linear-gradient(135deg, #f0fff4, #ffffff);
-        }
-
-        .subscription-card.expired {
-            border-color: var(--danger);
-            background: linear-gradient(135deg, #fff5f5, #ffffff);
-        }
-
-        html[data-theme="dark"] .subscription-card {
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-        }
-
-        html[data-theme="dark"] .subscription-card.active {
-            background: linear-gradient(135deg, #052e16, #0f172a);
-        }
-
-        html[data-theme="dark"] .subscription-card.expired {
-            background: linear-gradient(135deg, #450a0a, #0f172a);
-        }
-
-        .plan-features {
-            list-style: none;
-            padding: 0;
-            margin: 15px 0;
-        }
-
+        .plan-features { list-style: none; padding: 0; margin: 15px 0; }
         .plan-features li {
             padding: 8px 0;
             display: flex;
             align-items: center;
             transition: transform 0.3s ease;
+            color: var(--text-main);
         }
+        .plan-features li:hover { transform: translateX(5px); }
+        .plan-features li i { color: var(--success); margin-right: 10px; font-size: 0.9rem; }
 
-        .plan-features li:hover {
-            transform: translateX(5px);
-        }
-
-        .plan-features li i {
-            color: var(--success);
-            margin-right: 10px;
-            font-size: 0.9rem;
-        }
-
+        /* ============================================================
+           PLAN CARDS (Upgrade)
+           ============================================================ */
         .plan-card {
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
             padding: 25px;
             text-align: center;
             transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             height: 100%;
             position: relative;
             overflow: hidden;
+            background: var(--surface);
         }
-
         .plan-card::after {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            background: var(--primary);
-            transform: scaleX(0);
-            transition: transform 0.3s ease;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 60%, rgba(78,115,223,0.06));
+            pointer-events: none;
         }
-
-        .plan-card:hover::after {
-            transform: scaleX(1);
-        }
-
         .plan-card:hover {
             border-color: var(--primary);
             transform: translateY(-10px) scale(1.02);
             box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
         }
-
         .plan-card.popular {
             border: 2px solid var(--primary);
-            position: relative;
-            overflow: hidden;
+            background: linear-gradient(180deg, rgba(78,115,223,0.03), transparent);
         }
-
         .plan-card.popular::before {
             content: 'Most Popular';
             position: absolute;
-            top: 10px;
-            right: -30px;
-            background: var(--primary);
-            color: white;
+            top: 12px; right: -34px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
             padding: 5px 40px;
             transform: rotate(45deg);
             font-size: 0.7rem;
-            font-weight: 600;
-            z-index: 1;
+            font-weight: 700;
+            letter-spacing: 0.5px;
         }
 
         .price {
             font-size: 2.5rem;
             font-weight: 700;
-            color: var(--dark);
             margin: 15px 0;
-            position: relative;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
+        .price-period { font-size: 0.9rem; color: var(--text-muted); -webkit-text-fill-color: var(--text-muted); }
 
-        .price::after {
-            content: '';
-            position: absolute;
-            bottom: -5px;
-            left: 25%;
-            width: 50%;
-            height: 2px;
-            background: var(--primary);
-            transform: scaleX(0);
-            transition: transform 0.3s ease;
-        }
-
-        .plan-card:hover .price::after {
-            transform: scaleX(1);
-        }
-
-        .price-period {
-            font-size: 0.9rem;
-            color: var(--secondary);
-        }
-
+        /* ============================================================
+           BUTTONS
+           ============================================================ */
         .btn-custom {
-            background-color: var(--primary);
-            border-color: var(--primary);
-            color: white;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            color: #fff;
             font-weight: 600;
             padding: 10px 25px;
             border-radius: 8px;
             transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
         }
-
-        .btn-custom::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.2);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
-
-        .btn-custom:hover::before {
-            width: 300px;
-            height: 300px;
-        }
-
-        .btn-custom:hover {
-            background-color: var(--primary);
-            border-color: var(--primary);
-            color: white;
+        .btn-custom:hover,
+        .btn-custom:focus {
+            color: #fff;
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(var(--primary-rgb, 78, 115, 223), 0.4);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
         }
 
         .btn-outline-custom {
-            border-color: var(--primary);
+            border: 2px solid var(--primary);
             color: var(--primary);
             font-weight: 600;
             padding: 10px 25px;
             border-radius: 8px;
+            background: transparent;
             transition: all 0.3s ease;
         }
-
         .btn-outline-custom:hover {
-            background-color: var(--primary);
-            border-color: var(--primary);
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(var(--primary-rgb, 78, 115, 223), 0.3);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: transparent;
+            color: #fff;
         }
 
-        .color-preview {
-            width: 30px;
-            height: 30px;
-            border-radius: 5px;
-            display: inline-block;
-            border: 1px solid #ddd;
-            transition: transform 0.3s ease;
-        }
+        /* ============================================================
+           BADGES (shop status)
+           ============================================================ */
+        .status-badge { padding: 5px 15px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; }
+        .status-active    { background-color: #d1fae5; color: #065f46; }
+        .status-inactive  { background-color: #fef3c7; color: #92400e; }
+        .status-suspended { background-color: #fee2e2; color: #991b1b; }
 
-        .color-preview:hover {
-            transform: scale(1.1);
-        }
-
-        .status-badge {
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            transition: all 0.3s ease;
-        }
-
-        .status-badge:hover {
-            transform: scale(1.05);
-        }
-
-        .status-active {
-            background-color: #d1fae5;
-            color: #065f46;
-        }
-
-        .status-inactive {
-            background-color: #fef3c7;
-            color: #92400e;
-        }
-
-        .status-suspended {
-            background-color: #fee2e2;
-            color: #991b1b;
-        }
-
+        /* ============================================================
+           DANGER ZONE
+           ============================================================ */
         .danger-zone {
             border: 2px solid var(--danger);
             border-radius: 10px;
             padding: 25px;
-            background: linear-gradient(135deg, #fff5f5, #ffffff);
-            animation: pulse 2s infinite;
+            background: linear-gradient(135deg, rgba(231,74,59,0.05), transparent);
         }
-
-        @keyframes pulse {
-            0% { border-color: var(--danger); }
-            50% { border-color: #ff6b6b; }
-            100% { border-color: var(--danger); }
-        }
-
-        .danger-zone .section-header {
-            border-bottom-color: #fecaca;
-        }
-
+        .danger-zone .section-header { border-bottom-color: rgba(231,74,59,0.3); }
         .warning-alert {
             background-color: #fffbeb;
             border-left: 4px solid #f59e0b;
             padding: 15px;
             border-radius: 5px;
             margin: 15px 0;
-            animation: slideInLeft 0.5s ease;
+            color: #92400e;
         }
 
-        @keyframes slideInLeft {
-            from { opacity: 0; transform: translateX(-20px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        .action-history {
-            max-height: 300px;
-            overflow-y: auto;
-            padding-right: 10px;
-        }
-
-        .action-history::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .action-history::-webkit-scrollbar-track {
-            background: #f1f1f1;
+        /* ============================================================
+           PENDING ALERT
+           ============================================================ */
+        .pending-alert {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
             border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
         }
+        .pending-alert h5 { color: #92400e; font-weight: 700; }
 
-        .action-history::-webkit-scrollbar-thumb {
-            background: var(--primary);
-            border-radius: 10px;
-        }
-
-        .history-item {
-            padding: 12px;
-            border-left: 3px solid var(--primary);
-            background: #f8f9fa;
-            margin-bottom: 8px;
-            border-radius: 0 5px 5px 0;
-            transition: all 0.3s ease;
-        }
-
-        .history-item:hover {
-            background: white;
-            transform: translateX(5px);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        }
-
-        .history-item .time {
-            font-size: 0.8rem;
-            color: var(--secondary);
-        }
-
-        .modal-danger .modal-header {
-            background-color: var(--danger);
-            color: white;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 0.2rem rgba(var(--primary-rgb, 78, 115, 223), 0.25);
-            transform: translateY(-1px);
-            transition: all 0.3s ease;
-        }
-
-        .nav-tabs .nav-link {
-            border: none;
-            color: #6c757d;
-            font-weight: 500;
-            padding: 12px 20px;
-            transition: all 0.3s ease;
-            position: relative;
-        }
-
-        .nav-tabs .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            width: 0;
-            height: 3px;
-            background: var(--primary);
-            transition: all 0.3s ease;
-            transform: translateX(-50%);
-        }
-
-        .nav-tabs .nav-link:hover::after {
-            width: 100%;
-        }
-
-        .nav-tabs .nav-link.active {
-            color: var(--primary);
-            background: transparent;
-        }
-
-        .nav-tabs .nav-link.active::after {
-            width: 100%;
-        }
-
-        .logo-loading {
-            animation: pulse 1.5s infinite;
-        }
-
+        /* ============================================================
+           LOADING OVERLAY
+           ============================================================ */
         .loading-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            position: fixed; inset: 0;
             background: rgba(255, 255, 255, 0.9);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            display: none;
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; display: none;
         }
-
         .spinner {
-            width: 50px;
-            height: 50px;
+            width: 50px; height: 50px;
             border: 5px solid #f3f3f3;
             border-top: 5px solid var(--primary);
             border-radius: 50%;
             animation: spin 1s linear infinite;
         }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        /* ============================================================
+           CYCLE OPTIONS IN SUBSCRIBE MODAL
+           ============================================================ */
+        .cycle-option {
+            cursor: pointer;
+            transition: all 0.2s;
+            border-width: 2px;
+        }
+        .cycle-option:hover { border-color: var(--primary) !important; }
+
+        /* ============================================================
+           DARK THEME
+           ============================================================ */
+        html[data-theme="dark"] {
+            --surface:      #1e293b;
+            --surface-alt:  #0f172a;
+            --border-color: #334155;
+            --text-main:    #f1f5f9;
+            --text-muted:   #94a3b8;
+            --light:        #16213a;
         }
 
+        html[data-theme="dark"] body { background-color: #0f172a !important; color: var(--text-main); }
+
+        html[data-theme="dark"] .dashboard-container { background-color: #0b1220; }
+
+        html[data-theme="dark"] .settings-header,
+        html[data-theme="dark"] .section-card,
+        html[data-theme="dark"] .stat-card,
+        html[data-theme="dark"] .plan-card {
+            background: var(--surface) !important;
+            border-color: var(--border-color) !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        html[data-theme="dark"] .settings-header h1 {
+            background: linear-gradient(135deg, #7dd3fc 0%, #c4b5fd 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        html[data-theme="dark"] .stat-card { border-left-color: var(--primary) !important; }
+        html[data-theme="dark"] .stat-card:hover { border-left-color: var(--secondary) !important; }
+
+        html[data-theme="dark"] .section-header { border-bottom-color: var(--border-color) !important; }
+        html[data-theme="dark"] .section-header h2 { color: var(--text-main); }
+
+        html[data-theme="dark"] .nav-tabs { border-bottom-color: var(--border-color); }
+        html[data-theme="dark"] .nav-tabs .nav-link { color: var(--text-muted); }
+        html[data-theme="dark"] .nav-tabs .nav-link:hover { color: #7dd3fc; }
+        html[data-theme="dark"] .nav-tabs .nav-link.active {
+            color: #7dd3fc !important;
+            background: transparent !important;
+        }
+
+        html[data-theme="dark"] .subscription-card {
+            background: linear-gradient(135deg, rgba(125, 211, 252, 0.08), transparent) !important;
+            border-color: var(--primary) !important;
+        }
+        html[data-theme="dark"] .subscription-card.active  { border-color: var(--success) !important; background: linear-gradient(135deg, rgba(28,200,138,0.12), transparent) !important; }
+        html[data-theme="dark"] .subscription-card.expired { border-color: var(--danger)  !important; background: linear-gradient(135deg, rgba(231,74,59,0.12), transparent) !important; }
+        html[data-theme="dark"] .subscription-card.pending { border-color: var(--warning) !important; background: linear-gradient(135deg, rgba(246,194,62,0.12), transparent) !important; }
+
+        html[data-theme="dark"] .plan-features li { color: var(--text-main); }
+
+        html[data-theme="dark"] .plan-card.popular {
+            background: linear-gradient(180deg, rgba(125, 211, 252, 0.08), transparent) !important;
+        }
+        html[data-theme="dark"] .plan-card:hover {
+            border-color: #7dd3fc;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        html[data-theme="dark"] .price {
+            background: linear-gradient(135deg, #7dd3fc 0%, #c4b5fd 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        html[data-theme="dark"] .price-period {
+            color: var(--text-muted);
+            -webkit-text-fill-color: var(--text-muted);
+        }
+
+        /* Forms */
+        html[data-theme="dark"] .form-control,
+        html[data-theme="dark"] .form-select {
+            background-color: #0f172a !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-main) !important;
+        }
+        html[data-theme="dark"] .form-control::placeholder { color: #64748b !important; }
+        html[data-theme="dark"] .form-label { color: var(--text-main) !important; }
+        html[data-theme="dark"] .form-text,
+        html[data-theme="dark"] small.text-muted,
+        html[data-theme="dark"] .text-muted { color: var(--text-muted) !important; }
+        html[data-theme="dark"] .form-control-color { background-color: #0f172a !important; }
+
+        /* Danger zone */
+        html[data-theme="dark"] .danger-zone {
+            background: linear-gradient(135deg, rgba(231,74,59,0.1), transparent) !important;
+            border-color: var(--danger) !important;
+        }
+        html[data-theme="dark"] .warning-alert {
+            background-color: #3b2f0a !important;
+            border-left-color: #f59e0b !important;
+            color: #fcd34d !important;
+        }
+
+        /* Pending alert */
+        html[data-theme="dark"] .pending-alert {
+            background: #3b2f0a !important;
+            border-color: #f59e0b !important;
+        }
+        html[data-theme="dark"] .pending-alert h5 { color: #fcd34d !important; }
+
+        /* Modals */
+        html[data-theme="dark"] .modal-content {
+            background-color: var(--surface) !important;
+            color: var(--text-main) !important;
+            border-color: var(--border-color) !important;
+        }
+        html[data-theme="dark"] .modal-header,
+        html[data-theme="dark"] .modal-footer { border-color: var(--border-color) !important; }
+        html[data-theme="dark"] .btn-close { filter: invert(1) grayscale(1); }
+
+        html[data-theme="dark"] .modal-body .card {
+            background: var(--surface-alt) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-main) !important;
+        }
+
+        /* Cycle option cards */
+        html[data-theme="dark"] .cycle-option { border-color: var(--border-color); }
+        html[data-theme="dark"] .cycle-option.border-primary { border-color: #7dd3fc !important; }
+
+        /* Bootstrap alerts */
+        html[data-theme="dark"] .alert-primary {
+            background-color: #0c2942 !important;
+            border-color: #0ea5e9 !important;
+            color: #7dd3fc !important;
+        }
+        html[data-theme="dark"] .alert-warning {
+            background-color: #3b2f0a !important;
+            border-color: #f59e0b !important;
+            color: #fcd34d !important;
+        }
+        html[data-theme="dark"] .alert-danger {
+            background-color: #4a1c1c !important;
+            border-color: #c62828 !important;
+            color: #ef9a9a !important;
+        }
+        html[data-theme="dark"] .alert-success {
+            background-color: #1e4620 !important;
+            border-color: #2e7d32 !important;
+            color: #a5d6a7 !important;
+        }
+        html[data-theme="dark"] .alert-info {
+            background-color: #0c2942 !important;
+            border-color: #0ea5e9 !important;
+            color: #7dd3fc !important;
+        }
+
+        /* Loading overlay */
+        html[data-theme="dark"] .loading-overlay { background: rgba(15, 23, 42, 0.9); }
+        html[data-theme="dark"] .spinner { border-color: #1e293b; border-top-color: #7dd3fc; }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
         @media (max-width: 768px) {
-            .settings-header {
-                flex-direction: column;
-                text-align: center;
-                gap: 15px;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .plan-card.popular::before {
-                font-size: 0.6rem;
-                right: -35px;
-                padding: 4px 35px;
-            }
-            
-            .price {
-                font-size: 2rem;
-            }
+            .settings-header { flex-direction: column; text-align: center; gap: 15px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .price { font-size: 2rem; }
+            .nav-tabs { flex-wrap: nowrap; overflow-x: auto; }
+            .nav-tabs .nav-link { white-space: nowrap; padding: 10px 14px; font-size: 0.9rem; }
         }
     </style>
 </head>
 <body>
-    <!-- Loading Overlay -->
-    <div class="loading-overlay" id="loadingOverlay">
-        <div class="spinner"></div>
-    </div>
+    <div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
 
     <div class="dashboard-container">
         <!-- Header -->
         <div class="settings-header">
             <div>
-                <h1 class="h3 mb-2">
-                    <i class="fas fa-cog me-2"></i>Shop Settings
-                </h1>
+                <h1 class="h3 mb-2"><i class="fas fa-cog me-2"></i>Shop Settings</h1>
                 <p class="text-muted mb-0">Manage your shop configuration and subscriptions</p>
             </div>
             <div class="d-flex align-items-center gap-3">
-<div class="position-relative">
-    <img src="<%= shop.logo || '/images/default-shop.png' %>" 
-         alt="Shop Logo" 
-         class="shop-logo" 
-         id="shopLogo"
-         style="width: 60px; height: 60px; object-fit: cover;"
-         onerror="this.onerror=null; this.src='/images/default-shop.png'">
-    <div class="logo-loading" id="logoLoading" style="display: none;"></div>
-</div>
+                <img src="<%= shop.logo || '/images/default-shop.png' %>" alt="Shop Logo" class="shop-logo" onerror="this.src='/images/default-shop.png'">
                 <div>
                     <h5 class="mb-1"><%= shop.name %></h5>
                     <span class="badge <%= shop.status === 'active' ? 'status-active' : shop.status === 'inactive' ? 'status-inactive' : 'status-suspended' %> status-badge">
@@ -606,7 +579,6 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <% } %>
-        
         <% if (error) { %>
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
                 <i class="fas fa-exclamation-circle me-2"></i> <%= error %>
@@ -614,262 +586,89 @@
             </div>
         <% } %>
 
-        <!-- Stats Overview -->
+        <!-- Stats -->
         <div class="stats-grid">
-            <div class="stat-card">
-                <h3><%= stats.total_users || 0 %></h3>
-                <p><i class="fas fa-users me-1"></i> Active Users</p>
-            </div>
-            <div class="stat-card">
-                <h3><%= stats.total_products || 0 %></h3>
-                <p><i class="fas fa-box me-1"></i> Products</p>
-            </div>
-            <div class="stat-card">
-                <h3><%= stats.total_customers || 0 %></h3>
-                <p><i class="fas fa-user-friends me-1"></i> Customers</p>
-            </div>
-            <div class="stat-card">
-                <h3><%= stats.today_sales || 0 %></h3>
-                <p><i class="fas fa-shopping-cart me-1"></i> Today's Sales</p>
-            </div>
+            <div class="stat-card"><h3><%= stats.total_users || 0 %></h3><p><i class="fas fa-users me-1"></i> Active Users</p></div>
+            <div class="stat-card"><h3><%= stats.total_products || 0 %></h3><p><i class="fas fa-box me-1"></i> Products</p></div>
+            <div class="stat-card"><h3><%= stats.total_customers || 0 %></h3><p><i class="fas fa-user-friends me-1"></i> Customers</p></div>
+            <div class="stat-card"><h3><%= stats.today_sales || 0 %></h3><p><i class="fas fa-shopping-cart me-1"></i> Today's Sales</p></div>
         </div>
 
-        <!-- Tabs Navigation -->
+        <!-- Tabs -->
         <div class="section-card">
             <ul class="nav nav-tabs" id="settingsTabs">
-                <li class="nav-item">
-                    <a class="nav-link active" data-bs-toggle="tab" href="#general">
-                        <i class="fas fa-store me-2"></i> General Settings
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-bs-toggle="tab" href="#subscription">
-                        <i class="fas fa-credit-card me-2"></i> Subscription
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-bs-toggle="tab" href="#plans">
-                        <i class="fas fa-gem me-2"></i> Upgrade Plan
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-bs-toggle="tab" href="#danger">
-                        <i class="fas fa-exclamation-triangle me-2"></i> Danger Zone
-                    </a>
-                </li>
+                <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#general"><i class="fas fa-store me-2"></i>General</a></li>
+                <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#subscription"><i class="fas fa-credit-card me-2"></i>Subscription</a></li>
+                <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#plans"><i class="fas fa-gem me-2"></i>Upgrade Plan</a></li>
+                <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#danger"><i class="fas fa-exclamation-triangle me-2"></i>Danger Zone</a></li>
             </ul>
 
             <div class="tab-content mt-4">
-                <!-- General Settings Tab -->
+                <!-- GENERAL -->
                 <div class="tab-pane fade show active" id="general">
                     <form method="POST" action="/shop_setting/update" enctype="multipart/form-data" id="shopForm">
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Shop Name *</label>
-                                <input type="text" class="form-control" name="name" 
-                                       value="<%= shop.name %>" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Shop Email *</label>
-                                <input type="email" class="form-control" name="email" 
-                                       value="<%= shop.email %>" required>
-                            </div>
+                            <div class="col-md-6 mb-3"><label class="form-label">Shop Name *</label><input type="text" class="form-control" name="name" value="<%= shop.name %>" required></div>
+                            <div class="col-md-6 mb-3"><label class="form-label">Shop Email *</label><input type="email" class="form-control" name="email" value="<%= shop.email %>" required></div>
                         </div>
-
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Phone Number</label>
-                                <input type="tel" class="form-control" name="phone" 
-                                       value="<%= shop.phone || '' %>">
-                            </div>
+                            <div class="col-md-6 mb-3"><label class="form-label">Phone Number</label><input type="tel" class="form-control" name="phone" value="<%= shop.phone || '' %>"></div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Currency *</label>
                                 <select class="form-select" name="currency" required>
-                                    <option value="PKR" <%= shop.currency === 'PKR' ? 'selected' : '' %>>Pakistani Rupee (PKR)</option>
-                                    <option value="USD" <%= shop.currency === 'USD' ? 'selected' : '' %>>US Dollar (USD)</option>
-                                    <option value="EUR" <%= shop.currency === 'EUR' ? 'selected' : '' %>>Euro (EUR)</option>
-                                    <option value="GBP" <%= shop.currency === 'GBP' ? 'selected' : '' %>>British Pound (GBP)</option>
-                                    <option value="INR" <%= shop.currency === 'INR' ? 'selected' : '' %>>Indian Rupee (INR)</option>
+                                    <option value="PKR" <%= shop.currency === 'PKR' ? 'selected' : '' %>>PKR</option>
+                                    <option value="USD" <%= shop.currency === 'USD' ? 'selected' : '' %>>USD</option>
+                                    <option value="EUR" <%= shop.currency === 'EUR' ? 'selected' : '' %>>EUR</option>
+                                    <option value="GBP" <%= shop.currency === 'GBP' ? 'selected' : '' %>>GBP</option>
+                                    <option value="INR" <%= shop.currency === 'INR' ? 'selected' : '' %>>INR</option>
                                 </select>
                             </div>
                         </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Shop Address</label>
-                            <textarea class="form-control" name="address" rows="3"><%= shop.address || '' %></textarea>
-                        </div>
-
+                        <div class="mb-3"><label class="form-label">Shop Address</label><textarea class="form-control" name="address" rows="3"><%= shop.address || '' %></textarea></div>
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Primary Color</label>
-                                <div class="input-group">
-                                    <input type="color" class="form-control form-control-color"
-                                           name="primary_color" value="<%= shop.primary_color || '#4e73df' %>" id="primaryColor">
-                                    <span class="input-group-text color-preview"
-                                          style="background-color: <%= shop.primary_color || '#4e73df' %>" id="primaryPreview"></span>
-                                </div>
-                                <small class="text-muted">Used for buttons, links and highlights across the app.</small>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Secondary Color</label>
-                                <div class="input-group">
-                                    <input type="color" class="form-control form-control-color"
-                                           name="secondary_color" value="<%= shop.secondary_color || '#858796' %>" id="secondaryColor">
-                                    <span class="input-group-text color-preview"
-                                          style="background-color: <%= shop.secondary_color || '#858796' %>" id="secondaryPreview"></span>
-                                </div>
-                                <small class="text-muted">Used for secondary buttons and muted accents.</small>
-                            </div>
+                            <div class="col-md-6 mb-3"><label class="form-label">Primary Color</label><input type="color" class="form-control form-control-color" name="primary_color" value="<%= shop.primary_color || '#4e73df' %>"></div>
+                            <div class="col-md-6 mb-3"><label class="form-label">Secondary Color</label><input type="color" class="form-control form-control-color" name="secondary_color" value="<%= shop.secondary_color || '#858796' %>"></div>
                         </div>
-
-                        <div class="row">
-                            <div class="col-12 mb-3">
-                                <label class="form-label">Display Size</label>
-                                <div class="btn-group d-flex" role="group" id="uiZoomGroup">
-                                    <button type="button" class="btn btn-outline-secondary ui-zoom-btn" data-zoom="90">Small</button>
-                                    <button type="button" class="btn btn-outline-secondary ui-zoom-btn" data-zoom="100">Normal</button>
-                                    <button type="button" class="btn btn-outline-secondary ui-zoom-btn" data-zoom="115">Large</button>
-                                    <button type="button" class="btn btn-outline-secondary ui-zoom-btn" data-zoom="130">Extra Large</button>
-                                </div>
-                                <small class="text-muted">Adjust how big everything on screen appears. Applies immediately and is remembered on this device.</small>
-                            </div>
-                        </div>
-
                         <div class="mb-3">
                             <label class="form-label">Shop Logo</label>
-                            <% if (shop.logo && shop.logo !== '/images/default-shop.png') { %>
-                                <div class="mb-2">
-                                    <img src="<%= shop.logo %>" alt="Current Logo" 
-                                         style="width: 100px; height: 100px; object-fit: cover; border-radius: 10px;"
-                                         onerror="this.onerror=null; this.src='/images/default-shop.png';"
-                                         id="currentLogo">
-                                </div>
-                            <% } %>
-                            <input type="file" class="form-control" name="logo" accept="image/*" id="logoInput">
-                            <small class="text-muted">Upload a new logo (max 2MB, JPG, PNG, GIF)</small>
-                            <div class="mt-2">
-                                <img id="logoPreview" style="width: 100px; height: 100px; object-fit: cover; border-radius: 10px; display: none;">
-                            </div>
+                            <% if (shop.logo) { %><div class="mb-2"><img src="<%= shop.logo %>" style="width:100px;height:100px;object-fit:cover;border-radius:10px;"></div><% } %>
+                            <input type="file" class="form-control" name="logo" accept="image/*">
+                            <small class="text-muted">Upload a new logo (max 2MB)</small>
                         </div>
-
-                        <button type="submit" class="btn btn-custom" id="saveBtn">
-                            <i class="fas fa-save me-2"></i> Save Changes
-                        </button>
+                        <button type="submit" class="btn btn-custom"><i class="fas fa-save me-2"></i>Save Changes</button>
                     </form>
-
-                    <!-- Recent Actions -->
-                    <div class="mt-5">
-                        <div class="section-header">
-                            <h2><i class="fas fa-history me-2"></i> Recent Actions</h2>
-                        </div>
-                        <div class="action-history">
-                            <% if (recentActions && recentActions.length > 0) { %>
-                                <% recentActions.forEach(action => { 
-                                    let details = {};
-                                    try {
-                                        details = action.details ? JSON.parse(action.details) : {};
-                                    } catch (e) {
-                                        details = { action: action.action_type };
-                                    }
-                                %>
-                                    <div class="history-item">
-                                        <div class="d-flex justify-content-between align-items-start">
-                                            <div>
-                                                <strong><%= details.action || action.action_type %></strong>
-                                                <% if (details.amount) { %>
-                                                    <span class="ms-2 badge bg-info">
-                                                        <%= shop.currency %> <%= details.amount.toLocaleString() %>
-                                                    </span>
-                                                <% } %>
-                                                <% if (details.reason) { %>
-                                                    <p class="mb-0 mt-1 text-muted"><small><%= details.reason %></small></p>
-                                                <% } %>
-                                            </div>
-                                            <small class="time">
-                                                <%= new Date(action.created_at).toLocaleDateString('en-IN', { 
-                                                    year: 'numeric', 
-                                                    month: 'short', 
-                                                    day: 'numeric',
-                                                    hour: '2-digit',
-                                                    minute: '2-digit'
-                                                }) %>
-                                            </small>
-                                        </div>
-                                    </div>
-                                <% }); %>
-                            <% } else { %>
-                                <div class="text-center py-4 text-muted">
-                                    <i class="fas fa-history fa-2x mb-3"></i>
-                                    <p>No recent actions found</p>
-                                </div>
-                            <% } %>
-                        </div>
-                    </div>
                 </div>
- <!-- Subscription Tab -->
+
+                <!-- SUBSCRIPTION -->
                 <div class="tab-pane fade" id="subscription">
+                    <% if (pendingSubscription) { %>
+                    <div class="pending-alert">
+                        <h5><i class="fas fa-hourglass-half me-2"></i>Payment Verification Pending</h5>
+                        <p class="mb-1">You submitted <strong><%= pendingSubscription.plan_name %> (<%= pendingSubscription.billing_cycle %>)</strong> for <strong>PKR <%= Number(pendingSubscription.price).toLocaleString() %></strong>.</p>
+                        <p class="mb-1">Invoice: <code><%= pendingSubscription.invoice_number %></code> | TID: <code><%= pendingSubscription.provider_reference %></code></p>
+                        <p class="mb-0"><strong>Admin will verify and activate your subscription shortly.</strong></p>
+                    </div>
+                    <% } %>
+
                     <% if (activeSubscription) { %>
                         <div class="subscription-card active">
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <div>
                                     <h4 class="mb-1"><%= activeSubscription.plan_name %></h4>
-                                    <p class="text-muted mb-0">
-                                        <i class="fas fa-calendar-alt me-1"></i>
-                                        <% const subDuration = activeSubscription.duration || 'monthly'; %>
-                                        <%= subDuration.charAt(0).toUpperCase() + subDuration.slice(1) %> Plan
-                                    </p>
+                                    <p class="text-muted mb-0"><i class="fas fa-calendar-alt me-1"></i> <%= activeSubscription.duration %> Plan</p>
                                 </div>
                                 <div class="text-end">
-                                    <span class="badge-plan bg-success">Active</span>
-                                    <p class="mt-1 mb-0">
-                                        <strong><%= shop.currency %> <%= (activeSubscription.price || 0).toLocaleString() %></strong>
-                                    </p>
+                                    <span class="badge-plan">Active</span>
+                                    <p class="mt-2 mb-0"><strong><%= shop.currency %> <%= (activeSubscription.price || 0).toLocaleString() %></strong></p>
                                 </div>
                             </div>
-
                             <div class="row">
-                                <div class="col-md-6">
-                                    <p class="mb-1">
-                                        <i class="fas fa-play-circle me-2"></i>
-                                        Started: <%= new Date(activeSubscription.started_at).toLocaleDateString('en-IN', { 
-                                            year: 'numeric', 
-                                            month: 'long', 
-                                            day: 'numeric' 
-                                        }) %>
-                                    </p>
-                                </div>
-                                <div class="col-md-6">
-                                    <p class="mb-1">
-                                        <i class="fas fa-stop-circle me-2"></i>
-                                        Expires: <%= new Date(activeSubscription.expires_at).toLocaleDateString('en-IN', { 
-                                            year: 'numeric', 
-                                            month: 'long', 
-                                            day: 'numeric' 
-                                        }) %>
-                                    </p>
-                                </div>
+                                <div class="col-md-6"><p class="mb-1"><i class="fas fa-play-circle me-2"></i> Started: <%= new Date(activeSubscription.starts_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }) %></p></div>
+                                <div class="col-md-6"><p class="mb-1"><i class="fas fa-stop-circle me-2"></i> Expires: <%= new Date(activeSubscription.expires_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }) %></p></div>
                             </div>
-
-                            <div class="mt-3">
-                                <p class="mb-2">
-                                    <i class="fas fa-credit-card me-2"></i>
-                                    Payment Method: <strong><%= activeSubscription.payment_method || 'Manual' %></strong>
-                                </p>
-                                <% if (activeSubscription.auto_renew) { %>
-                                    <span class="badge bg-info">
-                                        <i class="fas fa-sync-alt me-1"></i> Auto-renew enabled
-                                    </span>
-                                <% } %>
-                            </div>
-
                             <div class="mt-4">
-                                <button type="button" class="btn btn-outline-danger" 
-                                        data-bs-toggle="modal" data-bs-target="#cancelSubscriptionModal">
-                                    <i class="fas fa-ban me-2"></i> Cancel Subscription
-                                </button>
-                                <a href="#plans" class="btn btn-custom ms-2" onclick="switchTab('plans')">
-                                    <i class="fas fa-arrow-up me-2"></i> Upgrade Plan
-                                </a>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelSubscriptionModal"><i class="fas fa-ban me-2"></i>Cancel Subscription</button>
+                                <a href="#plans" class="btn btn-custom ms-2" onclick="switchTab('plans')"><i class="fas fa-arrow-up me-2"></i>Upgrade Plan</a>
                             </div>
                         </div>
                     <% } else { %>
@@ -877,406 +676,72 @@
                             <i class="fas fa-exclamation-triangle me-2"></i>
                             <strong>No Active Subscription</strong>
                             <p class="mb-0 mt-2">You are currently on the free plan with limited features.</p>
-                            <a href="#plans" class="btn btn-custom mt-3" onclick="switchTab('plans')">
-                                <i class="fas fa-gem me-2"></i> View Available Plans
-                            </a>
+                            <a href="#plans" class="btn btn-custom mt-3" onclick="switchTab('plans')"><i class="fas fa-gem me-2"></i>View Available Plans</a>
                         </div>
                     <% } %>
 
-                    <!-- Subscription History -->
                     <div class="mt-5">
-                        <div class="section-header">
-                            <h2><i class="fas fa-history me-2"></i> Subscription History</h2>
-                        </div>
-                        
-                        <% if (subscriptionHistory.length > 0) { %>
-                            <% subscriptionHistory.forEach(sub => {
-                                const isActive = sub.status === 'active';
-                                const isExpired = sub.status === 'expired';
-                                const subHistDuration = sub.duration || 'monthly';
-                                const subHistStatus = sub.status || 'unknown';
-                            %>
-                                <div class="subscription-card <%= isActive ? 'active' : isExpired ? 'expired' : '' %>">
+                        <div class="section-header"><h2><i class="fas fa-history me-2"></i>Subscription History</h2></div>
+                        <% if (subscriptionHistory && subscriptionHistory.length > 0) { %>
+                            <% subscriptionHistory.forEach(sub => { %>
+                                <div class="subscription-card <%= sub.status === 'active' ? 'active' : sub.status === 'expired' ? 'expired' : (sub.status === 'pending' ? 'pending' : '') %>">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
                                             <h5 class="mb-1"><%= sub.plan_name %></h5>
-                                            <p class="text-muted mb-1">
-                                                <%= subHistDuration.charAt(0).toUpperCase() + subHistDuration.slice(1) %> •
-                                                <%= shop.currency %> <%= (sub.price || 0).toLocaleString() %>
-                                            </p>
-                                            <p class="mb-0">
-                                                <small class="text-muted">
-                                                    <%= new Date(sub.started_at).toLocaleDateString() %> -
-                                                    <%= new Date(sub.expires_at).toLocaleDateString() %>
-                                                </small>
-                                            </p>
+                                            <p class="text-muted mb-1"><%= (sub.duration || 'monthly').charAt(0).toUpperCase() + (sub.duration || 'monthly').slice(1) %> • <%= shop.currency %> <%= (sub.price || 0).toLocaleString() %></p>
+                                            <p class="mb-0"><small class="text-muted"><%= sub.starts_at ? new Date(sub.starts_at).toLocaleDateString() : '-' %> - <%= sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : '-' %></small></p>
                                         </div>
                                         <div class="text-end">
-                                            <span class="badge <%= isActive ? 'bg-success' : isExpired ? 'bg-danger' : 'bg-secondary' %>">
-                                                <%= subHistStatus.charAt(0).toUpperCase() + subHistStatus.slice(1) %>
-                                            </span>
-                                            <p class="mt-1 mb-0">
-                                                <small class="text-muted"><%= sub.payment_method || 'Manual' %></small>
-                                            </p>
+                                            <span class="badge <%= sub.status === 'active' ? 'bg-success' : sub.status === 'pending' ? 'bg-warning' : 'bg-secondary' %>"><%= sub.status %></span>
                                         </div>
                                     </div>
                                 </div>
                             <% }); %>
                         <% } else { %>
-                            <div class="text-center py-4 text-muted">
-                                <i class="fas fa-receipt fa-2x mb-3"></i>
-                                <p>No subscription history found</p>
-                            </div>
+                            <div class="text-center py-4 text-muted"><i class="fas fa-receipt fa-2x mb-3"></i><p>No subscription history found</p></div>
                         <% } %>
                     </div>
                 </div>
 
-<!-- Plans Tab -->
-<div class="tab-pane fade" id="plans">
-    <div class="section-header">
-        <h2><i class="fas fa-gem me-2"></i> Choose Your Plan</h2>
-        <span class="badge bg-primary">Current: <%= shop.plan || 'Free' %></span>
-    </div>
-
-    <% if (pricingPlans && pricingPlans.length > 0) { %>
-        <div class="row">
-            <% pricingPlans.forEach((plan, index) => { 
-                const isPopular = index === 1; // Make second plan popular
-                // Parse features safely
-                let featuresList = [];
-                if (plan.features) {
-                    try {
-                        const parsedFeatures = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
-                        // Check if parsedFeatures has features_list array
-                        if (parsedFeatures && Array.isArray(parsedFeatures.features_list)) {
-                            featuresList = parsedFeatures.features_list;
-                        } 
-                        // Check if parsedFeatures is directly an array
-                        else if (Array.isArray(parsedFeatures)) {
-                            featuresList = parsedFeatures;
-                        }
-                        // If it's an object with other structure, try to get first few properties
-                        else if (typeof parsedFeatures === 'object') {
-                            // Get common feature properties
-                            const featureProps = ['max_products', 'max_users', 'max_customers', 'inventory_basic', 'reports_basic', 'email_support'];
-                            featureProps.forEach(prop => {
-                                if (parsedFeatures[prop]) {
-                                    let value = parsedFeatures[prop];
-                                    if (typeof value === 'boolean') {
-                                        featuresList.push(prop.replace(/_/g, ' ').charAt(0).toUpperCase() + prop.slice(1).replace(/_/g, ' '));
-                                    } else if (typeof value === 'number' || typeof value === 'string') {
-                                        featuresList.push(`${prop.replace(/_/g, ' ').charAt(0).toUpperCase() + prop.slice(1).replace(/_/g, ' ')}: ${value}`);
-                                    }
-                                }
-                            });
-                        }
-                    } catch(e) {
-                        console.error('Error parsing features for plan', plan.name, e);
-                        featuresList = ['Premium features included'];
-                    }
-                }
-                
-                // If still empty, add default features based on plan name
-                if (featuresList.length === 0) {
-                    if (plan.name === 'Free' || plan.monthly_price === 0) {
-                        featuresList = ['Basic features', 'Limited products', 'Email support', '7 days backup'];
-                    } else if (plan.name.toLowerCase().includes('starter')) {
-                        featuresList = ['Up to 1000 products', '2 user accounts', 'Basic reports', 'Email support', '30 days backup'];
-                    } else if (plan.name.toLowerCase().includes('professional')) {
-                        featuresList = ['Up to 10,000 products', '10 user accounts', 'Advanced reports', 'Priority support', 'API access', '90 days backup'];
-                    } else if (plan.name.toLowerCase().includes('business')) {
-                        featuresList = ['Unlimited products', '25 user accounts', 'Premium analytics', 'Dedicated support', 'Full API access', '365 days backup', 'Multi-store support'];
-                    } else {
-                        featuresList = [`${plan.name} plan features`, 'Full access to modules', 'Premium support'];
-                    }
-                }
-                
-                // Limit features to first 5 for display
-                const displayFeatures = featuresList.slice(0, 5);
-            %>
-                <div class="col-md-4 mb-4">
-                    <div class="plan-card <%= isPopular ? 'popular' : '' %>">
-                        <h4 class="mb-3"><%= plan.name %></h4>
-                        <div class="price">
-                            <%= shop.currency || 'PKR' %> 
-                            <% if (plan.monthly_price > 0) { %>
-                                <%= parseFloat(plan.monthly_price).toLocaleString() %>
-                                <span class="price-period">/month</span>
-                            <% } else { %>
-                                <span>Free</span>
-                            <% } %>
-                        </div>
-                        
-                        <% if (plan.description) { %>
-                            <p class="text-muted mb-4"><%= plan.description %></p>
-                        <% } %>
-
-                        <ul class="plan-features">
-                            <% displayFeatures.forEach(feature => { %>
-                                <li><i class="fas fa-check-circle text-success me-2"></i> <%= feature %></li>
+                <!-- PLANS -->
+                <div class="tab-pane fade" id="plans">
+                    <div class="section-header">
+                        <h2><i class="fas fa-gem me-2"></i>Choose Your Plan</h2>
+                        <span class="badge-plan">Current: <%= shop.plan || 'Free' %></span>
+                    </div>
+                    <% if (pricingPlans && pricingPlans.length > 0) { %>
+                        <div class="row">
+                            <% pricingPlans.forEach((plan, index) => { const isPopular = index === 1; %>
+                                <div class="col-md-4 mb-4">
+                                    <div class="plan-card <%= isPopular ? 'popular' : '' %>">
+                                        <h4 class="mb-3"><%= plan.name %></h4>
+                                        <div class="price"><%= shop.currency || 'PKR' %> <%= parseFloat(plan.monthly_price).toLocaleString() %><span class="price-period">/month</span></div>
+                                        <% if (plan.description) { %><p class="text-muted mb-4"><%= plan.description %></p><% } %>
+                                        <button type="button" class="btn <%= isPopular ? 'btn-custom' : 'btn-outline-custom' %> w-100 mt-3"
+                                                data-bs-toggle="modal" data-bs-target="#subscribeModal"
+                                                data-plan-id="<%= plan.plan_id %>"
+                                                data-plan-name="<%= plan.name %>"
+                                                data-plan-monthly="<%= plan.monthly_price %>"
+                                                onclick="selectPlan(this)">
+                                            <i class="fas fa-arrow-up me-2"></i>Upgrade Now
+                                        </button>
+                                    </div>
+                                </div>
                             <% }); %>
-                            <% if (featuresList.length > 5) { %>
-                                <li class="text-muted"><small>+ <%= featuresList.length - 5 %> more features</small></li>
-                            <% } %>
-                        </ul>
+                        </div>
+                    <% } else { %>
+                        <div class="alert alert-info">No plans available at the moment.</div>
+                    <% } %>
+                </div>
 
-                        <button type="button" class="btn <%= isPopular ? 'btn-custom' : 'btn-outline-custom' %> w-100 mt-3"
-                                data-bs-toggle="modal" data-bs-target="#subscribeModal"
-                                data-plan-id="<%= plan.plan_id || plan.id %>" 
-                                data-plan-name="<%= plan.name %>"
-                                data-plan-monthly="<%= plan.monthly_price %>"
-                                data-plan-quarterly="<%= plan.quarterly_price || plan.monthly_price * 2.7 %>"
-                                data-plan-yearly="<%= plan.yearly_price || plan.monthly_price * 10 %>"
-                                onclick="selectPlan(this)">
-                            <% if (shop.plan === plan.name) { %>
-                                <i class="fas fa-check me-2"></i> Current Plan
-                            <% } else { %>
-                                <i class="fas fa-arrow-up me-2"></i> 
-                                <%= plan.monthly_price > 0 ? 'Upgrade Now' : 'Select Free' %>
-                            <% } %>
-                        </button>
-
-                        <% if (plan.quarterly_price || plan.yearly_price) { %>
-                            <div class="mt-3 text-center">
-                                <small class="text-muted">
-                                    Save 
-                                    <% if (plan.quarterly_price && plan.quarterly_price > 0 && plan.monthly_price > 0) { %>
-                                        <%= Math.round((1 - (plan.quarterly_price / 3) / plan.monthly_price) * 100) %>%
-                                        with quarterly
-                                    <% } %>
-                                    <% if (plan.yearly_price && plan.yearly_price > 0 && plan.monthly_price > 0) { %>
-                                        <%= Math.round((1 - (plan.yearly_price / 12) / plan.monthly_price) * 100) %>%
-                                        with yearly
-                                    <% } %>
-                                </small>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
-            <% }); %>
-        </div>
-    <% } else { %>
-        <div class="alert alert-info">
-            <i class="fas fa-info-circle me-2"></i>
-            No pricing plans available at the moment. Please contact support.
-        </div>
-        
-        <!-- Default plans if none in database -->
-        <div class="row">
-            <div class="col-md-4 mb-4">
-                <div class="plan-card">
-                    <h4 class="mb-3">Free</h4>
-                    <div class="price">
-                        <%= shop.currency || 'PKR' %> 0
-                        <span class="price-period">/month</span>
-                    </div>
-                    <p class="text-muted mb-4">Perfect for small businesses just starting out</p>
-                    <ul class="plan-features">
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Up to 100 products</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> 1 user account</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Basic reports</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Email support</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> 7 days backup</li>
-                    </ul>
-                    <button class="btn btn-outline-custom w-100 mt-3" disabled>
-                        <i class="fas fa-check me-2"></i> Current Plan
-                    </button>
-                </div>
-            </div>
-            <div class="col-md-4 mb-4">
-                <div class="plan-card popular">
-                    <h4 class="mb-3">Professional</h4>
-                    <div class="price">
-                        <%= shop.currency || 'PKR' %> 69.99
-                        <span class="price-period">/month</span>
-                    </div>
-                    <p class="text-muted mb-4">Advanced features for growing businesses</p>
-                    <ul class="plan-features">
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Up to 10,000 products</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> 10 user accounts</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Advanced reports</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Priority support</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> API access</li>
-                    </ul>
-                    <button class="btn btn-custom w-100 mt-3" data-bs-toggle="modal" data-bs-target="#subscribeModal">
-                        <i class="fas fa-arrow-up me-2"></i> Upgrade Now
-                    </button>
-                </div>
-            </div>
-            <div class="col-md-4 mb-4">
-                <div class="plan-card">
-                    <h4 class="mb-3">Business</h4>
-                    <div class="price">
-                        <%= shop.currency || 'PKR' %> 149.99
-                        <span class="price-period">/month</span>
-                    </div>
-                    <p class="text-muted mb-4">Complete solution for established businesses</p>
-                    <ul class="plan-features">
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Unlimited products</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> 25 user accounts</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Premium analytics</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Dedicated support</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Multi-store support</li>
-                    </ul>
-                    <button class="btn btn-outline-custom w-100 mt-3" data-bs-toggle="modal" data-bs-target="#subscribeModal">
-                        <i class="fas fa-arrow-up me-2"></i> Upgrade Now
-                    </button>
-                </div>
-            </div>
-        </div>
-    <% } %>
-
-    <!-- FAQ Section -->
-    <div class="mt-5">
-        <div class="section-header">
-            <h2><i class="fas fa-question-circle me-2"></i> Frequently Asked Questions</h2>
-        </div>
-        
-        <div class="accordion" id="faqAccordion">
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                        When will my new subscription start?
-                    </button>
-                </h2>
-                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
-                    <div class="accordion-body">
-                        Your new subscription will start immediately after your current active subscription expires. 
-                        This ensures you don't lose any remaining days on your current plan.
-                    </div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                        Can I cancel my subscription anytime?
-                    </button>
-                </h2>
-                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                    <div class="accordion-body">
-                        Yes, you can cancel your subscription at any time. After cancellation, 
-                        you'll continue to have access to premium features until the end of your current billing period.
-                    </div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
-                        What happens if I downgrade my plan?
-                    </button>
-                </h2>
-                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                    <div class="accordion-body">
-                        When you downgrade, the changes take effect at the start of your next billing cycle. 
-                        You'll keep all your data, but some features may become limited based on your new plan.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-                <!-- Danger Zone Tab -->
+                <!-- DANGER -->
                 <div class="tab-pane fade" id="danger">
                     <div class="danger-zone">
-                        <div class="section-header">
-                            <h2><i class="fas fa-exclamation-triangle me-2"></i> Danger Zone</h2>
-                            <span class="badge bg-danger">Critical Actions</span>
-                        </div>
-
-                        <!-- Shop Status Control -->
-                        <div class="mb-4">
-                            <h5 class="mb-3">Shop Status</h5>
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle me-2"></i>
-                                Deactivating your shop will make it inaccessible to all users except you. 
-                                All data will be preserved and can be restored anytime.
-                            </div>
-                            
-                            <form method="POST" action="/shop_setting/update-status" class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Change Shop Status</label>
-                                    <select class="form-select" name="status" id="statusSelect">
-                                        <option value="active" <%= shop.status === 'active' ? 'selected' : '' %>>Active</option>
-                                        <option value="inactive" <%= shop.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
-                                        <option value="suspended" <%= shop.status === 'suspended' ? 'selected' : '' %>>Suspended</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Reason for Change</label>
-                                    <input type="text" class="form-control" name="reason" 
-                                           placeholder="Optional reason for status change">
-                                </div>
-                                <div class="col-12">
-                                    <div id="statusWarning" class="warning-alert" style="display: none;">
-                                        <i class="fas fa-exclamation-circle me-2"></i>
-                                        <strong>Warning:</strong> Changing status to 
-                                        <span id="statusType"></span> will restrict access to your shop.
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <button type="button" class="btn btn-outline-danger" 
-                                            onclick="confirmStatusChange()">
-                                        <i class="fas fa-power-off me-2"></i> Update Status
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-
-                        <!-- Data Management -->
-                        <div class="mb-4">
-                            <h5 class="mb-3">Data Management</h5>
-                            <div class="row g-3">
-                                <!--
-                                <div class="col-md-6">
-                                    <div class="card h-100">
-                                        <div class="card-body text-center">
-                                            <i class="fas fa-database fa-2x text-info mb-3"></i>
-                                            <h5>Create Backup</h5>
-                                            <p class="text-muted">Create a full backup of your shop data</p>
-                                            <form method="POST" action="/shop_setting/backup">
-                                                <button type="submit" class="btn btn-outline-info w-100">
-                                                    <i class="fas fa-download me-2"></i> Request Backup
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                                -->
-                                <div class="col-md-6 mx-auto">
-                                    <div class="card h-100">
-                                        <div class="card-body text-center">
-                                            <i class="fas fa-file-export fa-2x text-primary mb-3"></i>
-                                            <h5>Export Data</h5>
-                                            <p class="text-muted">Export all shop data in JSON format</p>
-                                            <a href="/shop_setting/export-data" class="btn btn-outline-primary w-100">
-                                                <i class="fas fa-file-export me-2"></i> Export Now
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Permanent Actions -->
-                        <div class="mt-5">
-                            <div class="warning-alert">
-                                <i class="fas fa-radiation-alt me-2"></i>
-                                <strong>Extreme Caution:</strong> The following actions are irreversible and will 
-                                significantly impact your shop operations. Please proceed with caution.
-                            </div>
-
-                            <div class="d-flex gap-3 mt-4">
-                                <button type="button" class="btn btn-danger" 
-                                        data-bs-toggle="modal" data-bs-target="#deleteShopModal">
-                                    <i class="fas fa-trash-alt me-2"></i> Delete Shop
-                                </button>
-                                
-                                <button type="button" class="btn btn-warning" 
-                                        data-bs-toggle="modal" data-bs-target="#resetDataModal">
-                                    <i class="fas fa-redo me-2"></i> Reset All Data
-                                </button>
-                            </div>
+                        <div class="section-header"><h2><i class="fas fa-exclamation-triangle me-2"></i>Danger Zone</h2></div>
+                        <div class="warning-alert"><i class="fas fa-radiation-alt me-2"></i> <strong>Extreme Caution:</strong> The following actions are irreversible.</div>
+                        <div class="d-flex gap-3 mt-4 flex-wrap">
+                            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#resetDataModal"><i class="fas fa-redo me-2"></i>Reset All Data</button>
+                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteShopModal"><i class="fas fa-trash-alt me-2"></i>Delete Shop</button>
                         </div>
                     </div>
                 </div>
@@ -1284,103 +749,69 @@
         </div>
     </div>
 
-    <!-- Subscribe Modal -->
+    <!-- ================= SUBSCRIBE MODAL ================= -->
     <div class="modal fade" id="subscribeModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Subscribe to <span id="modalPlanName"></span></h5>
+                    <h5 class="modal-title">Upgrade to <span id="modalPlanName" style="color: var(--primary);"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" action="/shop_setting/subscribe" id="subscribeForm">
                     <input type="hidden" name="plan_id" id="modalPlanId">
-                    
                     <div class="modal-body">
-                        <% if (activeSubscription) { %>
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle me-2"></i>
-                                Your current plan (<%= activeSubscription.plan_name %>) will remain active until 
-                                <%= new Date(activeSubscription.expires_at).toLocaleDateString('en-IN', { 
-                                    year: 'numeric', 
-                                    month: 'long', 
-                                    day: 'numeric' 
-                                }) %>. The new subscription will start automatically after that.
-                            </div>
-                        <% } %>
-                        
                         <div class="mb-4">
-                            <label class="form-label">Select Billing Period</label>
-                            <div class="row">
-                                <div class="col-md-4 mb-3">
-                                    <div class="form-check card p-3 <%= activeSubscription?.duration === 'monthly' ? 'border-primary' : '' %>"
-                                         onclick="selectDuration('monthly')">
-                                        <input class="form-check-input" type="radio" name="duration" 
-                                               id="durationMonthly" value="monthly" checked>
-                                        <label class="form-check-label" for="durationMonthly">
-                                            <strong>Monthly</strong>
-                                            <p class="text-muted mb-0 mt-1">Pay monthly, cancel anytime</p>
-                                        </label>
+                            <label class="form-label fw-bold">Select Billing Cycle</label>
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <div class="card p-3 cycle-option border-primary" data-cycle="monthly" onclick="selectCycle('monthly', this)">
+                                        <input type="radio" name="duration" value="monthly" id="cycle-monthly" checked hidden>
+                                        <label for="cycle-monthly" class="mb-0 fw-bold d-block">Monthly</label>
+                                        <p class="mb-0 text-muted small" id="price-monthly">PKR 0</p>
                                     </div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <div class="form-check card p-3 <%= activeSubscription?.duration === 'quarterly' ? 'border-primary' : '' %>"
-                                         onclick="selectDuration('quarterly')">
-                                        <input class="form-check-input" type="radio" name="duration" 
-                                               id="durationQuarterly" value="quarterly">
-                                        <label class="form-check-label" for="durationQuarterly">
-                                            <strong>Quarterly</strong>
-                                            <p class="text-muted mb-0 mt-1">Save up to 15% with 3 months billing</p>
-                                        </label>
+                                <div class="col-md-4">
+                                    <div class="card p-3 cycle-option" data-cycle="quarterly" onclick="selectCycle('quarterly', this)">
+                                        <input type="radio" name="duration" value="quarterly" id="cycle-quarterly" hidden>
+                                        <label for="cycle-quarterly" class="mb-0 fw-bold d-block">Quarterly</label>
+                                        <p class="mb-0 text-muted small" id="price-quarterly">PKR 0</p>
                                     </div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <div class="form-check card p-3 <%= activeSubscription?.duration === 'yearly' ? 'border-primary' : '' %>"
-                                         onclick="selectDuration('yearly')">
-                                        <input class="form-check-input" type="radio" name="duration" 
-                                               id="durationYearly" value="yearly">
-                                        <label class="form-check-label" for="durationYearly">
-                                            <strong>Yearly</strong>
-                                            <p class="text-muted mb-0 mt-1">Save up to 30% with annual billing</p>
-                                        </label>
+                                <div class="col-md-4">
+                                    <div class="card p-3 cycle-option" data-cycle="yearly" onclick="selectCycle('yearly', this)">
+                                        <input type="radio" name="duration" value="yearly" id="cycle-yearly" hidden>
+                                        <label for="cycle-yearly" class="mb-0 fw-bold d-block">Yearly (Save 20%)</label>
+                                        <p class="mb-0 text-muted small" id="price-yearly">PKR 0</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label class="form-label">Payment Method</label>
-                            <select class="form-select" name="payment_method" required>
-                                <option value="">Select payment method</option>
-                                <option value="stripe">Stripe Card</option>
-                                <option value="credit_card">Credit Card</option>
-                                <option value="debit_card">Debit Card</option>
-                                <option value="bank_transfer">Bank Transfer</option>
-                                <option value="easypaisa">Easypaisa</option>
-                                <option value="jazzcash">JazzCash</option>
-                                <option value="manual">Manual Payment</option>
-                            </select>
+                        <div class="alert alert-primary d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">Total Amount to Pay:</span>
+                            <span class="fw-bold fs-5" id="modalTotalAmount">PKR 0</span>
                         </div>
 
-                        <div class="form-check mb-4">
-                            <input class="form-check-input" type="checkbox" name="auto_renew" id="autoRenew">
-                            <label class="form-check-label" for="autoRenew">
-                                Enable auto-renewal
-                                <small class="text-muted d-block">Automatically renew this subscription before it expires</small>
-                            </label>
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-mobile-alt me-1"></i> Easypaisa Payment Instructions</h6>
+                            <p class="mb-1">1. Send <strong id="modalPayAmount">PKR 0</strong> to <strong>03XX-XXXXXXX</strong> (ManageHub)</p>
+                            <p class="mb-0">2. Enter your mobile number and Transaction ID below</p>
                         </div>
 
-                        <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            By subscribing, you agree to our Terms of Service and Privacy Policy. 
-                            All subscriptions are non-refundable.
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Your Easypaisa Mobile *</label>
+                                <input type="tel" name="easypaisa_mobile" class="form-control" placeholder="03XXXXXXXXX" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Transaction ID (TID) *</label>
+                                <input type="text" name="easypaisa_tid" class="form-control" placeholder="e.g. 12345678901" required>
+                            </div>
                         </div>
                     </div>
-                    
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-custom">
-                            <i class="fas fa-check me-2"></i> Confirm Subscription
-                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-custom"><i class="fas fa-check-circle me-1"></i>Submit for Verification</button>
                     </div>
                 </form>
             </div>
@@ -1389,479 +820,110 @@
 
     <!-- Cancel Subscription Modal -->
     <div class="modal fade" id="cancelSubscriptionModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title text-danger">
-                        <i class="fas fa-ban me-2"></i> Cancel Subscription
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="fas fa-ban me-2"></i>Cancel Subscription</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form method="POST" action="/shop_setting/cancel-subscription">
                 <div class="modal-body">
-                    <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
-                        <h5 class="alert-heading">Are you sure?</h5>
-                        <p class="mb-2">You are about to cancel your active subscription.</p>
-                        <ul class="mb-0">
-                            <li>You will lose access to premium features immediately</li>
-                            <li>Your data will be preserved but limited to free plan features</li>
-                            <li>You can resubscribe anytime</li>
-                        </ul>
-                    </div>
-                    
-                    <form method="POST" action="/shop_setting/cancel-subscription" id="cancelForm">
-                        <div class="mb-3">
-                            <label class="form-label">Reason for cancellation (optional)</label>
-                            <textarea class="form-control" name="reason" rows="3" 
-                                      placeholder="Help us improve by sharing your reason..."></textarea>
-                        </div>
-                    </form>
+                    <div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i> Are you sure you want to cancel your subscription? You will lose access to premium features immediately.</div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Keep Subscription</button>
-                    <button type="submit" form="cancelForm" class="btn btn-danger">
-                        <i class="fas fa-ban me-2"></i> Cancel Subscription
-                    </button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep Subscription</button>
+                    <button type="submit" class="btn btn-danger">Cancel Subscription</button>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Delete Shop Modal -->
-    <div class="modal fade modal-danger" id="deleteShopModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="fas fa-skull-crossbones me-2"></i> Delete Shop
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-exclamation-triangle fa-4x text-danger mb-3"></i>
-                        <h4 class="text-danger">This action cannot be undone!</h4>
-                    </div>
-                    
-                    <div class="alert alert-danger">
-                        <strong>Warning:</strong> Deleting your shop will:
-                        <ul class="mt-2 mb-0">
-                            <li>Permanently remove all shop data</li>
-                            <li>Delete all user accounts</li>
-                            <li>Remove all products and sales records</li>
-                            <li>Cancel any active subscriptions</li>
-                            <li>This action is irreversible</li>
-                        </ul>
-                    </div>
-                    
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="confirmDelete1">
-                        <label class="form-check-label" for="confirmDelete1">
-                            I understand this will delete all my shop data permanently
-                        </label>
-                    </div>
-                    
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="confirmDelete2">
-                        <label class="form-check-label" for="confirmDelete2">
-                            I have backed up all important data
-                        </label>
-                    </div>
-                    
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="confirmDelete3">
-                        <label class="form-check-label" for="confirmDelete3">
-                            I want to proceed with shop deletion
-                        </label>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Type "DELETE" to confirm</label>
-                        <input type="text" class="form-control" id="deleteConfirmText" 
-                               placeholder="Type DELETE to confirm">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger" id="deleteShopBtn" disabled>
-                        <i class="fas fa-trash-alt me-2"></i> Delete Shop Permanently
-                    </button>
-                </div>
-            </div>
-        </div>
+            </form>
+        </div></div>
     </div>
 
     <!-- Reset Data Modal -->
     <div class="modal fade" id="resetDataModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title text-warning">
-                        <i class="fas fa-redo me-2"></i> Reset Shop Data
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
-                        <h5 class="alert-heading">Reset All Data</h5>
-                        <p>This will reset all your shop data to factory defaults:</p>
-                        <ul>
-                            <li>Remove all products and inventory</li>
-                            <li>Clear all sales and purchase records</li>
-                            <li>Remove all customers and suppliers</li>
-                            <li>Reset all user passwords to <code>Reset@123</code> (share this with your staff)</li>
-                            <li>Keep shop settings and subscription</li>
-                        </ul>
-                        <p class="mb-0"><strong>Note:</strong> This action cannot be undone.</p>
-                    </div>
-                    
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="confirmReset">
-                        <label class="form-check-label" for="confirmReset">
-                            I understand this will erase all my shop data
-                        </label>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Type "RESET" to confirm</label>
-                        <input type="text" class="form-control" id="resetConfirmText" 
-                               placeholder="Type RESET to confirm">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-warning" id="resetDataBtn" disabled>
-                        <i class="fas fa-redo me-2"></i> Reset All Data
-                    </button>
-                </div>
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title text-warning"><i class="fas fa-redo me-2"></i>Reset All Data</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-warning">This will delete all products, sales, customers, suppliers, etc. Your subscription will be kept.</div>
+                <input type="text" id="resetConfirmText" class="form-control" placeholder="Type RESET to confirm">
             </div>
-        </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-warning" id="resetBtn" disabled>Reset Data</button>
+            </div>
+        </div></div>
     </div>
 
+    <!-- Delete Shop Modal -->
+    <div class="modal fade" id="deleteShopModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="fas fa-skull-crossbones me-2"></i>Delete Shop</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger"><strong>Warning:</strong> This will permanently delete all data, users, and subscriptions.</div>
+                <input type="text" id="deleteConfirmText" class="form-control" placeholder="Type DELETE to confirm">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger" id="deleteBtn" disabled>Delete Shop Permanently</button>
+            </div>
+        </div></div>
+    </div>
 
     <script>
-        // Show loading overlay
-        function showLoading() {
-            document.getElementById('loadingOverlay').style.display = 'flex';
-        }
-
-        // Hide loading overlay
-        function hideLoading() {
-            document.getElementById('loadingOverlay').style.display = 'none';
-        }
-
-        // Handle logo preview
-        document.getElementById('logoInput')?.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                // Validate file size (2MB max)
-                if (file.size > 2 * 1024 * 1024) {
-                    alert('File size must be less than 2MB');
-                    this.value = '';
-                    return;
-                }
-                
-                // Validate file type
-                if (!file.type.startsWith('image/')) {
-                    alert('Only image files are allowed');
-                    this.value = '';
-                    return;
-                }
-                
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const preview = document.getElementById('logoPreview');
-                    preview.src = e.target.result;
-                    preview.style.display = 'block';
-                }
-                reader.readAsDataURL(file);
-            }
-        });
-
-        // Handle color preview updates
-        document.getElementById('primaryColor')?.addEventListener('input', function(e) {
-            document.getElementById('primaryPreview').style.backgroundColor = e.target.value;
-            document.documentElement.style.setProperty('--primary', e.target.value);
-        });
-
-        document.getElementById('secondaryColor')?.addEventListener('input', function(e) {
-            document.getElementById('secondaryPreview').style.backgroundColor = e.target.value;
-            document.documentElement.style.setProperty('--secondary', e.target.value);
-        });
-
-        // Display size (zoom) buttons — applyUiZoom/setUiZoom are defined globally in layout.ejs
-        (function () {
-            const buttons = document.querySelectorAll('.ui-zoom-btn');
-            const currentZoom = String(localStorage.getItem('uiZoom') || '100');
-
-            function highlightActive(zoom) {
-                buttons.forEach(btn => {
-                    btn.classList.toggle('active', btn.dataset.zoom === String(zoom));
-                });
-            }
-
-            highlightActive(currentZoom);
-
-            buttons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const zoom = btn.dataset.zoom;
-                    if (typeof window.setUiZoom === 'function') {
-                        window.setUiZoom(zoom);
-                    }
-                    highlightActive(zoom);
-                });
-            });
-        })();
-
-        // Handle form submission
-        document.getElementById('shopForm')?.addEventListener('submit', function(e) {
-            showLoading();
-            
-            // Add a small delay to show loading state
-            setTimeout(() => {
-                // Form validation
-                const name = this.querySelector('input[name="name"]').value;
-                const email = this.querySelector('input[name="email"]').value;
-                
-                if (!name || !email) {
-                    e.preventDefault();
-                    hideLoading();
-                    alert('Shop name and email are required!');
-                    return false;
-                }
-                
-                // Email validation
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailRegex.test(email)) {
-                    e.preventDefault();
-                    hideLoading();
-                    alert('Please enter a valid email address!');
-                    return false;
-                }
-                
-                return true;
-            }, 500);
-        });
-
-        // Handle logo loading errors
-        const shopLogo = document.getElementById('shopLogo');
-        if (shopLogo) {
-            shopLogo.onerror = function() {
-                this.style.display = 'none';
-                setTimeout(() => {
-                    this.src = '/images/default-shop.png';
-                    this.style.display = 'block';
-                }, 100);
-            };
-            
-            // Show loading state while image loads
-            shopLogo.onload = function() {
-                const logoLoadingEl = document.getElementById('logoLoading');
-                if (logoLoadingEl) logoLoadingEl.style.display = 'none';
-            };
-
-            shopLogo.onloadstart = function() {
-                const logoLoadingEl = document.getElementById('logoLoading');
-                if (logoLoadingEl) logoLoadingEl.style.display = 'block';
-            };
-        }
-
-        // Tab switching function
         function switchTab(tabName) {
-            const tabTrigger = document.querySelector(`#settingsTabs a[href="#${tabName}"]`);
-            if (tabTrigger) {
-                const tab = new bootstrap.Tab(tabTrigger);
-                tab.show();
-            }
+            const t = document.querySelector(`#settingsTabs a[href="#${tabName}"]`);
+            if (t) new bootstrap.Tab(t).show();
         }
 
-        // Populates the Subscribe modal from the clicked plan card's data-* attributes.
+        let currentMonthly = 0;
         function selectPlan(button) {
             document.getElementById('modalPlanId').value = button.dataset.planId || '';
             document.getElementById('modalPlanName').textContent = button.dataset.planName || '';
+            currentMonthly = parseFloat(button.dataset.planMonthly) || 0;
+            updatePrices();
+        }
+        function selectCycle(cycle, el) {
+            document.querySelectorAll('.cycle-option').forEach(o => o.classList.remove('border-primary'));
+            el.classList.add('border-primary');
+            document.getElementById('(' + 'cycle-' + cycle + ')'); // no-op guard
+            const input = document.getElementById('cycle-' + cycle);
+            if (input) input.checked = true;
+            updatePrices();
+        }
+        function updatePrices() {
+            const q = currentMonthly * 3;
+            const y = Math.round(currentMonthly * 12 * 0.8);
+            document.getElementById('price-monthly').textContent  = `PKR ${currentMonthly.toLocaleString()}`;
+            document.getElementById('price-quarterly').textContent = `PKR ${q.toLocaleString()}`;
+            document.getElementById('price-yearly').textContent    = `PKR ${y.toLocaleString()}`;
+            const cycle = document.querySelector('input[name="duration"]:checked').value;
+            let total = currentMonthly;
+            if (cycle === 'quarterly') total = q;
+            if (cycle === 'yearly')    total = y;
+            document.getElementById('modalTotalAmount').textContent = `PKR ${total.toLocaleString()}`;
+            document.getElementById('modalPayAmount').textContent   = `PKR ${total.toLocaleString()}`;
         }
 
-        // Highlights the chosen billing period card/radio inside the Subscribe modal.
-        function selectDuration(duration) {
-            document.querySelectorAll('#subscribeModal input[name="duration"]').forEach((radio) => {
-                radio.checked = (radio.value === duration);
-                radio.closest('.form-check.card')?.classList.toggle('border-primary', radio.value === duration);
+        const resetInput = document.getElementById('resetConfirmText');
+        const resetBtn   = document.getElementById('resetBtn');
+        resetInput?.addEventListener('input', () => resetBtn.disabled = resetInput.value.trim() !== 'RESET');
+        resetBtn?.addEventListener('click', async () => {
+            const res = await fetch('/shop_setting/reset-data', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ confirmText: resetInput.value.trim() })
             });
-        }
-
-        
-
-        // Status select warning
-        document.getElementById('statusSelect')?.addEventListener('change', function() {
-            const warning = document.getElementById('statusWarning');
-            if (this.value !== 'active') {
-                document.getElementById('statusType').textContent = 
-                    this.value.charAt(0).toUpperCase() + this.value.slice(1);
-                warning.style.display = 'block';
-            } else {
-                warning.style.display = 'none';
-            }
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) location.reload();
         });
 
-        // Auto-hide alerts
-        setTimeout(() => {
-            const alerts = document.querySelectorAll('.alert');
-            alerts.forEach(alert => {
-                const bsAlert = new bootstrap.Alert(alert);
-                setTimeout(() => bsAlert.close(), 5000);
+        const deleteInput = document.getElementById('deleteConfirmText');
+        const deleteBtn   = document.getElementById('deleteBtn');
+        deleteInput?.addEventListener('input', () => deleteBtn.disabled = deleteInput.value.trim() !== 'DELETE');
+        deleteBtn?.addEventListener('click', async () => {
+            const res = await fetch('/shop_setting/delete', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ confirmText: deleteInput.value.trim() })
             });
-        }, 3000);
-
-        // Initialize tooltips
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize Bootstrap tooltips
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-            
-            // Hide loading overlay after page loads
-            setTimeout(hideLoading, 1000);
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) window.location.href = '/';
         });
-
-        // Prevent continuous loading by handling page load
-        window.addEventListener('load', function() {
-            hideLoading();
-            
-            // Check if all images are loaded
-            const images = document.querySelectorAll('img');
-            let loadedCount = 0;
-            
-            images.forEach(img => {
-                if (img.complete) {
-                    loadedCount++;
-                } else {
-                    img.addEventListener('load', () => {
-                        loadedCount++;
-                        if (loadedCount === images.length) {
-                            hideLoading();
-                        }
-                    });
-                    img.addEventListener('error', () => {
-                        loadedCount++;
-                        if (loadedCount === images.length) {
-                            hideLoading();
-                        }
-                    });
-                }
-            });
-            
-            // If all images are already loaded
-            if (loadedCount === images.length) {
-                hideLoading();
-            }
-        });
-
-        // Handle page before unload
-        window.addEventListener('beforeunload', function() {
-            showLoading();
-        });
-
-        // Update Status (Danger Zone) -- confirm then submit the status-change form
-        function confirmStatusChange() {
-            const status = document.getElementById('statusSelect').value;
-            if (status !== 'active') {
-                if (!confirm(`Are you sure you want to set your shop status to "${status}"? This will restrict access to your shop.`)) {
-                    return;
-                }
-            }
-            document.getElementById('statusSelect').closest('form').submit();
-        }
-
-        // Delete Shop -- enable the button only once all three checkboxes are
-        // checked and the user has typed the exact confirmation word.
-        (function () {
-            const checks = [
-                document.getElementById('confirmDelete1'),
-                document.getElementById('confirmDelete2'),
-                document.getElementById('confirmDelete3')
-            ];
-            const textInput = document.getElementById('deleteConfirmText');
-            const btn = document.getElementById('deleteShopBtn');
-            if (!btn) return;
-
-            function refresh() {
-                const allChecked = checks.every(c => c && c.checked);
-                const textOk = textInput && textInput.value.trim() === 'DELETE';
-                btn.disabled = !(allChecked && textOk);
-            }
-
-            checks.forEach(c => c && c.addEventListener('change', refresh));
-            textInput && textInput.addEventListener('input', refresh);
-
-            btn.addEventListener('click', async function () {
-                btn.disabled = true;
-                showLoading();
-                try {
-                    const res = await fetch('/shop_setting/delete', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ confirmText: textInput.value.trim() })
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                        alert('Your shop has been deleted.');
-                        window.location.href = '/';
-                    } else {
-                        hideLoading();
-                        alert(data.message || 'Failed to delete shop');
-                        btn.disabled = false;
-                    }
-                } catch (err) {
-                    hideLoading();
-                    alert('Failed to delete shop: ' + err.message);
-                    btn.disabled = false;
-                }
-            });
-        })();
-
-        // Reset All Data -- same confirm-then-enable pattern
-        (function () {
-            const check = document.getElementById('confirmReset');
-            const textInput = document.getElementById('resetConfirmText');
-            const btn = document.getElementById('resetDataBtn');
-            if (!btn) return;
-
-            function refresh() {
-                const checked = check && check.checked;
-                const textOk = textInput && textInput.value.trim() === 'RESET';
-                btn.disabled = !(checked && textOk);
-            }
-
-            check && check.addEventListener('change', refresh);
-            textInput && textInput.addEventListener('input', refresh);
-
-            btn.addEventListener('click', async function () {
-                btn.disabled = true;
-                showLoading();
-                try {
-                    const res = await fetch('/shop_setting/reset-data', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ confirmText: textInput.value.trim() })
-                    });
-                    const data = await res.json();
-                    hideLoading();
-                    if (data.success) {
-                        alert('All shop data has been reset.');
-                        window.location.reload();
-                    } else {
-                        alert(data.message || 'Failed to reset shop data');
-                        btn.disabled = false;
-                    }
-                } catch (err) {
-                    hideLoading();
-                    alert('Failed to reset shop data: ' + err.message);
-                    btn.disabled = false;
-                }
-            });
-        })();
     </script>
 </body>
 </html>
