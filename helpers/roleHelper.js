@@ -10,63 +10,54 @@ class RoleHelper {
     isAdmin() {
         const adminRoles = ['Super Admin', 'Admin', 'Shop Owner'];
         const result = adminRoles.includes(this.role);
-        console.log(`isAdmin check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     isManager() {
         const managerRoles = ['Shop Owner', 'Shop Manager'];
         const result = managerRoles.includes(this.role);
-        console.log(`isManager check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canAccessSales() {
         const roles = ['Shop Owner', 'Shop Manager', 'Accountant', 'Cashier', 'Sales Representative', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canAccessSales check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canViewEmployees() {
         const roles = ['Shop Owner', 'Shop Manager', 'HR Manager', 'Accountant', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canViewEmployees check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canAccessInventory() {
         const roles = ['Shop Owner', 'Shop Manager', 'Inventory Manager', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canAccessInventory check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canManageEmployees() {
         const roles = ['Shop Owner', 'Shop Manager', 'HR Manager', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canManageEmployees check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canAccessFinance() {
         const roles = ['Shop Owner', 'Accountant', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canAccessFinance check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canAccessReports() {
         const roles = ['Shop Owner', 'Shop Manager', 'Accountant', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canAccessReports check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 
     canManageSettings() {
         const roles = ['Shop Owner', 'Admin', 'Super Admin'];
         const result = roles.includes(this.role);
-        console.log(`canManageSettings check for role ${this.role}: ${result}`); // Debug log
         return result;
     }
 

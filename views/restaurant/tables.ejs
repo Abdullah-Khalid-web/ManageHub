@@ -1,0 +1,104 @@
+<style>
+    .tables-page { padding: 20px; }
+    .tables-header, .table-card, .table-form-card { background: var(--surface, #fff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; }
+    .tables-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px; margin-bottom: 16px; }
+    .tables-header h1 { margin: 0; font-size: 1.45rem; }
+    .tables-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+    .table-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .table-card, .table-form-card { padding: 16px; }
+    .table-card h2 { font-size: 1.05rem; margin: 0; }
+    .table-empty { border: 1px dashed #cbd5e1; border-radius: 10px; padding: 24px; color: #64748b; text-align: center; grid-column: 1 / -1; }
+    @media (max-width: 760px) { .tables-layout { grid-template-columns: 1fr; } }
+</style>
+
+<div class="tables-page">
+    <header class="tables-header">
+        <div>
+            <h1><i class="fas fa-chair me-2"></i>Restaurant Tables</h1>
+            <p class="text-muted mb-0">Manage dining tables and see which ones have active orders.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/bills" class="btn btn-primary"><i class="fas fa-cash-register me-1"></i>POS</a>
+            <a href="/restaurant/kitchen" class="btn btn-outline-primary"><i class="fas fa-fire me-1"></i>Kitchen orders</a>
+        </div>
+    </header>
+    <div id="tablesAlert" aria-live="polite"></div>
+    <div class="tables-layout">
+        <section id="tableCards" class="table-cards"><div class="table-empty">Loading tables…</div></section>
+        <section class="table-form-card">
+            <h2 class="h5"><i class="fas fa-plus me-2"></i>Add table</h2>
+            <form id="tableForm">
+                <div class="mb-3"><label class="form-label" for="tableName">Name or number</label><input id="tableName" class="form-control" maxlength="80" required></div>
+                <div class="mb-3"><label class="form-label" for="tableSeats">Seats</label><input id="tableSeats" type="number" class="form-control" min="1" max="40" value="2" required></div>
+                <button id="saveTable" class="btn btn-primary w-100" type="submit">Save table</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const alert = (message, type = 'danger') => { $('tablesAlert').innerHTML = `<div class="alert alert-${type}">${esc(message)}</div>`; };
+    async function request(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || `Request failed (${response.status}).`);
+        return data;
+    }
+    function render(tables) {
+        $('tableCards').innerHTML = tables.length ? tables.map(table => {
+            const occupied = table.status === 'occupied';
+            const canToggle = !occupied;
+            const nextStatus = table.status === 'reserved' ? 'available' : 'reserved';
+            const actionLabel = table.status === 'reserved' ? 'Make available' : 'Reserve';
+            const badge = occupied ? 'text-bg-warning' : table.status === 'reserved' ? 'text-bg-secondary' : 'text-bg-success';
+            return `<article class="table-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div><h2>${esc(table.name)}</h2><small class="text-muted">${Number(table.seats)} seats</small></div>
+                    <span class="badge ${badge}">${esc(table.status)}</span>
+                </div>
+                ${table.active_order_number ? `<p class="small mt-3 mb-0">Active order: <strong>${esc(table.active_order_number)}</strong></p>` : ''}
+                ${canToggle ? `<button type="button" class="btn btn-sm btn-outline-primary mt-3" data-table="${esc(table.id)}" data-next="${nextStatus}">${actionLabel}</button>` : '<p class="small text-muted mt-3 mb-0">Table status is controlled by the active order.</p>'}
+            </article>`;
+        }).join('') : '<div class="table-empty">No tables added yet. Create your first dining table.</div>';
+        $('tableCards').querySelectorAll('[data-table]').forEach(button => button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                await request(`/restaurant/api/tables/${button.dataset.table}/status`, {
+                    method: 'PATCH', body: JSON.stringify({ status: button.dataset.next }),
+                });
+                await load();
+            } catch (error) { alert(error.message); button.disabled = false; }
+        }));
+    }
+    async function load() {
+        try {
+            const data = await request('/restaurant/api/tables');
+            render(data.tables);
+            $('tablesAlert').replaceChildren();
+        } catch (error) { alert(error.message); }
+    }
+    $('tableForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = $('saveTable');
+        button.disabled = true;
+        try {
+            await request('/restaurant/api/tables', {
+                method: 'POST',
+                body: JSON.stringify({ name: $('tableName').value, seats: Number($('tableSeats').value) }),
+            });
+            $('tableForm').reset();
+            $('tableSeats').value = '2';
+            alert('Table added.', 'success');
+            await load();
+        } catch (error) { alert(error.message); }
+        finally { button.disabled = false; }
+    });
+    load();
+})();
+</script>

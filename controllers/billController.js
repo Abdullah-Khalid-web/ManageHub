@@ -51,7 +51,13 @@ const getShopDetails = async (req, res, next) => {
         req.branchId = (roleName === 'Super Admin') ? null : userHomeBranchId;
         if (req.session.branchId !== userHomeBranchId) req.session.branchId = userHomeBranchId;
 
-        const [shops] = await pool.execute('SELECT * FROM shops WHERE id = ?', [req.shopId]);
+        const [shops] = await pool.execute(
+            `SELECT s.*, bt.slug AS business_type_slug
+             FROM shops s LEFT JOIN business_types bt ON bt.id = s.business_type_id
+             WHERE s.id = ?`,
+            [req.shopId]
+        );
+        req.businessTypeSlug = shops[0]?.business_type_slug || null;
         if (shops.length > 0) {
             req.shop = {
                 id: req.shopId,
@@ -59,12 +65,15 @@ const getShopDetails = async (req, res, next) => {
                 logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
                 currency: shops[0].currency || 'PKR',
                 primary_color: shops[0].primary_color || '#007bff',
-                secondary_color: shops[0].secondary_color || '#6c757d'
+                secondary_color: shops[0].secondary_color || '#6c757d',
+                business_type_slug: shops[0].business_type_slug
             };
+
         } else {
             req.shop = {
                 id: req.shopId, name: 'My Shop', logo: null,
-                currency: 'PKR', primary_color: '#007bff', secondary_color: '#6c757d'
+                currency: 'PKR', primary_color: '#007bff',                 secondary_color: '#6c757d',
+                business_type_slug: null
             };
         }
         next();
@@ -72,6 +81,16 @@ const getShopDetails = async (req, res, next) => {
         console.error('Error in getShopDetails middleware:', err);
         res.status(500).json({ success: false, message: 'Server error', details: err.message });
     }
+};
+
+const requireRetailBusiness = (req, res, next) => {
+    if (req.businessTypeSlug === 'restaurant') {
+        return res.status(403).json({
+            success: false,
+            message: 'Restaurant orders must be created through the restaurant POS.'
+        });
+    }
+    next();
 };
 
 // ============================================================
@@ -90,9 +109,22 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
             ORDER BY p.category ASC
         `, [req.shopId, ...bp.args]);
 
+        let tables = [];
+        if (req.businessTypeSlug === 'restaurant') {
+            const tableBranch = branchScope(req, 't');
+            [tables] = await pool.execute(
+                `SELECT t.id, t.name, t.seats, t.status
+                 FROM restaurant_tables t
+                 WHERE t.shop_id = ? AND t.status = 'available'${tableBranch.sql}
+                 ORDER BY t.name`,
+                [req.shopId, ...tableBranch.args]
+            );
+        }
+
         res.render('bills/index', {
-            title: 'POS',
+            title: req.businessTypeSlug === 'restaurant' ? 'Restaurant POS' : 'POS',
             categories: catRows.map(r => r.category),
+            tables,
             shop: req.shop
         });
     } catch (err) {
@@ -104,7 +136,7 @@ router.get('/', requirePermissionOrAdmin('bills.view'), getShopDetails, async (r
 // ============================================================
 // GET /bills/all — separate bills list page
 // ============================================================
-router.get('/all', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
+router.get('/all', requirePermissionOrAdmin('bills.view'), getShopDetails, requireRetailBusiness, async (req, res) => {
     try {
         const b = branchScope(req, 'b');
         const [recentBills] = await pool.execute(`
@@ -133,7 +165,7 @@ router.get('/all', requirePermissionOrAdmin('bills.view'), getShopDetails, async
 // ============================================================
 // POST /bills/api/search — product search (barcode, name, sku, category)
 // ============================================================
-router.post('/api/search', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
+router.post('/api/search', requirePermissionOrAdmin('bills.view'), getShopDetails, requireRetailBusiness, async (req, res) => {
     try {
         const { q = '', category = '' } = req.body;
         const bp = branchScope(req, 'p');
@@ -184,7 +216,7 @@ router.post('/api/search', requirePermissionOrAdmin('bills.view'), getShopDetail
 // ============================================================
 // POST /bills — create bill with mixed sale + return items
 // ============================================================
-router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, async (req, res) => {
+router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, requireRetailBusiness, async (req, res) => {
     const userId = req.session.userId;
     const {
         customer_id, save_customer,
@@ -421,7 +453,7 @@ router.post('/', requirePermissionOrAdmin('bills.create'), getShopDetails, async
 // ============================================================
 // GET /bills/:id/items — for reprint
 // ============================================================
-router.get('/:id/items', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
+router.get('/:id/items', requirePermissionOrAdmin('bills.view'), getShopDetails, requireRetailBusiness, async (req, res) => {
     try {
         const billId = req.params.id;
         const b = branchScope(req, 'b');
@@ -585,7 +617,7 @@ router.get('/api/customers/:id/history', requirePermissionOrAdmin('bills.view'),
 // ============================================================
 // GET /bills/lookup/:billNumber — find bill by number for return
 // ============================================================
-router.get('/lookup/:billNumber', requirePermissionOrAdmin('bills.view'), getShopDetails, async (req, res) => {
+router.get('/lookup/:billNumber', requirePermissionOrAdmin('bills.view'), getShopDetails, requireRetailBusiness, async (req, res) => {
     try {
         const billNumber = req.params.billNumber;
         const b = branchScope(req, 'b');

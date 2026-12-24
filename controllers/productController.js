@@ -5,6 +5,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { requirePermissionOrAdmin } = require('../middleware/roleAuth');
+const productInputError = (message) => Object.assign(new Error(message), { status: 400 });
 
 // ============================================================
 // BRANCH HELPERS
@@ -19,6 +20,70 @@ const branchScope = (req, alias = 'p') => {
         sql: ` AND (${alias}.branch_id = ? OR ${alias}.branch_id IS NULL)`,
         args: [req.branchId]
     };
+};
+
+const parseIngredients = (value) => {
+    if (value === undefined || value === null || value === '') return [];
+    let rows = value;
+    if (typeof value === 'string') {
+        try {
+            rows = JSON.parse(value);
+        } catch {
+            throw productInputError('Ingredients must be valid JSON.');
+        }
+    }
+    if (!Array.isArray(rows) || rows.length > 100) {
+        throw productInputError('A recipe can contain up to 100 ingredients.');
+    }
+
+    const seen = new Set();
+    return rows.map((row) => {
+        const rawMaterialId = String(row?.raw_material_id || '');
+        const quantity = Number(row?.quantity ?? row?.quantity_required);
+        const unit = String(row?.unit || '').trim();
+        if (!rawMaterialId || rawMaterialId.length > 36 || !Number.isFinite(quantity) || quantity <= 0 || !unit || unit.length > 50) {
+            throw productInputError('Each ingredient needs a valid material, positive quantity, and unit.');
+        }
+        if (seen.has(rawMaterialId)) throw productInputError('Each raw material can only be added once to a recipe.');
+        seen.add(rawMaterialId);
+        return { rawMaterialId, quantity, unit };
+    });
+};
+
+const saveIngredients = async (connection, req, productId, branchId, ingredients) => {
+    if (!ingredients.length) return;
+    const ids = ingredients.map((ingredient) => ingredient.rawMaterialId);
+    const placeholders = ids.map(() => '?').join(', ');
+    const rawBranch = branchScope(req, 'rm');
+    const [materials] = await connection.execute(
+        `SELECT rm.id, rm.unit_of_measure FROM raw_materials rm
+         WHERE rm.shop_id = ? AND rm.is_active = 1 AND rm.id IN (${placeholders})${rawBranch.sql}`,
+        [req.shopId, ...ids, ...rawBranch.args]
+    );
+    const materialsById = new Map(materials.map((material) => [material.id, material]));
+    for (const ingredient of ingredients) {
+        const material = materialsById.get(ingredient.rawMaterialId);
+        if (!material) throw productInputError('A recipe ingredient is not available in this shop or branch.');
+        if (ingredient.unit.toLowerCase() !== String(material.unit_of_measure || '').trim().toLowerCase()) {
+            throw productInputError(`Recipe unit must match the ingredient stock unit (${material.unit_of_measure}).`);
+        }
+        await connection.execute(
+            `INSERT INTO ingredients
+             (id, shop_id, branch_id, main_product_id, raw_material_id, quantity_required, unit)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [require('crypto').randomUUID(), req.shopId, branchId, productId, ingredient.rawMaterialId, ingredient.quantity, ingredient.unit]
+        );
+    }
+};
+
+const denyRestaurantFinishedStock = (req, res, next) => {
+    if (req.businessTypeSlug === 'restaurant') {
+        return res.status(403).json({
+            success: false,
+            message: 'Restaurant menu products use recipe ingredients instead of finished-product stock. Receive ingredients from Raw Materials.'
+        });
+    }
+    next();
 };
 
 // Configure multer for product images
@@ -84,9 +149,12 @@ const getShopInfo = async (req, res, next) => {
         }
 
         const [shops] = await pool.execute(
-            'SELECT * FROM shops WHERE id = ?',
+            `SELECT s.*, bt.slug AS business_type_slug
+             FROM shops s LEFT JOIN business_types bt ON bt.id = s.business_type_id
+             WHERE s.id = ?`,
             [req.shopId]
         );
+        req.businessTypeSlug = shops[0]?.business_type_slug || null;
 
         if (shops.length > 0) {
             req.shop = {
@@ -95,7 +163,8 @@ const getShopInfo = async (req, res, next) => {
                 logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
                 currency: shops[0].currency || 'PKR',
                 primary_color: shops[0].primary_color || '#007bff',
-                secondary_color: shops[0].secondary_color || '#6c757d'
+                secondary_color: shops[0].secondary_color || '#6c757d',
+                business_type_slug: shops[0].business_type_slug || null
             };
         } else {
             req.shop = {
@@ -104,7 +173,8 @@ const getShopInfo = async (req, res, next) => {
                 logo: null,
                 currency: 'PKR',
                 primary_color: '#007bff',
-                secondary_color: '#6c757d'
+                secondary_color: '#6c757d',
+                business_type_slug: null
             };
         }
         next();
@@ -124,7 +194,8 @@ router.get('/', requirePermissionOrAdmin('products.view'), getShopInfo, async (r
 
         const [categoriesResult] = await pool.execute(
             `SELECT DISTINCT category FROM products p
-             WHERE p.shop_id = ? AND p.category IS NOT NULL${b.sql}`,
+             WHERE p.shop_id = ? AND p.parent_product_id IS NULL
+               AND p.category IS NOT NULL${b.sql}`,
             [req.shopId, ...b.args]
         );
 
@@ -154,68 +225,69 @@ router.get('/', requirePermissionOrAdmin('products.view'), getShopInfo, async (r
 // ============================================================
 router.post('/', requirePermissionOrAdmin('products.create'), getShopInfo, async (req, res) => {
     const isSqlite = process.env.ELECTRON_START === '1' || process.env.DB_MODE === 'sqlite';
+    let connection = null;
+    let transactionStarted = false;
 
     try {
         const { name, brand, category, size, sku, barcode, ingredients, status = 'active' } = req.body;
+        const productName = String(name || '').trim();
+        if (!productName) throw productInputError('Product name is required.');
 
-        if (!name) {
-            return res.status(400).json({ success: false, message: 'Product name is required' });
+        const ingredientList = parseIngredients(ingredients);
+        const sellingPrice = req.body.selling_price === undefined || req.body.selling_price === ''
+            ? 0
+            : Number(req.body.selling_price);
+        if (!Number.isFinite(sellingPrice) || sellingPrice < 0) {
+            throw productInputError('Selling price must be a non-negative number.');
+        }
+        if (req.businessTypeSlug === 'restaurant' && sellingPrice <= 0) {
+            throw productInputError('Enter a selling price for the menu item.');
         }
 
-        if (!isSqlite) await pool.query('START TRANSACTION');
-
-        try {
-            const productId = require('crypto').randomUUID();
-            const branchId = isSuperAdmin(req) ? null : (req.branchId || null);
-
-            await pool.execute(
-                `INSERT INTO products
-                 (id, shop_id, branch_id, name, brand, category, size, sku, barcode, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    productId, req.shopId, branchId,
-                    name, brand || null, category || null,
-                    size || null, sku || null, barcode || null, status
-                ]
-            );
-
-            if (ingredients && ingredients !== '[]') {
-                try {
-                    const ingredientList = JSON.parse(ingredients);
-                    for (const ingredient of ingredientList) {
-                        await pool.execute(
-                            `INSERT INTO ingredients
-                             (id, shop_id, branch_id, main_product_id, raw_material_id, quantity_required, unit)
-                             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                            [
-                                require('crypto').randomUUID(), req.shopId, branchId,
-                                productId, ingredient.raw_material_id,
-                                parseFloat(ingredient.quantity) || 0,
-                                ingredient.unit || 'pcs'
-                            ]
-                        );
-                    }
-                } catch (parseError) {
-                    console.error('Error parsing ingredients:', parseError);
-                }
-            }
-
-            await pool.execute(
-                `INSERT INTO inventory (id, shop_id, branch_id, product_id, current_quantity, avg_cost)
-                 VALUES (?, ?, ?, ?, 0, 0)`,
-                [require('crypto').randomUUID(), req.shopId, branchId, productId]
-            );
-
-            if (!isSqlite) await pool.query('COMMIT');
-
-            res.json({ success: true, message: 'Product added successfully', productId });
-        } catch (error) {
-            if (!isSqlite) { try { await pool.query('ROLLBACK'); } catch (_) {} }
-            throw error;
+        connection = isSqlite ? pool : await pool.getConnection();
+        if (isSqlite) {
+            await pool.query('START TRANSACTION');
+        } else {
+            await connection.beginTransaction();
         }
+        transactionStarted = true;
+
+        const productId = require('crypto').randomUUID();
+        const branchId = isSuperAdmin(req) ? null : (req.branchId || null);
+        await connection.execute(
+            `INSERT INTO products
+             (id, shop_id, branch_id, name, brand, category, size, sku, barcode, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                productId, req.shopId, branchId,
+                productName, brand || null, category || null,
+                size || null, sku || null, barcode || null, status
+            ]
+        );
+        await saveIngredients(connection, req, productId, branchId, ingredientList);
+        await connection.execute(
+            `INSERT INTO inventory (id, shop_id, branch_id, product_id, current_quantity, avg_cost, selling_price)
+             VALUES (?, ?, ?, ?, 0, 0, ?)`,
+            [require('crypto').randomUUID(), req.shopId, branchId, productId, sellingPrice]
+        );
+
+        if (isSqlite) await pool.query('COMMIT');
+        else await connection.commit();
+        transactionStarted = false;
+        res.json({ success: true, message: 'Product added successfully', productId });
     } catch (err) {
+        if (transactionStarted) {
+            try {
+                if (isSqlite) await pool.query('ROLLBACK');
+                else await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Product create rollback failed:', rollbackError);
+            }
+        }
         console.error('Error creating product:', err);
-        res.status(500).json({ success: false, message: 'Error creating product: ' + err.message });
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    } finally {
+        if (connection && !isSqlite) connection.release();
     }
 });
 
@@ -239,7 +311,7 @@ router.get('/:id/edit', requirePermissionOrAdmin('products.view'), getShopInfo, 
         }
 
         const [inventoryInfo] = await pool.execute(
-            `SELECT current_quantity, avg_cost FROM inventory WHERE product_id = ? AND shop_id = ?`,
+            `SELECT current_quantity, avg_cost, selling_price FROM inventory WHERE product_id = ? AND shop_id = ?`,
             [productId, req.shopId]
         );
 
@@ -266,7 +338,8 @@ router.get('/:id/edit', requirePermissionOrAdmin('products.view'), getShopInfo, 
             product: {
                 ...products[0],
                 current_quantity: inventoryInfo[0]?.current_quantity || 0,
-                avg_cost: inventoryInfo[0]?.avg_cost || 0
+                avg_cost: inventoryInfo[0]?.avg_cost || 0,
+                selling_price: inventoryInfo[0]?.selling_price || 0
             },
             ingredients: ingredients || [],
             rawMaterials: rawMaterials || []
@@ -290,7 +363,7 @@ router.post('/datatables', requirePermissionOrAdmin('products.view'), getShopInf
         const status = (req.body.status || '').trim();
 
         const b = branchScope(req, 'p');
-        let where = `WHERE p.shop_id = ?${b.sql}`;
+        let where = `WHERE p.shop_id = ? AND p.parent_product_id IS NULL${b.sql}`;
         const params = [req.shopId, ...b.args];
 
         if (searchValue) {
@@ -302,7 +375,7 @@ router.post('/datatables', requirePermissionOrAdmin('products.view'), getShopInf
         if (status)   { where += ` AND p.status = ?`;   params.push(status); }
 
         const [countResult] = await pool.execute(
-            `SELECT COUNT(*) as total FROM products p WHERE p.shop_id = ?${b.sql}`,
+            `SELECT COUNT(*) as total FROM products p WHERE p.shop_id = ? AND p.parent_product_id IS NULL${b.sql}`,
             [req.shopId, ...b.args]
         );
         const totalRecords = countResult[0].total;
@@ -357,9 +430,22 @@ router.post('/datatables', requirePermissionOrAdmin('products.view'), getShopInf
 // PUT update product — branch-filtered
 // ============================================================
 router.put('/:id', requirePermissionOrAdmin('products.edit'), getShopInfo, async (req, res) => {
+    let connection;
     try {
         const { name, brand, category, size, sku, barcode, ingredients, status } = req.body;
         const productId = req.params.id;
+        const productName = String(name || '').trim();
+        if (!productName) throw productInputError('Product name is required.');
+        const ingredientList = parseIngredients(ingredients);
+        const sellingPrice = req.body.selling_price === undefined || req.body.selling_price === ''
+            ? null
+            : Number(req.body.selling_price);
+        if (sellingPrice !== null && (!Number.isFinite(sellingPrice) || sellingPrice < 0)) {
+            throw productInputError('Selling price must be a non-negative number.');
+        }
+        if (req.businessTypeSlug === 'restaurant' && (!sellingPrice || sellingPrice <= 0)) {
+            throw productInputError('Enter a selling price for the menu item.');
+        }
         const b = branchScope(req, 'p');
 
         const [products] = await pool.execute(
@@ -373,48 +459,39 @@ router.put('/:id', requirePermissionOrAdmin('products.edit'), getShopInfo, async
         }
 
         const productBranchId = products[0].branch_id || req.branchId || null;
-
-        await pool.query('START TRANSACTION');
-
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
         try {
-            await pool.execute(
+            await connection.execute(
                 `UPDATE products SET name = ?, brand = ?, category = ?, size = ?, sku = ?, barcode = ?, status = ?, updated_at = NOW()
                  WHERE id = ? AND shop_id = ?`,
-                [name, brand || null, category || null, size || null, sku || null, barcode || null, status || 'active', productId, req.shopId]
+                [productName, brand || null, category || null, size || null, sku || null, barcode || null, status || 'active', productId, req.shopId]
             );
-
-            await pool.execute(
+            if (sellingPrice !== null) {
+                await connection.execute(
+                    `INSERT INTO inventory
+                     (id, shop_id, branch_id, product_id, current_quantity, avg_cost, selling_price)
+                     VALUES (?, ?, ?, ?, 0, 0, ?)
+                     ON DUPLICATE KEY UPDATE selling_price = VALUES(selling_price), updated_at = NOW()`,
+                    [require('crypto').randomUUID(), req.shopId, productBranchId, productId, sellingPrice]
+                );
+            }
+            await connection.execute(
                 `DELETE FROM ingredients WHERE main_product_id = ? AND shop_id = ?`,
                 [productId, req.shopId]
             );
-
-            if (ingredients && ingredients !== '[]') {
-                try {
-                    const ingredientList = JSON.parse(ingredients);
-                    for (const ingredient of ingredientList) {
-                        await pool.execute(
-                            `INSERT INTO ingredients (id, shop_id, branch_id, main_product_id, raw_material_id, quantity_required, unit)
-                             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                            [
-                                require('crypto').randomUUID(), req.shopId, productBranchId,
-                                productId, ingredient.raw_material_id,
-                                parseFloat(ingredient.quantity) || 0,
-                                ingredient.unit || 'pcs'
-                            ]
-                        );
-                    }
-                } catch (parseError) { console.error('Error parsing ingredients:', parseError); }
-            }
-
-            await pool.query('COMMIT');
+            await saveIngredients(connection, req, productId, productBranchId, ingredientList);
+            await connection.commit();
             res.json({ success: true, message: 'Product updated successfully' });
         } catch (error) {
-            await pool.query('ROLLBACK');
+            await connection.rollback();
             throw error;
         }
     } catch (err) {
         console.error('Error updating product:', err);
-        res.status(500).json({ success: false, message: 'Error updating product: ' + err.message });
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    } finally {
+        if (connection) connection.release();
     }
 });
 
@@ -422,7 +499,7 @@ router.put('/:id', requirePermissionOrAdmin('products.edit'), getShopInfo, async
 // POST add stock — stamp branch on stock_in, raw_material_stock_movements,
 //                  supplier_balance, supplier_transactions
 // ============================================================
-router.post('/:id/stock', requirePermissionOrAdmin('inventory.stock_in'), getShopInfo, async (req, res) => {
+router.post('/:id/stock', requirePermissionOrAdmin('inventory.stock_in'), getShopInfo, denyRestaurantFinishedStock, async (req, res) => {
     try {
         const { stock_entries } = req.body;
         const productId = req.params.id;
@@ -628,7 +705,7 @@ router.get('/:id/ledger', requirePermissionOrAdmin('products.view'), getShopInfo
                 CAST(si.unit_price AS DECIMAL(10,2)) as unit_price,
                 CAST((si.quantity * si.unit_price) AS DECIMAL(12,2)) as total_value,
                 si.expiry_date, s.name as supplier_name, u.name as received_by,
-                si.notes, si.created_at as date_added
+                si.notes, si.created_at as date_added, 'stock_in' AS entry_type
              FROM stock_in si
              LEFT JOIN suppliers s ON si.supplier_id = s.id
              LEFT JOIN users u ON si.received_by = u.id
@@ -636,12 +713,32 @@ router.get('/:id/ledger', requirePermissionOrAdmin('products.view'), getShopInfo
              ORDER BY si.created_at DESC`,
             [productId, req.shopId, ...bsi.args]
         );
+        const [transfers] = await pool.execute(
+            `SELECT CONCAT('transfer:', ti.id) AS id,
+                    CASE WHEN ti.source_item_id = ? THEN CONCAT('Transfer out to ', db.name)
+                         ELSE CONCAT('Transfer in from ', sb.name) END AS batch_number,
+                    CASE WHEN ti.source_item_id = ? THEN -ti.quantity ELSE ti.quantity END AS quantity,
+                    0 AS selling_price, 0 AS buying_price, 0 AS unit_price, 0 AS total_value,
+                    NULL AS expiry_date, NULL AS supplier_name, u.name AS received_by,
+                    CONCAT('Branch transfer ', t.transfer_number) AS notes,
+                    t.created_at AS date_added, 'transfer' AS entry_type
+             FROM inventory_transfer_items ti
+             JOIN inventory_transfers t ON t.id = ti.transfer_id AND t.shop_id = ti.shop_id
+             JOIN branches sb ON sb.id = t.source_branch_id
+             JOIN branches db ON db.id = t.destination_branch_id
+             LEFT JOIN users u ON u.id = t.created_by
+             WHERE ti.shop_id = ? AND ti.item_type = 'product'
+               AND (ti.source_item_id = ? OR ti.destination_item_id = ?)`,
+            [productId, productId, req.shopId, productId, productId]
+        );
+        const ledgerEntries = [...(ledger || []), ...(transfers || [])]
+            .sort((a, b) => new Date(b.date_added) - new Date(a.date_added));
 
         res.json({
             success: true,
             product: products[0],
-            ledger: ledger || [],
-            totalEntries: ledger.length,
+            ledger: ledgerEntries,
+            totalEntries: ledgerEntries.length,
             shop: req.shop
         });
     } catch (err) {
@@ -653,7 +750,7 @@ router.get('/:id/ledger', requirePermissionOrAdmin('products.view'), getShopInfo
 // ============================================================
 // DELETE stock entry — branch-filtered
 // ============================================================
-router.delete('/stock/:stockId', requirePermissionOrAdmin('inventory.adjust'), getShopInfo, async (req, res) => {
+router.delete('/stock/:stockId', requirePermissionOrAdmin('inventory.adjust'), getShopInfo, denyRestaurantFinishedStock, async (req, res) => {
     try {
         const stockId = req.params.stockId;
         const bsi = branchScope(req, 'si');
@@ -833,7 +930,7 @@ router.get('/list/active', requirePermissionOrAdmin('products.view'), getShopInf
 // ============================================================
 // GET bulk stock addition page — branch-filtered
 // ============================================================
-router.get('/stock/add', requirePermissionOrAdmin('inventory.stock_in'), getShopInfo, async (req, res) => {
+router.get('/stock/add', requirePermissionOrAdmin('inventory.stock_in'), getShopInfo, denyRestaurantFinishedStock, async (req, res) => {
     try {
         const b = branchScope(req, 'p');
         const [products] = await pool.execute(
@@ -868,7 +965,7 @@ router.get('/stock/add', requirePermissionOrAdmin('inventory.stock_in'), getShop
 // ============================================================
 // POST bulk stock — branch-aware everywhere
 // ============================================================
-router.post('/stock/bulk', requirePermissionOrAdmin('inventory.stock_in'), getShopInfo, async (req, res) => {
+router.post('/stock/bulk', requirePermissionOrAdmin('inventory.stock_in'), getShopInfo, denyRestaurantFinishedStock, async (req, res) => {
     try {
         const { stock_entries, supplier_id, batch_number, transaction_type, payment_amount, notes } = req.body;
 

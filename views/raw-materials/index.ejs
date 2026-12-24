@@ -76,12 +76,17 @@
 <div class="dashboard-container">
     <div class="dashboard-header">
         <div>
-            <h1><i class="fas fa-boxes me-2"></i>Raw Materials</h1>
-            <p class="text-muted mb-0" id="datetime"></p>
+            <h1><i class="fas fa-boxes me-2"></i><%= shop.business_type_slug === 'restaurant' ? 'Ingredients & Raw Materials' : 'Raw Materials' %></h1>
+            <p class="text-muted mb-0" id="datetime"><%= shop.business_type_slug === 'restaurant' ? 'Ingredient stock is purchased here and deducted from recipes when POS orders are placed.' : '' %></p>
         </div>
         
         <!-- HEADER ACTIONS -->
         <div class="header-actions d-flex gap-2 flex-wrap">
+            <a href="/inventory/transfers" class="btn btn-gradient"><i class="fas fa-right-left me-2"></i>Stock Transfers</a>
+            <% if (shop.business_type_slug === 'restaurant') { %>
+                <a href="/products" class="btn btn-gradient"><i class="fas fa-book-open me-2"></i>Menu & Recipes</a>
+                <a href="/restaurant/kitchen" class="btn btn-gradient"><i class="fas fa-fire me-2"></i>Kitchen Orders</a>
+            <% } %>
             <a href="/raw/reports" class="btn btn-gradient" style="background: linear-gradient(135deg, #3498db, #2980b9);">
                 <i class="fas fa-chart-pie me-2"></i>View Reports
             </a>
@@ -289,7 +294,7 @@
                                 <option value="in">Stock In (Purchase)</option>
                                 <option value="out">Stock Out (Usage / POS)</option>
                                 <option value="waste">Waste (Damage / Expired)</option>
-                                <option value="adjustment">Adjustment (Correction)</option>
+                                <option value="adjustment">Stock correction (+/-)</option>
                             </select>
                         </div>
                     </div>
@@ -308,7 +313,8 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Quantity *</label>
-                            <input type="number" step="0.01" class="form-control" name="quantity" required>
+                            <input type="number" step="0.001" class="form-control" name="quantity" id="movementQuantity" min="0.001" required>
+                            <small class="text-muted d-none" id="adjustmentHint">Enter a positive amount to add stock or a negative amount to remove stock.</small>
                         </div>
                         <div class="col-md-6 mb-3" id="unitCostField">
                             <label class="form-label">Unit Cost *</label>
@@ -497,6 +503,8 @@
         const unitCostField = document.getElementById('unitCostField');
         const supplierField = document.getElementById('supplierField');
         const expiryField = document.getElementById('expiryDateField');
+        const quantityInput = document.getElementById('movementQuantity');
+        const adjustmentHint = document.getElementById('adjustmentHint');
         
         const unitCostInput = unitCostField.querySelector('input');
         const expiryInput = expiryField.querySelector('input');
@@ -515,6 +523,10 @@
             expiryInput.value = '';
             document.getElementById('stockSupplierSelect').value = '';
         }
+        const isAdjustment = category === 'adjustment';
+        quantityInput.min = isAdjustment ? '' : '0.001';
+        quantityInput.placeholder = isAdjustment ? 'e.g. 2 or -1' : 'Positive quantity';
+        adjustmentHint.classList.toggle('d-none', !isAdjustment);
     }
 
     // Updated handleAddStock (To convert category to DB fields)
@@ -716,6 +728,8 @@
                         typeLabel = 'ADJUSTMENT';
                     }
 
+                    const quantity = Number(l.quantity || 0);
+                    const positiveMovement = l.movement_type === 'in' || (l.movement_type === 'adjustment' && quantity > 0);
                     tbody.innerHTML += `
                         <tr>
                             <td>${new Date(l.movement_date).toLocaleDateString()}</td>
@@ -724,7 +738,7 @@
                             <td><span class="badge ${badgeClass}">${l.movement_type.toUpperCase()}</span></td>
                             <td>${l.batch_number || '-'}</td>
                             <td>${l.supplier_name || l.reference_type || '-'}</td>
-                            <td class="fw-bold ${l.movement_type === 'in' ? 'text-success' : 'text-danger'}">${l.movement_type === 'in' ? '+' : '-'}${l.quantity}</td>
+                            <td class="fw-bold ${positiveMovement ? 'text-success' : 'text-danger'}">${positiveMovement ? '+' : '-'}${Math.abs(quantity)}</td>
                             <td>${currencySymbol} ${parseFloat(l.unit_cost || 0).toFixed(2)}</td>
                             <td>${currencySymbol} ${parseFloat(l.total_cost || 0).toFixed(2)}</td>
                             <td>${l.expiry_date ? new Date(l.expiry_date).toLocaleDateString() : '-'}</td>

@@ -1,3 +1,6 @@
+<% if (shop && shop.business_type_slug === 'restaurant') { %>
+    <%- include('restaurant-pos') %>
+<% } else { %>
 <style>
     :root {
         --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
@@ -1711,3 +1714,4 @@
     updateTotals();
     dom.search.focus();
 </script>
+<% } %>

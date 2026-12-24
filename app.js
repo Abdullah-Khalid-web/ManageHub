@@ -148,8 +148,11 @@ app.use(async (req, res, next) => {
 
         if (user.shop_id) {
           const [shops] = await pool.execute(
-            `SELECT id, name, logo, phone, address, email, currency, primary_color, secondary_color, business_type_id 
-             FROM shops WHERE id = ?`,
+            `SELECT s.id, s.name, s.logo, s.phone, s.address, s.email, s.currency,
+                    s.primary_color, s.secondary_color, s.business_type_id, bt.slug AS business_type_slug
+             FROM shops s
+             LEFT JOIN business_types bt ON bt.id = s.business_type_id
+             WHERE s.id = ?`,
             [user.shop_id]
           );
           if (shops.length > 0) {
@@ -171,7 +174,8 @@ app.use(async (req, res, next) => {
               currency: shop.currency || 'PKR',
               primary_color: shop.primary_color || '#007bff',
               secondary_color: shop.secondary_color || '#6c757d',
-              business_type_id: shop.business_type_id
+              business_type_id: shop.business_type_id,
+              business_type_slug: shop.business_type_slug
             };
           }
 
@@ -395,8 +399,9 @@ app.use('/', isAuthenticated, require('./routes/dashboard'));
 // ======================================================
 // ENTITLEMENT MIDDLEWARE ON PROTECTED ROUTES
 // ======================================================
-app.use('/products', isAuthenticated, mobileReadOnly, checkModuleAccess('inventory'), require('./routes/products'));
-app.use('/bills', isAuthenticated, mobileReadOnly, checkModuleAccess('pos'), require('./routes/bills'));
+app.use('/products', isAuthenticated, mobileReadOnly, checkModuleAccess(['inventory', 'restaurant_operations']), require('./routes/products'));
+app.use('/inventory/transfers', isAuthenticated, mobileReadOnly, checkModuleAccess(['inventory', 'restaurant_operations']), require('./routes/inventoryTransfers'));
+app.use('/bills', isAuthenticated, mobileReadOnly, checkModuleAccess(['pos', 'restaurant_operations']), require('./routes/bills'));
 app.use('/Allbills', isAuthenticated, mobileReadOnly, checkModuleAccess('pos'), require('./routes/Allbills'));
 app.use('/customer', isAuthenticated, mobileReadOnly, require('./routes/customer'));
 app.use('/customers', isAuthenticated, mobileReadOnly, require('./routes/customer'));
@@ -405,7 +410,7 @@ app.use('/branches', isAuthenticated, mobileReadOnly, require('./routes/branches
 
 app.use('/alerts', isAuthenticated, checkModuleAccess('inventory'), roleAuth.requirePermissionOrAdmin('inventory.alerts', 'You need inventory access to view stock alerts.'), require('./routes/alerts'));
 app.use('/activity', isAuthenticated, require('./routes/activity'));
-app.use('/raw', isAuthenticated, checkModuleAccess('inventory'), require('./routes/raw'));
+app.use('/raw', isAuthenticated, checkModuleAccess(['inventory', 'restaurant_operations']), require('./routes/raw'));
 
 app.use('/expenses', isAuthenticated, require('./routes/expenses'));
 app.use('/cash-deposits', isAuthenticated, roleAuth.requirePermissionOrAdmin('cash.view', 'You need cash access to view this page.'), require('./routes/cashDeposits'));
@@ -413,8 +418,9 @@ app.use('/cash-deposits', isAuthenticated, roleAuth.requirePermissionOrAdmin('ca
 app.use('/reports', isAuthenticated, mobileReadOnly, checkModuleAccess('reports'), require('./routes/reports'));
 app.use('/shop_setting', isAuthenticated, require('./routes/shop'));
 app.use('/user_profile', isAuthenticated, require('./routes/user'));
-app.use('/suppliers', isAuthenticated, mobileReadOnly, checkModuleAccess('suppliers'), require('./routes/suppliers'));
+app.use('/suppliers', isAuthenticated, mobileReadOnly, checkModuleAccess(['suppliers', 'restaurant_operations']), require('./routes/suppliers'));
 app.use('/feedback', isAuthenticated, mobileReadOnly, require('./routes/feedback'));
+app.use('/restaurant', isAuthenticated, checkModuleAccess('restaurant_operations'), require('./routes/restaurant'));
 
 /* ------------------ 404 ------------------ */
 app.use((req, res) => {

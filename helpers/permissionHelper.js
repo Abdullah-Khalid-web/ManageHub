@@ -1,7 +1,7 @@
 // helpers/permissionHelper.js
 const { pool } = require('../db');
 
-// Convert BINARY(16) to UUID string
+// Convert a binary UUID to its string form when an older SQLite schema returns one.
 function binToUuid(buffer) {
   if (!buffer) return null;
   if (typeof buffer === 'string') return buffer;
@@ -36,14 +36,14 @@ async function hasPermission(userId, permissionSlug) {
                 SELECT u.id FROM users u
                 INNER JOIN role_permissions rp ON u.role_id = rp.role_id
                 INNER JOIN permissions p ON rp.permission_id = p.id
-                WHERE u.id = UUID_TO_BIN(?) AND p.slug = ? AND p.status = 'active'
+                WHERE u.id = ? AND p.slug = ? AND p.status = 'active'
                 
                 UNION
                 
                 SELECT u.id FROM users u
                 INNER JOIN user_permissions up ON u.id = up.user_id
                 INNER JOIN permissions p ON up.permission_id = p.id
-                WHERE u.id = UUID_TO_BIN(?) AND p.slug = ? AND p.status = 'active'
+                WHERE u.id = ? AND p.slug = ? AND p.status = 'active'
             ) as user_perms`,
             [userId, permissionSlug, userId, permissionSlug]
         );
@@ -60,19 +60,19 @@ async function getUserPermissions(userId) {
     try {
         const [rows] = await pool.execute(
             `SELECT DISTINCT 
-                BIN_TO_UUID(p.id) as id,
+                p.id AS id,
                 p.name,
                 p.slug,
                 p.module,
                 p.description
             FROM (
                 SELECT permission_id FROM role_permissions rp
-                WHERE rp.role_id = (SELECT role_id FROM users WHERE id = UUID_TO_BIN(?))
+                WHERE rp.role_id = (SELECT role_id FROM users WHERE id = ?)
                 
                 UNION
                 
                 SELECT permission_id FROM user_permissions up
-                WHERE up.user_id = UUID_TO_BIN(?)
+                WHERE up.user_id = ?
             ) as user_perms
             JOIN permissions p ON user_perms.permission_id = p.id
             WHERE p.status = 'active'
@@ -83,6 +83,7 @@ async function getUserPermissions(userId) {
         // Group by module
         const permissionsByModule = {};
         rows.forEach(perm => {
+            perm.id = binToUuid(perm.id);
             if (!permissionsByModule[perm.module]) {
                 permissionsByModule[perm.module] = [];
             }

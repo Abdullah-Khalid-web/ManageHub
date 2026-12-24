@@ -1,6 +1,10 @@
 const { pool } = require('../db');
 
 exports.checkModuleAccess = (requiredModule) => {
+  const requiredModules = [...new Set(Array.isArray(requiredModule) ? requiredModule : [requiredModule])];
+  if (!requiredModules.length) throw new Error('At least one module is required.');
+  const placeholders = requiredModules.map(() => '?').join(', ');
+
   return async (req, res, next) => {
     try {
       // 1. Super Admin & Admin bypass
@@ -32,15 +36,15 @@ exports.checkModuleAccess = (requiredModule) => {
 
       // Check karo ke required module is business type ke liye allowed hai ya nahi
       const [allowedByBT] = await pool.execute(
-        `SELECT 1 FROM business_type_modules btm
+        `SELECT m.slug FROM business_type_modules btm
          JOIN modules m ON btm.module_id = m.id
-         WHERE btm.business_type_id = ? AND m.slug = ? LIMIT 1`,
-        [businessTypeId, requiredModule]
+         WHERE btm.business_type_id = ? AND m.slug IN (${placeholders})`,
+        [businessTypeId, ...requiredModules]
       );
 
       // Agar business type hi is module ko support nahi karta, toh block karo
       if (allowedByBT.length === 0) {
-        console.log(`❌ Access Denied: Business Type ${businessTypeId} does not support module "${requiredModule}"`);
+        console.log(`❌ Access Denied: Business Type ${businessTypeId} does not support any of "${requiredModules.join('", "')}"`);
         
         return res.status(403).render('error', {
           title: 'Access Denied',
@@ -52,35 +56,38 @@ exports.checkModuleAccess = (requiredModule) => {
       // ========================================================
       // 2. Plan Features Check (Subscription)
       // ========================================================
-      console.log(`🔍 Checking Access for Module: "${requiredModule}" | Shop ID: ${shopId}`);
+      console.log(`🔍 Checking Access for Module: "${requiredModules.join('", "')}" | Shop ID: ${shopId}`);
 
       const [allowedRows] = await pool.execute(
-        `SELECT sub.id FROM subscriptions sub
+        `SELECT DISTINCT m.slug FROM subscriptions sub
          JOIN plan_features pf ON sub.plan_id = pf.plan_id
          JOIN modules m ON pf.module_id = m.id
+         JOIN business_type_modules btm ON btm.module_id = m.id AND btm.business_type_id = ?
          WHERE sub.shop_id = ? 
-           AND m.slug = ? 
+           AND m.slug IN (${placeholders})
            AND pf.enabled = 1
            AND sub.status = 'active'
          LIMIT 1`,
-        [shopId, requiredModule]
+        [businessTypeId, shopId, ...requiredModules]
       );
 
-      if (allowedRows.length > 0) {
-        console.log(`✅ Access Granted for ${requiredModule}`);
+      const businessModules = new Set(allowedByBT.map(row => row.slug));
+      if (allowedRows.some(row => businessModules.has(row.slug))) {
+        console.log(`✅ Access Granted for ${requiredModules.join(' or ')}`);
         return next();
       }
 
       // 3. Admin Override Check
       try {
         const [overrideRows] = await pool.execute(
-          `SELECT tfo.id FROM tenant_feature_overrides tfo
+          `SELECT DISTINCT m.slug FROM tenant_feature_overrides tfo
            JOIN modules m ON tfo.module_id = m.id
-           WHERE tfo.shop_id = ? AND m.slug = ? AND tfo.enabled = 1 LIMIT 1`,
-          [shopId, requiredModule]
+           WHERE tfo.shop_id = ? AND m.slug IN (${placeholders}) AND tfo.enabled = 1
+             AND (tfo.expires_at IS NULL OR tfo.expires_at > NOW())`,
+          [shopId, ...requiredModules]
         );
-        if (overrideRows.length > 0) {
-          console.log(`✅ Access Granted via Override for ${requiredModule}`);
+        if (overrideRows.some(row => businessModules.has(row.slug))) {
+          console.log(`✅ Access Granted via Override for ${requiredModules.join(' or ')}`);
           return next();
         }
       } catch (overrideErr) {
@@ -88,11 +95,11 @@ exports.checkModuleAccess = (requiredModule) => {
       }
 
       // 4. Access Denied (Plan mein feature nahi hai)
-      console.log(`❌ Access Denied for ${requiredModule} - Feature not in plan`);
+      console.log(`❌ Access Denied for ${requiredModules.join(' or ')} - Feature not in plan`);
       
       return res.status(403).render('error', {
         title: 'Access Denied',
-        message: `Your current subscription plan does not include the '${requiredModule}' feature. Please upgrade your plan.`,
+        message: `Your current subscription plan does not include any of these features: ${requiredModules.join(', ')}. Please upgrade your plan.`,
         error: null
       });
 

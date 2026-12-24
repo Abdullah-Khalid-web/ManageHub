@@ -1,0 +1,138 @@
+<style>
+    .kitchen-page { padding: 20px; }
+    .kitchen-header, .kitchen-order { background: var(--surface, #fff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; }
+    .kitchen-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px; margin-bottom: 16px; }
+    .kitchen-header h1 { margin: 0; font-size: 1.45rem; }
+    .kitchen-orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+    .kitchen-order { padding: 16px; }
+    .kitchen-order-head, .kitchen-order-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .kitchen-items { border-top: 1px solid var(--border-color, #e2e8f0); border-bottom: 1px solid var(--border-color, #e2e8f0); margin: 12px 0; padding: 10px 0; }
+    .kitchen-item { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+    .kitchen-item small { color: #64748b; display: block; }
+    .kitchen-empty { border: 1px dashed #cbd5e1; border-radius: 10px; padding: 28px; color: #64748b; text-align: center; grid-column: 1 / -1; }
+    .kitchen-links { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<div class="kitchen-page">
+    <header class="kitchen-header">
+        <div>
+            <h1><i class="fas fa-fire me-2"></i>Kitchen active orders</h1>
+            <p class="text-muted mb-0">Orders from Restaurant POS appear here. Update each ticket as it is prepared.</p>
+        </div>
+        <div class="kitchen-links">
+            <a href="/bills" class="btn btn-primary"><i class="fas fa-cash-register me-1"></i>Restaurant POS</a>
+            <a href="/restaurant/tables" class="btn btn-outline-primary"><i class="fas fa-chair me-1"></i>Tables</a>
+            <a href="/raw" class="btn btn-outline-primary"><i class="fas fa-boxes me-1"></i>Ingredients</a>
+            <a href="/inventory/transfers" class="btn btn-outline-primary"><i class="fas fa-right-left me-1"></i>Stock Transfers</a>
+            <a href="/cash-deposits/register" class="btn btn-outline-primary"><i class="fas fa-cash-register me-1"></i>Cash Register</a>
+            <a href="/cash-deposits" class="btn btn-outline-primary"><i class="fas fa-vault me-1"></i>Cash Submissions</a>
+            <button type="button" class="btn btn-outline-secondary" id="refreshKitchen"><i class="fas fa-sync-alt me-1"></i>Refresh</button>
+        </div>
+    </header>
+    <div id="kitchenAlert" aria-live="polite"></div>
+    <div id="kitchenOrders" class="kitchen-orders"><div class="kitchen-empty">Loading active orders…</div></div>
+</div>
+
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const showMessage = (message, type = 'danger') => {
+        $('kitchenAlert').innerHTML = `<div class="alert alert-${type}">${esc(message)}</div>`;
+    };
+    const nextStatus = { new: ['preparing', 'Start preparation'], preparing: ['ready', 'Mark ready'], ready: ['served', 'Mark served'] };
+    const parseAddons = value => value == null || value === '' ? [] : Array.isArray(value) ? value : JSON.parse(value);
+
+    async function request(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || `Request failed (${response.status}).`);
+        return data;
+    }
+
+    function render(orders) {
+        $('kitchenOrders').innerHTML = orders.length ? orders.map(order => {
+            const due = Math.max(0, Number(order.total_amount || 0) - Number(order.paid_amount || 0));
+            const statusAction = nextStatus[order.status];
+            const itemRows = order.items.map(item => {
+                const addons = parseAddons(item.addons);
+                return `<div class="kitchen-item">
+                    <div><strong>${esc(item.quantity)} × ${esc(item.item_name)}</strong>${item.variant_name ? `<small>${esc(item.variant_name)}</small>` : ''}${addons.length ? `<small>Add-ons: ${addons.map(addon => `${esc(addon.name)} × ${esc(addon.quantity)}`).join(', ')}</small>` : ''}${item.notes ? `<small>Note: ${esc(item.notes)}</small>` : ''}</div>
+                    <small>${esc(item.kitchen_status)}</small>
+                </div>`;
+            }).join('');
+            return `<article class="kitchen-order">
+                <div class="kitchen-order-head">
+                    <div><strong>${esc(order.order_number)}</strong><small class="d-block text-muted">${esc(order.order_type.replace('_', ' '))}${order.table_name ? ` · ${esc(order.table_name)}` : ''}</small></div>
+                    <span class="badge text-bg-${order.status === 'ready' ? 'success' : order.status === 'served' ? 'secondary' : 'primary'}">${esc(order.status)}</span>
+                </div>
+                <div class="small text-muted mt-2">${esc(new Date(order.created_at).toLocaleString())} · ${esc(order.customer_name || 'Walk-in')}</div>
+                <div class="kitchen-items">${itemRows}</div>
+                ${order.notes ? `<p class="small mb-2"><strong>Order note:</strong> ${esc(order.notes)}</p>` : ''}
+                <div class="kitchen-order-foot">
+                    <div class="small"><strong>${esc(Number(order.total_amount || 0).toFixed(2))}</strong><span class="text-muted"> · Due ${esc(due.toFixed(2))}</span></div>
+                    <span class="badge ${order.payment_status === 'paid' ? 'text-bg-success' : 'text-bg-warning'}">${esc(order.payment_status)}</span>
+                </div>
+                ${due > 0 ? `<form class="kitchen-payment mt-3" data-payment="${esc(order.id)}">
+                    <div class="input-group input-group-sm">
+                        <input class="form-control" name="amount" type="number" min="0.01" max="${due.toFixed(2)}" step="0.01" value="${due.toFixed(2)}" aria-label="Payment amount" required>
+                        <select class="form-select" name="method" aria-label="Payment method"><option value="cash">Cash</option><option value="card">Card</option><option value="easypaisa">Easypaisa</option><option value="bank">Bank</option><option value="other">Other</option></select>
+                        <button class="btn btn-outline-primary" type="submit">Collect</button>
+                    </div>
+                </form>` : ''}
+                <div class="d-flex gap-2 mt-3">
+                    ${statusAction ? `<button type="button" class="btn btn-sm btn-primary" data-status="${esc(order.id)}" data-next="${statusAction[0]}">${statusAction[1]}</button>` : ''}
+                    ${order.payment_status === 'unpaid' && order.status === 'new' ? `<button type="button" class="btn btn-sm btn-outline-danger" data-cancel="${esc(order.id)}">Cancel order</button>` : ''}
+                    ${order.status === 'served' && due > 0 ? '<span class="small text-muted align-self-center">Served · collect balance to close order</span>' : ''}
+                </div>
+            </article>`;
+        }).join('') : '<div class="kitchen-empty"><i class="fas fa-check-circle fa-2x mb-2"></i><br>No active kitchen orders.</div>';
+
+        $('kitchenOrders').querySelectorAll('[data-status]').forEach(button => button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                await request(`/restaurant/api/orders/${button.dataset.status}/status`, {
+                    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: button.dataset.next }),
+                });
+                await load();
+            } catch (error) { showMessage(error.message); button.disabled = false; }
+        }));
+        $('kitchenOrders').querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', async () => {
+            if (!confirm('Cancel this unpaid order and return its ingredients to stock?')) return;
+            button.disabled = true;
+            try {
+                await request(`/restaurant/api/orders/${button.dataset.cancel}/status`, {
+                    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'cancelled' }),
+                });
+                await load();
+            } catch (error) { showMessage(error.message); button.disabled = false; }
+        }));
+        $('kitchenOrders').querySelectorAll('.kitchen-payment').forEach(form => form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const values = new FormData(form);
+            const button = form.querySelector('button');
+            button.disabled = true;
+            try {
+                await request(`/restaurant/api/orders/${form.dataset.payment}/payments`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payments: [{ amount: Number(values.get('amount')), method: values.get('method') }] }),
+                });
+                await load();
+            } catch (error) { showMessage(error.message); button.disabled = false; }
+        }));
+    }
+
+    async function load() {
+        try {
+            const data = await request('/restaurant/api/kitchen');
+            render(data.orders);
+            $('kitchenAlert').replaceChildren();
+        } catch (error) { showMessage(error.message); }
+    }
+    $('refreshKitchen').addEventListener('click', load);
+    load();
+    window.setInterval(load, 15000);
+})();
+</script>

@@ -1067,7 +1067,7 @@ class CashDepositController {
             }
 
             const [sales] = await pool.execute(
-                `SELECT COALESCE(SUM(total_amount), 0) AS total_sales
+                `SELECT COALESCE(SUM(GREATEST(0, paid_amount - COALESCE(change_amount, 0))), 0) AS total_sales
                  FROM bills
                  WHERE ${salesConditions.join(" AND ")}`,
                 salesParams
@@ -1239,7 +1239,7 @@ class CashDepositController {
 
             const [todaySales] = await pool.execute(
                 `SELECT
-                    COALESCE(SUM(total_amount), 0) AS total_sales,
+                    COALESCE(SUM(GREATEST(0, paid_amount - COALESCE(change_amount, 0))), 0) AS total_sales,
                     COUNT(*) AS bill_count
                  FROM bills
                  WHERE ${salesConditions.join(" AND ")}`,

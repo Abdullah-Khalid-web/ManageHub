@@ -73,7 +73,9 @@ const requireSubscription = async (req, res, next) => {
         '/subscription/cancel',
         '/logout',
         '/login',
-        '/auth'
+        '/auth',
+        '/register',
+        '/payment-success'
     ];
 
     if (exemptPaths.some(p => req.path.startsWith(p))) {

@@ -57,6 +57,7 @@
             if (allowedModules.includes('all')) return true;
             return allowedModules.includes(slug);
         }; 
+        const isRestaurantBusiness = shop && shop.business_type_slug === 'restaurant';
     %>
 
     <ul class="sidebar-menu">
@@ -65,21 +66,30 @@
             <a href="/dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a>
         </li>
 
-        <% if (hasModule('pos') && !onMobileApp) { %>
+        <% if ((!isRestaurantBusiness && hasModule('pos') || isRestaurantBusiness && hasModule('restaurant_operations')) && !onMobileApp) { %>
             <li class="<%= currentPath.startsWith('/bills') ? 'active' : '' %>">
-                <a href="/bills"><i class="fas fa-receipt"></i> <span>Point of Sale</span></a>
+                <a href="/bills"><i class="fas fa-receipt"></i> <span><%= isRestaurantBusiness ? 'Restaurant POS' : 'Point of Sale' %></span></a>
             </li>
         <% } %>
 
-        <% if (hasModule('pos')) { %>
+        <% if (!isRestaurantBusiness && hasModule('pos')) { %>
             <li class="<%= currentPath.startsWith('/Allbills') ? 'active' : '' %>">
                 <a href="/Allbills"><i class="fas fa-list-alt"></i> <span><%= onMobileApp ? 'Sales' : 'Bills' %></span></a>
             </li>
         <% } %>
 
-        <% if (hasModule('inventory')) { %>
+        <% if (isRestaurantBusiness && hasModule('restaurant_operations')) { %>
+            <li class="<%= currentPath.startsWith('/restaurant/kitchen') ? 'active' : '' %>">
+                <a href="/restaurant/kitchen"><i class="fas fa-fire"></i> <span>Kitchen Orders</span></a>
+            </li>
+            <li class="<%= currentPath.startsWith('/restaurant/tables') ? 'active' : '' %>">
+                <a href="/restaurant/tables"><i class="fas fa-chair"></i> <span>Tables</span></a>
+            </li>
+        <% } %>
+
+        <% if ((isRestaurantBusiness && hasModule('restaurant_operations')) || (!isRestaurantBusiness && hasModule('inventory'))) { %>
             <li class="<%= currentPath.startsWith('/products') ? 'active' : '' %>">
-                <a href="/products"><i class="fas fa-box-open"></i> <span>Products</span></a>
+                <a href="/products"><i class="fas fa-box-open"></i> <span><%= isRestaurantBusiness ? 'Menu & Recipes' : 'Products' %></span></a>
             </li>
         <% } %>
 
@@ -112,16 +122,21 @@
             <a href="/EmpMgmt"><i class="fas fa-user-tie"></i> <span>Employees</span></a>
         </li>
 
-        <% if (hasModule('suppliers')) { %>
+        <% if (hasModule('suppliers') || (isRestaurantBusiness && hasModule('restaurant_operations'))) { %>
             <li class="<%= currentPath.startsWith('/suppliers') ? 'active' : '' %>">
                 <a href="/suppliers"><i class="fas fa-truck"></i> <span>Suppliers</span></a>
             </li>
         <% } %>
 
-        <% if (hasModule('inventory') && !onMobileApp) { %>
+        <% if (!onMobileApp && (hasModule('inventory') || (isRestaurantBusiness && hasModule('restaurant_operations')))) { %>
             <li class="<%= currentPath.startsWith('/raw') ? 'active' : '' %>">
                 <a href="/raw"><i class="fas fa-boxes"></i> <span>Raw Materials</span></a>
             </li>
+            <li class="<%= currentPath.startsWith('/inventory/transfers') ? 'active' : '' %>">
+                <a href="/inventory/transfers"><i class="fas fa-right-left"></i> <span>Stock Transfers</span></a>
+            </li>
+        <% } %>
+        <% if (hasModule('inventory') && !isRestaurantBusiness && !onMobileApp) { %>
             <li class="<%= currentPath.startsWith('/alerts') ? 'active' : '' %>">
                 <a href="/alerts"><i class="fas fa-bell"></i> <span>Alerts</span></a>
             </li>

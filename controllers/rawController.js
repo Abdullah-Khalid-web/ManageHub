@@ -60,7 +60,9 @@ const getShopInfo = async (req, res, next) => {
 
         // Load shop details
         const [shops] = await pool.execute(
-            'SELECT * FROM shops WHERE id = ?',
+            `SELECT s.*, bt.slug AS business_type_slug
+             FROM shops s LEFT JOIN business_types bt ON bt.id = s.business_type_id
+             WHERE s.id = ?`,
             [req.shopId]
         );
 
@@ -71,7 +73,8 @@ const getShopInfo = async (req, res, next) => {
                 logo: shops[0].logo ? `/uploads/shop_logos/${shops[0].logo}` : null,
                 currency: shops[0].currency || 'PKR',
                 primary_color: shops[0].primary_color || '#007bff',
-                secondary_color: shops[0].secondary_color || '#6c757d'
+                secondary_color: shops[0].secondary_color || '#6c757d',
+                business_type_slug: shops[0].business_type_slug
             };
         } else {
             req.shop = {
@@ -80,7 +83,8 @@ const getShopInfo = async (req, res, next) => {
                 logo: null,
                 currency: 'PKR',
                 primary_color: '#007bff',
-                secondary_color: '#6c757d'
+                secondary_color: '#6c757d',
+                business_type_slug: null
             };
         }
         next();
@@ -233,25 +237,55 @@ router.post('/batches', requirePermissionOrAdmin('raw_materials.stock'), getShop
     const connection = await pool.getConnection();
     try {
         const { raw_material_id, batch_number, movement_type, quantity, unit_cost, reference_type, notes, movement_date, expiry_date, supplier_id } = req.body;
-        if (!raw_material_id || !movement_type || !quantity) return res.status(400).json({ success: false, message: 'Required fields missing' });
+        const qty = Number(quantity);
+        const allowedReferences = {
+            in: new Set(['purchase', 'transfer']),
+            out: new Set(['production', 'waste', 'transfer']),
+            adjustment: new Set(['adjustment']),
+        };
+        const movementDate = movement_date || new Date().toISOString().slice(0, 10);
+        if (!raw_material_id || !allowedReferences[movement_type] || !Number.isFinite(qty) || qty === 0) {
+            return res.status(400).json({ success: false, message: 'Choose a material, movement type, and non-zero quantity.' });
+        }
+        if (movement_type !== 'adjustment' && qty < 0) {
+            return res.status(400).json({ success: false, message: 'Stock in and stock out quantities must be positive.' });
+        }
+        const referenceType = reference_type || (movement_type === 'in' ? 'purchase' : movement_type);
+        if (!allowedReferences[movement_type].has(referenceType)) {
+            return res.status(400).json({ success: false, message: 'Reference type does not match the movement.' });
+        }
+        const unitCostInput = unit_cost === undefined || unit_cost === '' ? 0 : Number(unit_cost);
+        if (!Number.isFinite(unitCostInput) || unitCostInput < 0) {
+            return res.status(400).json({ success: false, message: 'Unit cost must be a non-negative number.' });
+        }
+        if (supplier_id && movement_type !== 'in') {
+            return res.status(400).json({ success: false, message: 'A supplier can only be attached to a stock purchase.' });
+        }
 
         await connection.beginTransaction();
 
-        // Get Material Info + its branch_id
+        const materialBranch = branchScope(req, 'rm');
         const [material] = await connection.execute(
-            `SELECT cost_price, branch_id FROM raw_materials WHERE id = ? AND shop_id = ?`,
-            [raw_material_id, req.shopId]
+            `SELECT cost_price, current_stock, branch_id FROM raw_materials rm
+             WHERE rm.id = ? AND rm.shop_id = ? AND rm.is_active = 1${materialBranch.sql}
+             FOR UPDATE`,
+            [raw_material_id, req.shopId, ...materialBranch.args]
         );
         if (material.length === 0) {
-            await connection.rollback();
-            return res.status(404).json({ success: false, message: 'Material not found' });
+            throw Object.assign(new Error('Material not found.'), { status: 404 });
         }
 
-        const finalUnitCost = (movement_type === 'in') ? parseFloat(unit_cost || 0) : parseFloat(material[0].cost_price || 0);
-        const total_cost = parseFloat(quantity) * finalUnitCost;
-        const movementId = crypto.randomUUID();
+        if (supplier_id) {
+            const [suppliers] = await connection.execute(
+                `SELECT id FROM suppliers WHERE id = ? AND shop_id = ? AND status = 'active'`,
+                [supplier_id, req.shopId]
+            );
+            if (!suppliers.length) throw Object.assign(new Error('Supplier not found.'), { status: 400 });
+        }
 
-        // Movement inherits the material's branch (fallback to current branch)
+        const finalUnitCost = movement_type === 'in' ? unitCostInput : Number(material[0].cost_price || 0);
+        const total_cost = Math.abs(qty) * finalUnitCost;
+        const movementId = crypto.randomUUID();
         const movementBranchId = material[0].branch_id || req.branchId || null;
 
         await connection.execute(
@@ -260,27 +294,40 @@ router.post('/batches', requirePermissionOrAdmin('raw_materials.stock'), getShop
             [
                 movementId, req.shopId, movementBranchId,
                 raw_material_id, batch_number || null, movement_type,
-                quantity, finalUnitCost, total_cost,
-                reference_type || 'purchase',
-                notes || null, movement_date, expiry_date || null,
+                qty, finalUnitCost, total_cost,
+                referenceType,
+                notes || null, movementDate, expiry_date || null,
                 supplier_id || null, req.session.userId
             ]
         );
 
+        const stockDelta = movement_type === 'in' ? qty : movement_type === 'out' ? -qty : qty;
+        if (stockDelta < 0) {
+            const [result] = await connection.execute(
+                `UPDATE raw_materials SET current_stock = current_stock + ?
+                 WHERE id = ? AND shop_id = ? AND current_stock >= ?`,
+                [stockDelta, raw_material_id, req.shopId, Math.abs(stockDelta)]
+            );
+            if (!result.affectedRows) throw Object.assign(new Error('The adjustment would make stock negative.'), { status: 409 });
+        } else {
+            await connection.execute(
+                `UPDATE raw_materials SET current_stock = current_stock + ?
+                 WHERE id = ? AND shop_id = ?`,
+                [stockDelta, raw_material_id, req.shopId]
+            );
+        }
+
         if (movement_type === 'in') {
-            await connection.execute(`UPDATE raw_materials SET current_stock = current_stock + ? WHERE id = ?`, [quantity, raw_material_id]);
             if (supplier_id) {
                 await connection.execute(`UPDATE supplier_balance SET total_debit = total_debit + ? WHERE supplier_id = ? AND shop_id = ?`, [total_cost, supplier_id, req.shopId]);
             }
-        } else {
-            await connection.execute(`UPDATE raw_materials SET current_stock = current_stock - ? WHERE id = ?`, [quantity, raw_material_id]);
         }
 
         await connection.commit();
         res.json({ success: true, message: 'Movement recorded' });
     } catch (err) {
         await connection.rollback();
-        res.status(500).json({ success: false, message: err.message });
+        res.status(err.status || 500).json({ success: false, message: err.message });
     } finally {
         connection.release();
     }
@@ -293,23 +340,40 @@ router.post('/batches/bulk', requirePermissionOrAdmin('raw_materials.stock'), ge
     const connection = await pool.getConnection();
     try {
         const { batches } = req.body;
-        if (!Array.isArray(batches) || batches.length === 0) return res.status(400).json({ success: false, message: 'No batches provided' });
+        if (!Array.isArray(batches) || batches.length === 0 || batches.length > 100) {
+            return res.status(400).json({ success: false, message: 'Add between 1 and 100 stock entries.' });
+        }
 
         await connection.beginTransaction();
 
         for (const b of batches) {
-            if (!b.raw_material_id || !b.quantity) continue;
-
-            // Fetch material's branch to stamp the movement
+            const quantity = Number(b.quantity);
+            const unitCost = Number(b.unit_cost);
+            if (!b.raw_material_id || !Number.isFinite(quantity) || quantity <= 0 ||
+                !Number.isFinite(unitCost) || unitCost < 0) {
+                throw Object.assign(new Error('Each stock entry needs a material, positive quantity, and non-negative unit cost.'), { status: 400 });
+            }
+            const materialBranch = branchScope(req, 'rm');
             const [mat] = await connection.execute(
-                `SELECT branch_id FROM raw_materials WHERE id = ? AND shop_id = ?`,
-                [b.raw_material_id, req.shopId]
+                `SELECT branch_id FROM raw_materials rm
+                 WHERE rm.id = ? AND rm.shop_id = ? AND rm.is_active = 1${materialBranch.sql}
+                 FOR UPDATE`,
+                [b.raw_material_id, req.shopId, ...materialBranch.args]
             );
-            if (mat.length === 0) continue;
+            if (mat.length === 0) {
+                throw Object.assign(new Error('A selected raw material is not available in this shop or branch.'), { status: 400 });
+            }
+            if (b.supplier_id) {
+                const [suppliers] = await connection.execute(
+                    `SELECT id FROM suppliers WHERE id = ? AND shop_id = ? AND status = 'active'`,
+                    [b.supplier_id, req.shopId]
+                );
+                if (!suppliers.length) throw Object.assign(new Error('A selected supplier is not active in this shop.'), { status: 400 });
+            }
 
             const movementBranchId = mat[0].branch_id || req.branchId || null;
             const movementId = crypto.randomUUID();
-            const total_cost = parseFloat(b.quantity) * parseFloat(b.unit_cost || 0);
+            const total_cost = quantity * unitCost;
 
             await connection.execute(
                 `INSERT INTO raw_material_stock_movements (id, shop_id, branch_id, raw_material_id, batch_number, movement_type, quantity, unit_cost, total_cost, reference_type, notes, movement_date, expiry_date, supplier_id, created_by)
@@ -317,14 +381,18 @@ router.post('/batches/bulk', requirePermissionOrAdmin('raw_materials.stock'), ge
                 [
                     movementId, req.shopId, movementBranchId,
                     b.raw_material_id, b.batch_number || null,
-                    b.quantity, b.unit_cost || 0, total_cost,
+                    quantity, unitCost, total_cost,
                     b.notes || 'Bulk Stock In',
-                    b.movement_date, b.expiry_date || null,
+                    b.movement_date || new Date().toISOString().slice(0, 10), b.expiry_date || null,
                     b.supplier_id || null, req.session.userId
                 ]
             );
 
-            await connection.execute(`UPDATE raw_materials SET current_stock = current_stock + ? WHERE id = ?`, [b.quantity, b.raw_material_id]);
+            await connection.execute(
+                `UPDATE raw_materials SET current_stock = current_stock + ?
+                 WHERE id = ? AND shop_id = ?`,
+                [quantity, b.raw_material_id, req.shopId]
+            );
 
             if (b.supplier_id) {
                 await connection.execute(`UPDATE supplier_balance SET total_debit = total_debit + ? WHERE supplier_id = ? AND shop_id = ?`, [total_cost, b.supplier_id, req.shopId]);
@@ -335,7 +403,7 @@ router.post('/batches/bulk', requirePermissionOrAdmin('raw_materials.stock'), ge
         res.json({ success: true, message: 'Bulk stock added successfully' });
     } catch (err) {
         await connection.rollback();
-        res.status(500).json({ success: false, message: err.message });
+        res.status(err.status || 500).json({ success: false, message: err.message });
     } finally {
         connection.release();
     }
@@ -394,10 +462,10 @@ router.get('/materials/:id/ledger', requirePermissionOrAdmin('raw_materials.view
         );
 
         const [summary] = await pool.execute(
-            `SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE 0 END) as total_in,
-                    SUM(CASE WHEN movement_type = 'out' THEN quantity ELSE 0 END) as total_out
-             FROM raw_material_stock_movements WHERE raw_material_id = ?`,
-            [req.params.id]
+            `SELECT SUM(CASE WHEN movement_type = 'in' OR (movement_type = 'adjustment' AND quantity > 0) THEN ABS(quantity) ELSE 0 END) as total_in,
+                    SUM(CASE WHEN movement_type = 'out' OR (movement_type = 'adjustment' AND quantity < 0) THEN ABS(quantity) ELSE 0 END) as total_out
+             FROM raw_material_stock_movements WHERE raw_material_id = ? AND shop_id = ?`,
+            [req.params.id, req.shopId]
         );
 
         res.json({ success: true, data: { material: material[0], ledger: ledger, summary: summary[0] } });
@@ -427,13 +495,14 @@ router.get('/reports', requirePermissionOrAdmin('raw_materials.view'), getShopIn
         );
         const [todayUsage] = await pool.execute(
             `SELECT SUM(sm.quantity) as total FROM raw_material_stock_movements sm
-             WHERE sm.shop_id = ? AND sm.movement_type = 'out' AND DATE(sm.movement_date) = CURDATE()${bm.sql}`,
+             WHERE sm.shop_id = ? AND sm.movement_type = 'out' AND sm.reference_type <> 'transfer'
+             AND DATE(sm.movement_date) = CURDATE()${bm.sql}`,
             [req.shopId, ...bm.args]
         );
         const [chartData] = await pool.execute(
             `SELECT DATE(sm.movement_date) as date,
-                SUM(CASE WHEN sm.movement_type = 'in' THEN sm.quantity ELSE 0 END) as total_in,
-                SUM(CASE WHEN sm.movement_type = 'out' THEN sm.quantity ELSE 0 END) as total_out
+                SUM(CASE WHEN sm.movement_type = 'in' OR (sm.movement_type = 'adjustment' AND sm.quantity > 0) THEN ABS(sm.quantity) ELSE 0 END) as total_in,
+                SUM(CASE WHEN sm.movement_type = 'out' OR (sm.movement_type = 'adjustment' AND sm.quantity < 0) THEN ABS(sm.quantity) ELSE 0 END) as total_out
              FROM raw_material_stock_movements sm
              WHERE sm.shop_id = ? AND sm.movement_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)${bm.sql}
              GROUP BY DATE(sm.movement_date) ORDER BY date ASC`,
@@ -464,6 +533,7 @@ router.post('/api/reports/today_usage', requirePermissionOrAdmin('raw_materials.
              FROM raw_material_stock_movements sm
              JOIN raw_materials rm ON sm.raw_material_id = rm.id
              WHERE sm.shop_id = ? AND sm.movement_type = 'out'
+             AND sm.reference_type <> 'transfer'
              AND (DATE(sm.movement_date) = CURDATE() OR DATE(sm.created_at) = CURDATE())${bm.sql}
              ORDER BY sm.created_at DESC`,
             [req.shopId, ...bm.args]

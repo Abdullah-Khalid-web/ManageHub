@@ -1,4 +1,7 @@
+<% const isRestaurantBusiness = shop && shop.business_type_slug === 'restaurant'; %>
+<% if (!isRestaurantBusiness) { %>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<% } %>
 
 <style>
   :root {
@@ -506,6 +509,59 @@
   <!-- Subscription notice -->
   <div id="subscriptionNotice" class="subscription-notice"></div>
 
+  <% if (isRestaurantBusiness) { %>
+  <span id="restaurantCurrency" hidden><%= shop.currency || 'PKR' %></span>
+  <div class="stats-grid">
+    <a href="/bills" class="stat-card primary">
+      <i class="fas fa-receipt"></i>
+      <div class="number" id="restaurantTodayOrders">—</div>
+      <div class="label">Today's Orders</div>
+    </a>
+    <a href="/restaurant/kitchen" class="stat-card success">
+      <i class="fas fa-money-bill-wave"></i>
+      <div class="number" id="restaurantTodaySales">—</div>
+      <div class="label">Today's Restaurant Sales</div>
+    </a>
+    <a href="/restaurant/kitchen" class="stat-card warning">
+      <i class="fas fa-fire"></i>
+      <div class="number" id="restaurantActiveOrdersCount">—</div>
+      <div class="label">Active Kitchen Orders</div>
+    </a>
+    <a href="/restaurant/tables" class="stat-card info">
+      <i class="fas fa-chair"></i>
+      <div class="number" id="restaurantTableUsage">—</div>
+      <div class="label">Occupied Tables</div>
+    </a>
+  </div>
+
+  <div class="dashboard-content">
+    <div class="card">
+      <div class="custom-toolbar">
+        <h2 class="title"><i class="fas fa-fire"></i> Active Kitchen Orders</h2>
+        <a href="/restaurant/kitchen" class="view-all">Open Kitchen Orders →</a>
+      </div>
+      <div id="restaurantDashboardOrders">
+        <div class="loading-line"><i class="fas fa-spinner fa-spin"></i> Loading restaurant activity...</div>
+      </div>
+      <div id="restaurantDashboardError" class="alert alert-danger d-none mt-3" role="alert"></div>
+    </div>
+
+    <div class="card">
+      <div class="custom-toolbar">
+        <h2 class="title"><i class="fas fa-concierge-bell"></i> Restaurant Service</h2>
+      </div>
+      <p class="text-muted">Use the same POS and product catalog as retail, with recipe-based ingredient stock tracking.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="/bills"><i class="fas fa-cash-register me-1"></i>Restaurant POS</a>
+        <a class="btn btn-outline-primary" href="/products"><i class="fas fa-book-open me-1"></i>Products & Recipes</a>
+        <a class="btn btn-outline-primary" href="/raw"><i class="fas fa-boxes me-1"></i>Ingredients & Stock</a>
+        <a class="btn btn-outline-primary" href="/restaurant/kitchen"><i class="fas fa-fire me-1"></i>Kitchen Orders</a>
+        <a class="btn btn-outline-primary" href="/restaurant/tables"><i class="fas fa-chair me-1"></i>Tables</a>
+        <a class="btn btn-outline-primary" href="/inventory/transfers"><i class="fas fa-right-left me-1"></i>Stock Transfers</a>
+      </div>
+    </div>
+  </div>
+  <% } else { %>
   <!-- Stats -->
   <div class="stats-grid">
     <a href="/products" class="stat-card primary">
@@ -743,7 +799,9 @@
     </div>
   </div>
 </div>
+  <% } %>
 
+<% if (!isRestaurantBusiness) { %>
 <script>
   // ============================================================
   // STATE
@@ -1370,3 +1428,91 @@
     setInterval(fetchDashboardData, 30000);
   });
 </script>
+<% } else { %>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const currency = byId('restaurantCurrency').textContent.trim() || 'PKR';
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+  const formatMoney = value => `${new Intl.NumberFormat('en-PK', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(Number(value) || 0)} ${escapeHtml(currency)}`;
+
+  function updateClock() {
+    byId('datetime').textContent = new Date().toLocaleDateString('en-IN', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function renderRestaurantSummary(data) {
+    byId('restaurantTodayOrders').textContent = Number(data.today?.order_count || 0).toLocaleString();
+    byId('restaurantTodaySales').textContent = formatMoney(data.today?.sales_total);
+    byId('restaurantActiveOrdersCount').textContent = Number(data.activeOrderCount || 0).toLocaleString();
+    byId('restaurantTableUsage').textContent =
+      `${Number(data.tables?.occupied_tables || 0)} / ${Number(data.tables?.total_tables || 0)}`;
+
+    const orders = Array.isArray(data.activeOrders) ? data.activeOrders : [];
+    byId('restaurantDashboardOrders').innerHTML = orders.length
+      ? orders.map(order => `
+        <div class="sale-item">
+          <div class="sale-info">
+            <div class="sale-id">${escapeHtml(order.order_number)}${order.table_name ? ` · ${escapeHtml(order.table_name)}` : ''}</div>
+            <div class="sale-time">${escapeHtml(String(order.order_type).replace(/_/g, ' '))} · ${escapeHtml(order.status)} · ${new Date(order.created_at).toLocaleTimeString()}</div>
+          </div>
+          <div class="sale-amount">${formatMoney(order.total_amount)}</div>
+        </div>
+      `).join('')
+      : '<div class="empty-state"><i class="fas fa-check-circle"></i>No active kitchen orders</div>';
+  }
+
+  async function loadRestaurantSummary() {
+    const errorBox = byId('restaurantDashboardError');
+    errorBox.classList.add('d-none');
+    try {
+      const response = await fetch('/restaurant/api/dashboard-summary', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' }
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || `Request failed (${response.status}).`);
+      }
+      renderRestaurantSummary(data);
+    } catch (error) {
+      console.error('Restaurant dashboard summary failed:', error);
+      errorBox.textContent = `Restaurant data could not be loaded: ${error.message}`;
+      errorBox.classList.remove('d-none');
+    }
+  }
+
+  function loadSubscriptionNotice() {
+    fetch('/api/dashboard/subscription-notice', { credentials: 'include' })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || `Request failed (${response.status}).`);
+        return data;
+      })
+      .then(data => {
+        const notice = byId('subscriptionNotice');
+        if (!data.show) {
+          notice.className = 'subscription-notice';
+          return;
+        }
+        notice.className = `subscription-notice show ${data.type || 'warning'}`;
+        notice.innerHTML = `${escapeHtml(data.message)} <a href="/shop_setting#plans">Manage plan</a>`;
+      })
+      .catch(error => console.error('Restaurant subscription notice failed:', error));
+  }
+
+  updateClock();
+  setInterval(updateClock, 30000);
+  loadRestaurantSummary();
+  loadSubscriptionNotice();
+  setInterval(loadRestaurantSummary, 30000);
+})();
+</script>
+<% } %>
