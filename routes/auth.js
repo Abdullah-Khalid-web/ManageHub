@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const { findActiveSubscription } = require('../middleware/subscription');
 
 // ================= LOGIN / LOGOUT =================
-router.get('/login', (req, res) => {
-  // Agar user pehle se logged in hai
+router.get('/login', async (req, res, next) => {
   if (req.session?.userId) {
     const role = String(req.session.roleName || '')
       .toLowerCase()
@@ -16,14 +16,24 @@ router.get('/login', (req, res) => {
     if (role === 'super admin' || role === 'superadmin') {
       return res.redirect('/admin/dashboard');
     }
-    // Agar normal user hai, toh dashboard par bhejo
+
+    if (req.session.shopId) {
+      try {
+        const subscription = await findActiveSubscription(req.session.shopId);
+        if (!subscription) {
+          return res.redirect('/subscription/plans?required=1');
+        }
+      } catch (err) {
+        return next(err);
+      }
+    }
+
     return res.redirect('/dashboard');
   }
-  
-  // Agar logged in nahi hai, toh login page dikhao
-  res.render('auth/login', { 
+
+  res.render('auth/login', {
     title: 'Login | ManageHub', 
-    error: null, 
+    error: null,
     success: req.query.success || null 
   });
 });

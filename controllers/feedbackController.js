@@ -84,7 +84,7 @@ async getUserFeedbackPage(req, res) {
                     f.admin_notes, f.admin_reply, f.replied_at,
                     f.created_at, f.updated_at, f.branch_id,
                     b.name  AS branch_name,
-                    b.email AS branch_email
+                    NULL AS branch_email
              FROM feedback f
              LEFT JOIN branches b ON b.id = f.branch_id
              WHERE f.shop_id = ? AND f.user_id = ?${branchFilter}
@@ -128,7 +128,7 @@ async getUserFeedbackPage(req, res) {
 
         if (req.branchId) {
             const [cb] = await pool.execute(
-                `SELECT id, name, email FROM branches
+                `SELECT id, name FROM branches
                  WHERE id = ? AND shop_id = ? AND status = 'active' LIMIT 1`,
                 [req.branchId, req.shopId]
             );
@@ -137,7 +137,7 @@ async getUserFeedbackPage(req, res) {
             const isOwner = ['Admin', 'Super Admin'].includes(req.session.roleName || '');
             if (isOwner) {
                 const [rows] = await pool.execute(
-                    `SELECT id, name, email FROM branches
+                    `SELECT id, name FROM branches
                      WHERE shop_id = ? AND status = 'active'
                      ORDER BY is_main DESC, name ASC`,
                     [req.shopId]
@@ -145,7 +145,7 @@ async getUserFeedbackPage(req, res) {
                 accessibleBranches = rows;
             } else {
                 const [rows] = await pool.execute(
-                    `SELECT b.id, b.name, b.email
+                    `SELECT b.id, b.name
                      FROM branches b
                      JOIN branch_has_users bu ON bu.branch_id = b.id AND bu.user_id = ?
                      WHERE b.shop_id = ? AND b.status = 'active'
@@ -225,7 +225,255 @@ async getUserFeedbackPage(req, res) {
         }
     }
 
-    // ==================== RESOLVE (branch-safe via user_id) ====================
+    // GET single feedback details (for logged-in users)
+    async getFeedbackDetails(req, res) {
+        try {
+            const feedbackId = req.params.id;
+
+            const [feedback] = await pool.execute(
+                `SELECT 
+                    id,
+                    subject,
+                    message,
+                    rating,
+                    status,
+                    admin_notes,
+                    admin_reply,
+                    replied_at,
+                    created_at,
+                    updated_at,
+                    replied_by as replied_by_id
+                 FROM feedback 
+                 WHERE id = ? AND shop_id = ? AND user_id = ?`,
+                [feedbackId, req.shopId, req.session.userId]
+            );
+
+            if (feedback.length === 0) {
+                return res.status(404).render('error', {
+                    title: 'Not Found',
+                    message: 'Feedback not found'
+                });
+            }
+
+            res.render('feedback/view', {
+                title: 'Feedback Details',
+                feedback: feedback[0],
+                shop: req.shop
+            });
+        } catch (err) {
+            console.error('Error fetching feedback details:', err);
+            res.status(500).render('error', {
+                title: 'Error',
+                message: 'An error occurred while loading feedback details'
+            });
+        }
+    }
+
+    // ==================== ADMIN FUNCTIONS ====================
+
+    // GET all feedback for admin (with filters)
+    async getAdminFeedback(req, res) {
+        try {
+            const page = parseInt(req.query.page) || 1;
+            const limit = parseInt(req.query.limit) || 20;
+            const offset = (page - 1) * limit;
+
+            // Get filters
+            const filters = {
+                status: req.query.status || 'all',
+                rating: req.query.rating || 'all',
+                date_from: req.query.date_from || null,
+                date_to: req.query.date_to || null,
+                search: req.query.search || ''
+            };
+
+            // Build WHERE clause
+            let whereConditions = ['f.shop_id = ?'];
+            let params = [req.shopId];
+
+            if (filters.status !== 'all') {
+                whereConditions.push('f.status = ?');
+                params.push(filters.status);
+            }
+
+            if (filters.rating !== 'all') {
+                whereConditions.push('f.rating = ?');
+                params.push(parseInt(filters.rating));
+            }
+
+            if (filters.date_from) {
+                whereConditions.push('DATE(f.created_at) >= ?');
+                params.push(filters.date_from);
+            }
+
+            if (filters.date_to) {
+                whereConditions.push('DATE(f.created_at) <= ?');
+                params.push(filters.date_to);
+            }
+
+            if (filters.search) {
+                whereConditions.push('(f.subject LIKE ? OR f.message LIKE ? OR u.name LIKE ? OR u.email LIKE ?)');
+                params.push(`%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`);
+            }
+
+            const whereClause = whereConditions.join(' AND ');
+
+            // Get total count
+            const [countResult] = await pool.execute(
+                `SELECT COUNT(*) as total
+                 FROM feedback f
+                 LEFT JOIN users u ON f.user_id = u.id
+                 WHERE ${whereClause}`,
+                params
+            );
+            const totalRecords = countResult[0].total;
+            const totalPages = Math.ceil(totalRecords / limit);
+
+            // Get feedback with user info
+            const [feedback] = await pool.execute(
+                `SELECT 
+                    f.id,
+                    f.subject,
+                    f.message,
+                    f.rating,
+                    f.status,
+                    f.admin_notes,
+                    f.admin_reply,
+                    f.created_at,
+                    f.updated_at,
+                    f.replied_at,
+                    f.user_id,
+                    u.name as user_name,
+                    u.email as user_email,
+                    u.phone as user_phone,
+                    f.replied_by as replied_by_id,
+                    ru.name as replied_by_name
+                FROM feedback f
+                LEFT JOIN users u ON f.user_id = u.id
+                LEFT JOIN users ru ON f.replied_by = ru.id
+                WHERE ${whereClause}
+                ORDER BY 
+                    CASE f.status 
+                        WHEN 'new' THEN 1 
+                        WHEN 'read' THEN 2 
+                        WHEN 'replied' THEN 3 
+                        WHEN 'resolved' THEN 4 
+                    END,
+                    f.created_at DESC
+                LIMIT ? OFFSET ?`,
+                [...params, limit, offset]
+            );
+
+            // Get summary statistics
+            const [summary] = await pool.execute(
+                `SELECT 
+                    COUNT(*) as total,
+                    COUNT(CASE WHEN status = 'new' THEN 1 END) as new_count,
+                    COUNT(CASE WHEN status = 'read' THEN 1 END) as read_count,
+                    COUNT(CASE WHEN status = 'replied' THEN 1 END) as replied_count,
+                    COUNT(CASE WHEN status = 'resolved' THEN 1 END) as resolved_count,
+                    ROUND(AVG(rating), 1) as avg_rating
+                FROM feedback
+                WHERE shop_id = ?`,
+                [req.shopId]
+            );
+
+            // Get rating distribution
+            const [ratingDistribution] = await pool.execute(
+                `SELECT 
+                    rating,
+                    COUNT(*) as count
+                FROM feedback
+                WHERE shop_id = ? AND rating IS NOT NULL
+                GROUP BY rating
+                ORDER BY rating DESC`,
+                [req.shopId]
+            );
+
+            res.render('feedback/admin-feedback', {
+                title: 'Feedback Management',
+                feedbackList: feedback,
+                filters,
+                summary: summary[0],
+                ratingDistribution,
+                shop: req.shop,
+                currentPage: page,
+                totalPages,
+                totalRecords,
+                currentUser: req.session.userId,
+                success: req.query.success,
+                error: req.query.error
+            });
+        } catch (err) {
+            console.error('Error loading admin feedback:', err);
+            res.status(500).render('error', {
+                title: 'Error',
+                message: 'Failed to load feedback'
+            });
+        }
+    }
+
+    // POST reply to feedback (admin)
+    async replyToFeedback(req, res) {
+        let connection;
+        try {
+            const { id } = req.params;
+            const { admin_reply, status } = req.body;
+
+            if (!admin_reply || admin_reply.trim() === '') {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Reply message is required'
+                });
+            }
+
+            connection = await pool.getConnection();
+            await connection.beginTransaction();
+
+            const [feedback] = await connection.execute(
+                `SELECT status FROM feedback 
+                WHERE id = ? AND shop_id = ?`,
+                [id, req.shopId]
+            );
+
+            if (feedback.length === 0) {
+                await connection.rollback();
+                return res.status(404).json({
+                    success: false,
+                    message: 'Feedback not found'
+                });
+            }
+
+            const newStatus = status || 'replied';
+
+            await connection.execute(
+                `UPDATE feedback 
+                SET admin_reply = ?,
+                    status = ?,
+                    replied_at = NOW(),
+                    replied_by = ?,
+                    updated_at = NOW()
+                WHERE id = ? AND shop_id = ?`,
+                [admin_reply, newStatus, req.session.userId, id, req.shopId]
+            );
+
+            await connection.commit();
+
+            res.json({
+                success: true,
+                message: 'Reply sent successfully'
+            });
+        } catch (err) {
+            if (connection) await connection.rollback();
+            console.error('Error replying to feedback:', err);
+            res.status(500).json({
+                success: false,
+                message: 'Failed to send reply'
+            });
+        } finally {
+            if (connection) connection.release();
+        }
+    }
 
     async resolveOwnFeedback(req, res) {
         try {

@@ -496,6 +496,9 @@ class CashDepositController {
                  LIMIT 1`,
                 [shopId]
             );
+            if (shop) {
+                shop.logo = shop.logo ? `/uploads/shop_logos/${shop.logo}` : null;
+            }
 
             if (shop?.logo) {
                 shop.logo = `/uploads/shop_logos/${shop.logo}`;

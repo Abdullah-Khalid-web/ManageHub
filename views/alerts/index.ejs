@@ -1,732 +1,620 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stock Alerts - <%= (shop && shop.name) || 'My Shop' %></title>
-    <style>
-        :root {
-            --primary: #4e73df;
-            --success: #1cc88a;
-            --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
-            --secondary: #858796;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
-        }
+<style>
+    :root {
+        --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
+        --shop-secondary: <%=(shop && shop.secondary_color) || '#592d86' %>;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --border-color: #e5e7eb;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --info: #3b82f6;
+    }
 
-        body {
-            background-color: #f5f7fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+    html[data-theme="dark"] {
+        --surface: #1e293b;
+        --surface-alt: #16213a;
+        --border-color: #334155;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+    }
 
-        .dashboard-container {
-            padding: 20px;
-            background-color: #f5f7fa;
-            min-height: calc(100vh - 70px);
-        }
+    * { box-sizing: border-box; }
 
-        .dashboard-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
+    body {
+        background-color: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+        margin: 0;
+    }
+    html[data-theme="dark"] body { background-color: #0f172a !important; }
 
-        .dashboard-header h1 {
-            font-size: 1.8rem;
-            margin: 0;
-            color: var(--dark);
-        }
+    .dashboard-container {
+        padding: 20px;
+        min-height: calc(100vh - 70px);
+        max-width: 1500px;
+        margin: 0 auto;
+    }
 
-        .username {
-            color: var(--primary);
-        }
+    /* Header — same as Products / Bills / Customers */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        padding: 18px 20px;
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        gap: 16px;
+        flex-wrap: wrap;
+    }
 
-        .datetime {
-            color: var(--secondary);
-            font-size: 0.9rem;
-            margin-top: 5px;
-        }
+    .dashboard-header h1 {
+        font-size: 1.7rem;
+        margin: 0;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
 
-        .shop-info {
-            text-align: right;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
+    .dashboard-header .datetime {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin-top: 4px;
+    }
 
-        .shop-logo-img {
-            height: 42px;
-            width: 42px;
-            border-radius: 8px;
-            object-fit: cover;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-        }
+    .shop-info {
+        text-align: right;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
 
-        .shop-info-text p {
-            margin: 5px 0;
-            color: var(--dark);
-            font-size: 0.9rem;
-        }
+    .shop-info-text p {
+        margin: 2px 0;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+    .shop-info-text i { margin-right: 6px; color: var(--shop-primary); }
 
-        .shop-info p {
-            margin: 5px 0;
-            color: var(--dark);
-            font-size: 0.9rem;
-        }
+    .shop-logo-img {
+        height: 42px;
+        width: 42px;
+        border-radius: 8px;
+        object-fit: cover;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
 
-        .shop-info i {
-            margin-right: 5px;
-            color: var(--primary);
-        }
+    /* Stats Grid — same as Products */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
 
-        /* Card Styles */
-        .card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-            border: none;
-        }
+    .stat-card {
+        padding: 18px;
+        border-radius: 10px;
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        text-decoration: none;
+        display: block;
+        transition: transform 0.15s;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
 
-        .card-header {
-            background: transparent;
-            border-bottom: 1px solid #eee;
-            padding: 15px 20px;
-            margin: -20px -20px 20px -20px;
-            border-radius: 10px 10px 0 0;
-        }
+    .stat-card i {
+        font-size: 2rem;
+        margin-bottom: 10px;
+        opacity: 0.9;
+        display: block;
+    }
+    .stat-card .number {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+    .stat-card .label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        font-weight: 500;
+    }
+    .stat-card .trend {
+        position: absolute;
+        bottom: 8px;
+        right: 12px;
+        font-size: 0.68rem;
+        opacity: 0.9;
+    }
 
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
-        }
+    .stat-card.primary { background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%); }
+    .stat-card.warning { background: #f39c12; }
+    .stat-card.danger { background: #e74c3c; }
+    .stat-card.info { background: #3498db; }
+    .stat-card.success { background: #1abc9c; }
 
-        .section-header h2 {
-            font-size: 1.2rem;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            color: var(--dark);
-        }
+    /* Card — same as Products */
+    .card {
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+        border: 1px solid var(--border-color);
+    }
 
-        .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
-        }
+    /* Toolbar — same as Products */
+    .custom-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
 
-        /* Quick Actions */
-        .action-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            gap: 15px;
-        }
+    .custom-toolbar .title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+    }
+    .custom-toolbar .title i { color: var(--shop-primary); }
 
-        .action-card {
-            background: white;
-            border-radius: 8px;
-            padding: 15px 10px;
-            text-align: center;
-            text-decoration: none;
-            color: var(--dark);
-            transition: all 0.3s;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            border: 1px solid #eee;
-        }
+    /* Table — same as Products */
+    .table-responsive {
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+    }
 
-        .action-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary);
-            color: var(--primary);
-            text-decoration: none;
-        }
+    .table {
+        margin-bottom: 0;
+        color: var(--text-main);
+        width: 100%;
+    }
+    .table th {
+        font-weight: 600;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        text-align: left;
+        padding: 15px;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .table td {
+        padding: 15px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.9rem;
+        vertical-align: middle;
+        background: var(--surface);
+    }
+    .table tr:hover td { background-color: var(--surface-alt); }
+    .table tr:last-child td { border-bottom: none; }
 
-        .action-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            font-size: 1.2rem;
-            color: white;
-        }
+    /* Product cell */
+    .prod-name { font-weight: 600; color: var(--text-main); }
+    .prod-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
 
-        .action-card p {
-            margin: 0;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
+    /* Badges — same as Products */
+    .badge-active { background-color: #10b981; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-warning { background-color: #f59e0b; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-danger { background-color: #ef4444; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-info { background-color: #3b82f6; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-secondary { background-color: #64748b; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
 
-        /* Stats Cards */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
+    /* Action buttons — same as Products */
+    .btn-action {
+        border: none;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #fff;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: transform 0.12s, opacity 0.12s;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .btn-action:hover { transform: translateY(-1px); color: #fff; opacity: 0.95; }
+    .btn-action.danger { background: var(--danger); }
+    .btn-action.warning { background: var(--warning); }
+    .btn-action.info { background: var(--info); }
+    .btn-action.primary { background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary)); }
+    .btn-action.outline {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+    }
+    .btn-action.outline:hover {
+        border-color: var(--shop-primary);
+        color: var(--shop-primary);
+    }
 
-        .stat-card {
-            display: flex;
-            align-items: center;
-            padding: 20px;
-            border-radius: 10px;
-            color: white;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            cursor: pointer;
-            transition: transform 0.3s;
-            position: relative;
-            overflow: hidden;
-        }
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        color: var(--text-muted);
+    }
+    .empty-state i {
+        font-size: 3rem;
+        opacity: 0.25;
+        display: block;
+        margin-bottom: 12px;
+        color: var(--success);
+    }
+    .empty-state h5 {
+        color: var(--text-main);
+        font-weight: 700;
+        margin: 0 0 6px;
+        font-size: 1.05rem;
+    }
+    .empty-state p {
+        margin: 0 0 15px;
+        font-size: 0.88rem;
+    }
 
-        .stat-card:hover {
-            transform: translateY(-5px);
-        }
+    /* Quick links — same as Products' header actions */
+    .btn-gradient {
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transition: transform 0.2s;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-gradient:hover { color: #fff; transform: translateY(-2px); }
 
-        .stat-card::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.1);
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
+    .btn-outline-gradient {
+        border: 2px solid var(--shop-primary);
+        color: var(--shop-primary);
+        font-weight: 600;
+        padding: 8px 18px;
+        border-radius: 10px;
+        background: transparent;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        font-size: 0.85rem;
+    }
+    .btn-outline-gradient:hover { background: var(--shop-primary); color: #fff; }
 
-        .stat-card:hover::after {
-            opacity: 1;
-        }
+    .quick-links {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 10px;
+    }
+    .quick-link {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+        text-decoration: none;
+        color: var(--text-main);
+        transition: all 0.15s;
+    }
+    .quick-link:hover {
+        border-color: var(--shop-primary);
+        color: var(--shop-primary);
+        transform: translateY(-2px);
+    }
+    .quick-link i {
+        font-size: 1rem;
+        display: block;
+        margin-bottom: 5px;
+        color: var(--shop-primary);
+    }
+    .quick-link span { font-size: 0.78rem; font-weight: 600; }
 
-        .stat-icon {
-            font-size: 2rem;
-            margin-right: 20px;
-            z-index: 1;
-        }
+    /* Responsive — same breakpoints as Products */
+    @media (max-width: 992px) {
+        .dashboard-container { padding: 15px; }
+        .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
 
-        .stat-info {
-            z-index: 1;
-        }
+    @media (max-width: 576px) {
+        .dashboard-container { padding: 10px; }
+        .dashboard-header { padding: 15px; margin-bottom: 15px; align-items: flex-start; }
+        .dashboard-header h1 { font-size: 1.35rem; }
+        .shop-info { text-align: left; width: 100%; justify-content: flex-start; }
+        .stats-grid { gap: 10px; margin-bottom: 15px; }
+        .stat-card { padding: 14px 10px; }
+        .stat-card i { font-size: 1.5rem; }
+        .stat-card .number { font-size: 1.35rem; }
+        .stat-card .label { font-size: 0.8rem; }
+        .card { padding: 12px; }
+        .custom-toolbar { flex-direction: column; align-items: stretch; }
+        .table th, .table td { padding: 10px 8px; font-size: 0.8rem; }
+    }
 
-        .stat-info h3 {
-            font-size: 1.8rem;
-            margin: 0;
-        }
+    html[data-theme="dark"] .card { color: var(--text-main); }
+    html[data-theme="dark"] .table td { background: var(--surface); }
+</style>
 
-        .stat-info p {
-            margin: 5px 0 0;
-            opacity: 0.9;
-            font-size: 0.9rem;
-        }
-
-        .stat-trend {
-            position: absolute;
-            bottom: 10px;
-            right: 15px;
-            font-size: 0.7rem;
-            opacity: 0.9;
-            display: flex;
-            align-items: center;
-        }
-
-        /* Alert Cards */
-        .alert-card {
-            border-left: 4px solid;
-            transition: all 0.2s ease;
-            margin-bottom: 15px;
-        }
-
-        .alert-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .alert-critical {
-            border-left-color: var(--danger);
-        }
-
-        .alert-warning {
-            border-left-color: var(--warning);
-        }
-
-        .alert-info {
-            border-left-color: var(--info);
-        }
-
-        .alert-success {
-            border-left-color: var(--success);
-        }
-
-        .alert-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            margin-right: 1rem;
-        }
-
-        .alert-icon-critical {
-            background-color: rgba(231, 74, 59, 0.1);
-            color: var(--danger);
-        }
-
-        .alert-icon-warning {
-            background-color: rgba(246, 194, 62, 0.1);
-            color: var(--warning);
-        }
-
-        .alert-icon-info {
-            background-color: rgba(54, 185, 204, 0.1);
-            color: var(--info);
-        }
-
-        .alert-icon-success {
-            background-color: rgba(28, 200, 138, 0.1);
-            color: var(--success);
-        }
-
-        /* Button Styles */
-        .btn {
-            border-radius: 6px;
-            font-weight: 500;
-            padding: 8px 16px;
-        }
-
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: 0.875rem;
-        }
-
-        .btn-outline {
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            padding: 8px 16px;
-            font-weight: 500;
-            color: #374151;
-            transition: all 0.2s ease;
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: transparent;
-        }
-
-        /* Badge Styles */
-        .badge {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35em 0.65em;
-        }
-
-        .badge-pill {
-            border-radius: 50px;
-        }
-
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 3rem 2rem;
-            color: #6b7280;
-        }
-
-        .empty-state-icon {
-            font-size: 3rem;
-            color: #d1d5db;
-            margin-bottom: 1rem;
-        }
-
-        /* Color Classes */
-        .bg-primary { background-color: var(--primary); }
-        .bg-success { background-color: var(--success); }
-        .bg-warning { background-color: var(--warning); }
-        .bg-danger { background-color: var(--danger); }
-        .bg-info { background-color: var(--info); }
-        .bg-secondary { background-color: var(--secondary); }
-        .bg-dark { background-color: var(--dark); }
-
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
-        }
-
-        @media (max-width: 768px) {
-            .dashboard-header {
-                flex-direction: column;
-                text-align: center;
-                gap: 10px;
-            }
-            
-            .shop-info {
-                text-align: center;
-                justify-content: center;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .action-grid {
-                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="dashboard-header">
-            <div>
-                <h1><i class="fas fa-exclamation-triangle me-2"></i>Stock Alerts</h1>
-                <p class="datetime" id="datetime"></p>
-            </div>
-            <div class="shop-info">
-                <div class="shop-info-text">
-                    <p><i class="fas fa-store"></i> <%= (shop && shop.name) || 'My Shop' %></p>
-                    <p><i class="fas fa-map-marker-alt"></i> <%= (shop && shop.address) || 'Add shop address' %></p>
-                </div>
-                <% if (shop && shop.logo) { %>
-                    <img src="<%= shop.logo %>" alt="<%= shop.name %>" class="shop-logo-img">
-                <% } %>
-            </div>
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="fas fa-exclamation-triangle"></i> Stock Alerts</h1>
+            <p class="datetime" id="datetime"></p>
         </div>
-
-        <!-- Quick Actions -->
-        <div class="quick-actions card">
-            <div class="section-header">
-                <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+        <div class="shop-info">
+            <div class="shop-info-text">
+                <p><i class="fas fa-store"></i> <%= (shop && shop.name) || 'My Shop' %></p>
+                <p><i class="fas fa-map-marker-alt"></i> <%= (shop && shop.address) || 'Add shop address' %></p>
             </div>
-            <div class="action-grid">
-                <a href="/" class="action-card">
-                    <div class="action-icon bg-primary">
-                        <i class="fas fa-arrow-left"></i>
-                    </div>
-                    <p>Back to Dashboard</p>
-                </a>
-                
-                <a href="/products" class="action-card">
-                    <div class="action-icon bg-success">
-                        <i class="fas fa-boxes"></i>
-                    </div>
-                    <p>Manage Products</p>
-                </a>
-                
-                <a href="/products?action=add" class="action-card">
-                    <div class="action-icon bg-info">
-                        <i class="fas fa-plus"></i>
-                    </div>
-                    <p>Add Product</p>
-                </a>
-                
-                <a href="/reports" class="action-card">
-                    <div class="action-icon bg-warning">
-                        <i class="fas fa-chart-bar"></i>
-                    </div>
-                    <p>View Reports</p>
-                </a>
-            </div>
+            <% if (shop && shop.logo) { %>
+                <img src="<%= shop.logo %>" alt="<%= shop.name %>" class="shop-logo-img">
+            <% } %>
         </div>
-
-        <!-- Alert Summary Stats -->
-        <div class="stats-grid">
-            <div class="stat-card bg-danger" onclick="scrollToSection('critical-alerts')">
-                <div class="stat-icon">
-                    <i class="fas fa-exclamation-circle"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= criticalAlertsCount || 0 %></h3>
-                    <p>Critical Alerts</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-arrow-up"></i> <span>Require immediate action</span>
-                </div>
-            </div>
-
-            <div class="stat-card bg-warning" onclick="scrollToSection('warning-alerts')">
-                <div class="stat-icon">
-                    <i class="fas fa-exclamation-triangle"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= warningAlertsCount || 0 %></h3>
-                    <p>Warning Alerts</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-arrow-up"></i> <span>Need attention soon</span>
-                </div>
-            </div>
-
-            <div class="stat-card bg-info" onclick="scrollToSection('info-alerts')">
-                <div class="stat-icon">
-                    <i class="fas fa-info-circle"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= infoAlertsCount || 0 %></h3>
-                    <p>Info Alerts</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-info"></i> <span>For your information</span>
-                </div>
-            </div>
-
-            <div class="stat-card bg-success">
-                <div class="stat-icon">
-                    <i class="fas fa-box"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= totalProducts || 0 %></h3>
-                    <p>Total Products</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-check"></i> <span>In inventory</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Critical Alerts -->
-        <% if (criticalAlerts && criticalAlerts.length) { %>
-            <div class="card" id="critical-alerts">
-                <div class="section-header">
-                    <h2><i class="fas fa-exclamation-circle text-danger"></i> Critical Alerts</h2>
-                    <span class="badge bg-danger">
-                        <%= criticalAlerts.length %> items
-                    </span>
-                </div>
-                <div class="card-body">
-                    <% criticalAlerts.forEach(alert => { %>
-                        <div class="alert-card card alert-critical">
-                            <div class="card-body">
-                                <div class="d-flex align-items-center">
-                                    <div class="alert-icon alert-icon-critical">
-                                        <i class="fas fa-exclamation-triangle"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="mb-1">Out of Stock: <%= alert.name %></h5>
-                                        <p class="mb-1 text-muted">
-                                            <% if (alert.brand) { %>Brand: <%= alert.brand %> | <% } %>
-                                            Category: <%= alert.category || 'Uncategorized' %> | 
-                                            SKU: <%= alert.sku || 'N/A' %>
-                                        </p>
-                                        <p class="mb-0">
-                                            <strong>Current Stock:</strong> 
-                                            <span class="badge bg-danger"><%= alert.quantity %></span> | 
-                                            <strong>Alert Level:</strong> 
-                                            <span class="badge bg-warning"><%= alert.min_stock_alert %></span>
-                                        </p>
-                                    </div>
-                                    <div class="ms-3">
-                                        <a href="/products?action=add-stock&id=<%= alert.id %>" class="btn btn-danger btn-sm">
-                                            <i class="fas fa-plus-circle me-1"></i>Add Stock
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    <% }); %>
-                </div>
-            </div>
-        <% } %>
-
-        <!-- Warning Alerts -->
-        <% if (warningAlerts && warningAlerts.length) { %>
-            <div class="card" id="warning-alerts">
-                <div class="section-header">
-                    <h2><i class="fas fa-exclamation-triangle text-warning"></i> Warning Alerts</h2>
-                    <span class="badge bg-warning">
-                        <%= warningAlerts.length %> items
-                    </span>
-                </div>
-                <div class="card-body">
-                    <% warningAlerts.forEach(alert => { %>
-                        <div class="alert-card card alert-warning">
-                            <div class="card-body">
-                                <div class="d-flex align-items-center">
-                                    <div class="alert-icon alert-icon-warning">
-                                        <i class="fas fa-exclamation"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="mb-1">Low Stock: <%= alert.name %></h5>
-                                        <p class="mb-1 text-muted">
-                                            <% if (alert.brand) { %>Brand: <%= alert.brand %> | <% } %>
-                                            Category: <%= alert.category || 'Uncategorized' %> | 
-                                            SKU: <%= alert.sku || 'N/A' %>
-                                        </p>
-                                        <p class="mb-0">
-                                            <strong>Current Stock:</strong> 
-                                            <span class="badge bg-warning"><%= alert.quantity %></span> | 
-                                            <strong>Alert Level:</strong> 
-                                            <span class="badge bg-secondary"><%= alert.min_stock_alert %></span>
-                                        </p>
-                                    </div>
-                                    <div class="ms-3">
-                                        <a href="/products?action=add-stock&id=<%= alert.id %>" class="btn btn-warning btn-sm">
-                                            <i class="fas fa-plus-circle me-1"></i>Restock
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    <% }); %>
-                </div>
-            </div>
-        <% } %>
-
-        <!-- Info Alerts -->
-        <% if (infoAlerts && infoAlerts.length) { %>
-            <div class="card" id="info-alerts">
-                <div class="section-header">
-                    <h2><i class="fas fa-info-circle text-info"></i> Info Alerts</h2>
-                    <span class="badge bg-info">
-                        <%= infoAlerts.length %> items
-                    </span>
-                </div>
-                <div class="card-body">
-                    <% infoAlerts.forEach(alert => { %>
-                        <div class="alert-card card alert-info">
-                            <div class="card-body">
-                                <div class="d-flex align-items-center">
-                                    <div class="alert-icon alert-icon-info">
-                                        <i class="fas fa-info"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="mb-1">Product Information: <%= alert.name %></h5>
-                                        <p class="mb-1 text-muted">
-                                            <% if (alert.brand) { %>Brand: <%= alert.brand %> | <% } %>
-                                            Category: <%= alert.category || 'Uncategorized' %> | 
-                                            SKU: <%= alert.sku || 'N/A' %>
-                                        </p>
-                                        <p class="mb-0">
-                                            <strong>Stock Level:</strong> 
-                                            <span class="badge bg-success"><%= alert.quantity %></span> | 
-                                            <strong>Status:</strong> 
-                                            <span class="badge <%= alert.status === 'active' ? 'bg-success' : 'bg-secondary' %>">
-                                                <%= alert.status.charAt(0).toUpperCase() + alert.status.slice(1) %>
-                                            </span>
-                                        </p>
-                                    </div>
-                                    <div class="ms-3">
-                                        <a href="/products?action=edit&id=<%= alert.id %>" class="btn btn-info btn-sm">
-                                            <i class="fas fa-edit me-1"></i>Edit
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    <% }); %>
-                </div>
-            </div>
-        <% } %>
-
-        <!-- No Alerts State -->
-        <% if ((!criticalAlerts || criticalAlerts.length === 0) && 
-              (!warningAlerts || warningAlerts.length === 0) && 
-              (!infoAlerts || infoAlerts.length === 0)) { %>
-            <div class="card">
-                <div class="card-body">
-                    <div class="empty-state">
-                        <div class="empty-state-icon">
-                            <i class="fas fa-check-circle"></i>
-                        </div>
-                        <h5>No Active Alerts</h5>
-                        <p class="text-muted mb-3">All your products are well-stocked and there are no urgent alerts at the moment.</p>
-                        <a href="/products" class="btn btn-primary">
-                            <i class="fas fa-boxes me-2"></i>Manage Products
-                        </a>
-                    </div>
-                </div>
-            </div>
-        <% } %>
     </div>
 
-    <script>
-        // Update datetime every second
-        function updateDateTime() {
-            const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            };
-            document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', options);
-        }
-        
-        setInterval(updateDateTime, 1000);
-        updateDateTime(); // Initial call
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card danger" onclick="scrollToSection('critical-alerts')">
+            <i class="fas fa-exclamation-circle"></i>
+            <div class="number"><%= criticalAlertsCount || 0 %></div>
+            <div class="label">Critical Alerts</div>
+            <div class="trend">Act now</div>
+        </div>
 
-        // Scroll to specific alert section
-        function scrollToSection(sectionId) {
-            const element = document.getElementById(sectionId);
-            if (element) {
-                element.scrollIntoView({ behavior: 'smooth' });
-            }
-        }
+        <div class="stat-card warning" onclick="scrollToSection('warning-alerts')">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div class="number"><%= warningAlertsCount || 0 %></div>
+            <div class="label">Warning Alerts</div>
+            <div class="trend">Soon</div>
+        </div>
 
-        // Auto-refresh the page every 5 minutes to check for new alerts
-        setTimeout(function() {
-            window.location.reload();
-        }, 5 * 60 * 1000); // 5 minutes
+        <div class="stat-card info" onclick="scrollToSection('info-alerts')">
+            <i class="fas fa-info-circle"></i>
+            <div class="number"><%= infoAlertsCount || 0 %></div>
+            <div class="label">Info Alerts</div>
+            <div class="trend">FYI</div>
+        </div>
 
-        // Add click handlers for stat cards
-        document.addEventListener('DOMContentLoaded', function() {
-            // Critical alerts stat card
-            const criticalStat = document.querySelector('.stat-card.bg-danger');
-            if (criticalStat) {
-                criticalStat.addEventListener('click', function() {
-                    scrollToSection('critical-alerts');
-                });
-            }
+        <div class="stat-card success">
+            <i class="fas fa-boxes"></i>
+            <div class="number"><%= totalProducts || 0 %></div>
+            <div class="label">Total Products</div>
+            <div class="trend">In inventory</div>
+        </div>
+    </div>
 
-            // Warning alerts stat card
-            const warningStat = document.querySelector('.stat-card.bg-warning');
-            if (warningStat) {
-                warningStat.addEventListener('click', function() {
-                    scrollToSection('warning-alerts');
-                });
-            }
+    <!-- ==================== CRITICAL ALERTS ==================== -->
+    <% if (criticalAlerts && criticalAlerts.length) { %>
+        <div class="card" id="critical-alerts">
+            <div class="custom-toolbar">
+                <h2 class="title">
+                    <i class="fas fa-exclamation-circle" style="color:var(--danger);"></i>
+                    Critical Alerts
+                    <span class="badge-danger"><%= criticalAlerts.length %> items</span>
+                </h2>
+            </div>
 
-            // Info alerts stat card
-            const infoStat = document.querySelector('.stat-card.bg-info');
-            if (infoStat) {
-                infoStat.addEventListener('click', function() {
-                    scrollToSection('info-alerts');
-                });
-            }
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Alert Level</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% criticalAlerts.forEach(alert => { %>
+                            <tr>
+                                <td>
+                                    <div class="prod-name"><%= alert.name %></div>
+                                    <div class="prod-meta">
+                                        SKU: <%= alert.sku || 'N/A' %>
+                                        <% if (alert.brand) { %> · <%= alert.brand %><% } %>
+                                    </div>
+                                </td>
+                                <td><%= alert.category || 'Uncategorized' %></td>
+                                <td>
+                                    <span class="badge-danger"><%= alert.quantity %> units</span>
+                                </td>
+                                <td>
+                                    <span class="badge-warning">Below <%= alert.min_stock_alert %></span>
+                                </td>
+                                <td>
+                                    <a href="/products?action=add-stock&id=<%= alert.id %>" class="btn-action danger">
+                                        <i class="fas fa-plus-circle"></i> Add Stock
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+
+    <!-- ==================== WARNING ALERTS ==================== -->
+    <% if (warningAlerts && warningAlerts.length) { %>
+        <div class="card" id="warning-alerts">
+            <div class="custom-toolbar">
+                <h2 class="title">
+                    <i class="fas fa-exclamation-triangle" style="color:var(--warning);"></i>
+                    Warning Alerts
+                    <span class="badge-warning"><%= warningAlerts.length %> items</span>
+                </h2>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Alert Level</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% warningAlerts.forEach(alert => { %>
+                            <tr>
+                                <td>
+                                    <div class="prod-name"><%= alert.name %></div>
+                                    <div class="prod-meta">
+                                        SKU: <%= alert.sku || 'N/A' %>
+                                        <% if (alert.brand) { %> · <%= alert.brand %><% } %>
+                                    </div>
+                                </td>
+                                <td><%= alert.category || 'Uncategorized' %></td>
+                                <td>
+                                    <span class="badge-warning"><%= alert.quantity %> units</span>
+                                </td>
+                                <td>
+                                    <span class="badge-secondary">At <%= alert.min_stock_alert %></span>
+                                </td>
+                                <td>
+                                    <a href="/products?action=add-stock&id=<%= alert.id %>" class="btn-action warning">
+                                        <i class="fas fa-plus-circle"></i> Restock
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+
+    <!-- ==================== INFO ALERTS ==================== -->
+    <% if (infoAlerts && infoAlerts.length) { %>
+        <div class="card" id="info-alerts">
+            <div class="custom-toolbar">
+                <h2 class="title">
+                    <i class="fas fa-info-circle" style="color:var(--info);"></i>
+                    Info Alerts
+                    <span class="badge-info"><%= infoAlerts.length %> items</span>
+                </h2>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% infoAlerts.forEach(alert => { %>
+                            <tr>
+                                <td>
+                                    <div class="prod-name"><%= alert.name %></div>
+                                    <div class="prod-meta">
+                                        SKU: <%= alert.sku || 'N/A' %>
+                                        <% if (alert.brand) { %> · <%= alert.brand %><% } %>
+                                    </div>
+                                </td>
+                                <td><%= alert.category || 'Uncategorized' %></td>
+                                <td>
+                                    <span class="badge-active"><%= alert.quantity %> units</span>
+                                </td>
+                                <td>
+                                    <span class="<%= alert.status === 'active' ? 'badge-active' : 'badge-secondary' %>">
+                                        <%= alert.status.charAt(0).toUpperCase() + alert.status.slice(1) %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="/products?action=edit&id=<%= alert.id %>" class="btn-action outline">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+
+    <!-- ==================== NO ALERTS ==================== -->
+    <% if ((!criticalAlerts || criticalAlerts.length === 0) &&
+          (!warningAlerts || warningAlerts.length === 0) &&
+          (!infoAlerts || infoAlerts.length === 0)) { %>
+        <div class="card">
+            <div class="empty-state">
+                <i class="fas fa-check-circle"></i>
+                <h5>All Clear!</h5>
+                <p>All your products are well-stocked and there are no urgent alerts at the moment.</p>
+                <a href="/products" class="btn-gradient">
+                    <i class="fas fa-boxes"></i> Manage Products
+                </a>
+            </div>
+        </div>
+    <% } %>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+<script>
+    // ============================================================
+    // CLOCK
+    // ============================================================
+    function updateDateTime() {
+        const now = new Date();
+        document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', {
+            weekday: 'long', year: 'numeric', month: 'long',
+            day: 'numeric', hour: '2-digit', minute: '2-digit'
         });
-    </script>
-</body>
-</html>
+    }
+    setInterval(updateDateTime, 30000);
+    updateDateTime();
+
+    // ============================================================
+    // SCROLL TO SECTION
+    // ============================================================
+    function scrollToSection(sectionId) {
+        const element = document.getElementById(sectionId);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    // ============================================================
+    // AUTO-REFRESH
+    // ============================================================
+    setTimeout(() => window.location.reload(), 5 * 60 * 1000);
+</script>

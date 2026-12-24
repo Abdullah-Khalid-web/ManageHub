@@ -1,2362 +1,1713 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sales & Returns - <%= (shop && shop.name) || 'My Shop' %></title>
-    <style>
-        :root {
-            --primary: #4e73df;
-            --success: #1cc88a;
-            --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
-            --secondary: #858796;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
-        }
-
-        body {
-            background-color: #f5f7fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .dashboard-container {
-            padding: 80px 20px;
-            background-color: #f5f7fa;
-            min-height: calc(100vh - 70px);
-        }
-
-        .dashboard-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
-
-        .dashboard-header h1 {
-            font-size: 1.8rem;
-            margin: 0;
-            color: var(--dark);
-        }
-
-        .username {
-            color: var(--primary);
-        }
-
-        .datetime {
-            color: var(--secondary);
-            font-size: 0.9rem;
-            margin-top: 5px;
-        }
-
-        .shop-info {
-            text-align: right;
-        }
-
-        .shop-info p {
-            margin: 5px 0;
-            color: var(--dark);
-            font-size: 0.9rem;
-        }
-
-        .shop-info i {
-            margin-right: 5px;
-            color: var(--primary);
-        }
-
-        /* Card Styles */
-        .card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-            border: none;
-        }
-
-        .card-header {
-            background: transparent;
-            border-bottom: 1px solid #eee;
-            padding: 15px 20px;
-            margin: -20px -20px 20px -20px;
-            border-radius: 10px 10px 0 0;
-        }
-
-        .card-header.bg-primary {
-            background: linear-gradient(135deg, var(--primary), #2e59d9) !important;
-            color: white;
-            border: none;
-        }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
-        }
-
-        .section-header h2 {
-            font-size: 1.2rem;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            color: var(--dark);
-        }
-
-        .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
-        }
-
-        /* Quick Actions */
-        .action-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            gap: 15px;
-        }
-
-        .action-card {
-            background: white;
-            border-radius: 8px;
-            padding: 15px 10px;
-            text-align: center;
-            text-decoration: none;
-            color: var(--dark);
-            transition: all 0.3s;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            border: 1px solid #eee;
-        }
-
-        .action-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary);
-            color: var(--primary);
-            text-decoration: none;
-        }
-
-        .action-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            font-size: 1.2rem;
-            color: white;
-        }
-
-        .action-card p {
-            margin: 0;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-
-        /* Table Styles */
-        .table-responsive {
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-        }
-
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 0;
-        }
-
-        .table th {
-            font-weight: 600;
-            color: var(--secondary);
-            font-size: 0.85rem;
-            text-align: left;
-            padding: 15px;
-            background: #f8f9fc;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .table td {
-            padding: 15px;
-            border-bottom: 1px solid #f0f0f0;
-            font-size: 0.9rem;
-            vertical-align: middle;
-        }
-
-        .table tr:last-child td {
-            border-bottom: none;
-        }
-
-        .table tr:hover td {
-            background-color: #f8f9fc;
-        }
-
-        /* Badge Styles */
-        .badge {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35em 0.65em;
-        }
-
-        /* Button Styles */
-        .btn {
-            border-radius: 6px;
-            font-weight: 500;
-            padding: 8px 16px;
-        }
-
-        .btn-group-sm .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-        }
-
-        /* Form Controls */
-        .form-control, .form-select {
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            padding: 8px 12px;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
-        }
-
-        /* Search Results */
-        .search-results {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-top: none;
-            border-radius: 0 0 6px 6px;
-            max-height: 300px;
-            overflow-y: auto;
-            z-index: 1000;
-            display: none;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .search-result-item {
-            cursor: pointer;
-            transition: background-color 0.2s;
-            padding: 10px 15px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-
-        .search-result-item:hover {
-            background-color: #f8f9fc;
-        }
-
-        .search-result-item:last-child {
-            border-bottom: none;
-        }
-
-        /* Return Option Cards */
-        .return-option-card {
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-            height: 100%;
-        }
-
-        .return-option-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        }
-
-        .return-option-card.selected {
-            border: 2px solid var(--primary);
-            background-color: #f8f9fa;
-        }
-
-        /* Quantity Controls */
-        .quantity-controls {
-            width: 120px;
-        }
-
-        .quick-return-quantity {
-            max-width: 60px;
-        }
-
-        /* Summary Card */
-        .summary-card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            border-left: 4px solid var(--primary);
-        }
-
-        .sticky-top {
-            position: sticky;
-            top: 20px;
-        }
-
-        /* Transaction Items */
-        .sale-item {
-            background-color: #f8f9fa;
-        }
-
-        .return-item {
-            background-color: #fff3cd;
-        }
-
-        /* Loading Spinner */
-        .loading-spinner {
-            padding: 20px;
-            text-align: center;
-            color: var(--secondary);
-        }
-
-        .loading-spinner i {
-            margin-right: 8px;
-        }
-
-        /* Color Classes */
-        .bg-primary { background-color: var(--primary); }
-        .bg-success { background-color: var(--success); }
-        .bg-warning { background-color: var(--warning); }
-        .bg-danger { background-color: var(--danger); }
-        .bg-info { background-color: var(--info); }
-        .bg-secondary { background-color: var(--secondary); }
-        .bg-dark { background-color: var(--dark); }
-
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
-        }
-
-        /* Print Styles */
-        @media print {
-            .no-print {
-                display: none !important;
-            }
-
-            body {
-                background: white !important;
-            }
-
-            .container {
-                max-width: none !important;
-            }
-        }
-    </style>
-</head>
-
-<body class="bg-light">
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="dashboard-header">
-            <div>
-                <h1><i class="fas fa-cash-register me-2"></i>Sales & Returns</h1>
-                <p class="datetime" id="datetime"></p>
-            </div>
-            <div class="shop-info">
-                <p><i class="fas fa-store"></i> <%= (shop && shop.name) || 'My Shop' %></p>
-                <p><i class="fas fa-map-marker-alt"></i> <%= (shop && shop.address) || 'Add shop address' %></p>
-            </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <!-- <div class="quick-actions card">
-            <div class="section-header">
-                <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
-            </div>
-            <div class="action-grid">
-                <a href="/ALLbills" class="action-card">
-                    <div class="action-icon bg-primary">
-                        <i class="fas fa-list"></i>
-                    </div>
-                    <p>All Bills</p>
-                </a>
-                
-                <a href="#" class="action-card" data-bs-toggle="modal" data-bs-target="#productListModal">
-                    <div class="action-icon bg-info">
-                        <i class="fas fa-boxes"></i>
-                    </div>
-                    <p>View Products</p>
-                </a>
-                
-                <a href="#" class="action-card" data-bs-toggle="modal" data-bs-target="#returnOptionsModal">
-                    <div class="action-icon bg-warning">
-                        <i class="fas fa-undo"></i>
-                    </div>
-                    <p>Add Return</p>
-                </a>
-                
-                <a href="/products" class="action-card">
-                    <div class="action-icon bg-success">
-                        <i class="fas fa-cubes"></i>
-                    </div>
-                    <p>Manage Products</p>
-                </a>
-            </div>
-        </div> -->
-
-        <!-- Main Content -->
-        <div class="row">
-            <!-- Left Column - Customer & Products -->
-            <div class="col-lg-8">
-                <!-- Customer Information -->
-                <div class="card mb-3">
-                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-user me-2"></i>Customer Information</h5>
-                        <button class="btn btn-sm btn-light" id="searchCustomerBtn">
-                            <i class="fas fa-search me-1"></i>Find Previous Bills
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <label class="form-label">Customer Name <small class="text-muted">(Optional)</small></label>
-                                <input type="text" class="form-control" id="customerName" placeholder="Walk-in Customer">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Phone Number <small class="text-muted">(Optional)</small></label>
-                                <input type="text" class="form-control" id="customerPhone" placeholder="Enter phone number">
-                            </div>
-                        </div>
-                        <div id="customerBillsSection" class="mt-3" style="display: none;">
-                            <h6><i class="fas fa-history me-2"></i>Previous Bills</h6>
-                            <div id="customerBillsList" class="small"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Product Search and Selection -->
-                <div class="card mb-3">
-                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-search me-2"></i>Product Selection</h5>
-                        <div>
-                            <button class="btn btn-sm btn-light me-2" id="viewProductsBtn">
-                                <i class="fas fa-boxes me-1"></i>View All Products
-                            </button>
-                            <button class="btn btn-sm btn-light" id="addReturnBtn">
-                                <i class="fas fa-undo me-1"></i>Add Return
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3 product-search-input position-relative">
-                            <label class="form-label">Search Products</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="productSearch" placeholder="Search by product name, SKU, or brand">
-                                <button class="btn btn-outline-secondary" type="button" id="scanBarcodeBtn">
-                                    <i class="fas fa-barcode"></i>
-                                </button>
-                            </div>
-                            <div class="search-results" id="searchResults"></div>
-                        </div>
-
-                        <!-- Transaction Items Table -->
-                        <div class="table-responsive">
-                            <table class="table table-hover" id="transactionItems">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th width="5%">Type</th>
-                                        <th width="25%">Product</th>
-                                        <th width="10%">Price</th>
-                                        <th width="10%">Qty</th>
-                                        <th width="10%">Discount</th>
-                                        <th width="10%">Tax</th>
-                                        <th width="10%">Total</th>
-                                        <th width="5%">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="transactionItemsBody">
-                                    <tr>
-                                        <td colspan="8" class="text-center text-muted py-4">
-                                            <i class="fas fa-shopping-cart fa-2x mb-2 d-block"></i>
-                                            No items added to transaction
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column - Summary -->
-            <div class="col-lg-4">
-                <div class="summary-card sticky-top">
-                    <div class="section-header">
-                        <h2><i class="fas fa-receipt"></i> Transaction Summary</h2>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="row g-2 mb-3">
-                            <div class="col-12">
-                                <label class="form-label">Payment Method</label>
-                                <select class="form-select" id="paymentMethod">
-                                    <option value="cash" selected>Cash</option>
-                                    <option value="card">Credit/Debit Card</option>
-                                    <option value="mobile">Mobile Payment</option>
-                                    <option value="bank">Bank Transfer</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">Amount Paid</label>
-                                <input type="number" class="form-control" id="paymentAmount" value="0.00" min="0" step="0.01">
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">Tax Amount (FBR)</label>
-                                <input type="number" class="form-control" id="taxAmount" value="1.00" min="0" step="0.01">
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">Additional Notes</label>
-                                <textarea class="form-control" id="transactionNotes" rows="2" placeholder="Any additional notes"></textarea>
-                            </div>
-                        </div>
-
-
-                        <!-- Summary Section - Update this part -->
-                        <div class="transaction-summary">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Subtotal (Sales):</span>
-                                <span id="summarySalesSubtotal"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Subtotal (Returns):</span>
-                                <span id="summaryReturnsSubtotal"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Total Discount:</span>
-                                <span id="summaryDiscount">-<%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Total Tax:</span>
-                                <span id="summaryTax"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            <hr>
-                            <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
-                                <span>Net Amount:</span>
-
-                                <span id="summaryTotal"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Amount Paid:</span>
-                                <span id="summaryPaid"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            
-                            <!-- Change Section - Shown when customer overpays -->
-                            <div class="d-flex justify-content-between fw-bold text-success" id="changeSection">
-                                <span>Change:</span>
-                                <span id="summaryChange"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div>
-                            
-                            <!-- Refund Section - Shown when customer underpays -->
-                            <!-- <div class="d-flex justify-content-between fw-bold text-danger" id="refundSection" style="display: none;">
-                                <span>Refund Due:</span>
-                                <span id="summaryRefund"><%= shop.currency || 'PKR' %>0.00</span>
-                            </div> -->
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="row g-2 mt-3 no-print">
-                            <div class="col-12">
-                                <button class="btn btn-outline-secondary w-100" id="clearTransactionBtn">
-                                    <i class="fas fa-times me-2"></i> Clear Transaction
-                                </button>
-                            </div>
-                            <div class="col-12">
-                                <button class="btn btn-primary w-100" id="finalizeBtn">
-                                    <i class="fas fa-check-circle me-2"></i> Finalize Transaction
-                                </button>
-                            </div>
-                            <div class="col-12">
-                                <button type="button" class="btn btn-warning w-100" onclick="printReceipt()" id="printBtn" style="display: none;">
-                                    <i class="fas fa-print me-1"></i>Print Receipt
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Product List Modal -->
-    <div class="modal fade" id="productListModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-boxes me-2"></i>Product Catalog</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="input-group mb-3">
-                        <input type="text" class="form-control" placeholder="Search products..." id="modalProductSearch">
-                        <button class="btn btn-outline-primary" type="button" id="modalSearchBtn">
-                            <i class="fas fa-search"></i>
-                        </button>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover table-sm">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Product Name</th>
-                                    <th>Brand</th>
-                                    <th>SKU</th>
-                                    <th>Price</th>
-                                    <th>Stock</th>
-                                    <th width="15%">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="modalProductsList">
-                            <!-- In the Product List Modal section -->
-                            <% products.forEach(product=> { %>
-                                <tr>
-                                    <td><%= product.name %></td>
-                                    <td><%= product.brand || 'N/A' %></td>
-                                    <td><%= product.sku %></td>
-                                    <td><%= shop.currency || '₹' %><%= product.price || product.selling_price %></td>
-                                    <td>
-                                        <span class="badge <%= product.stock > 10 ? 'bg-success' : product.stock > 0 ? 'bg-warning' : 'bg-danger' %>">
-                                            <%= product.stock || product.quantity %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <button class="btn btn-sm btn-primary add-product-modal"
-                                            data-product-id="<%= product.id %>"
-                                            data-product-name="<%= product.name %>"
-                                            data-product-price="<%= product.price || product.selling_price %>"
-                                            data-product-sku="<%= product.sku %>"
-                                            data-product-stock="<%= product.stock || product.quantity %>"
-                                            data-product-brand="<%= product.brand || '' %>">
-                                            <i class="fas fa-plus me-1"></i>Add
-                                        </button>
-                                    </td>
-                                </tr>
-                            <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Return Options Modal -->
-    <div class="modal fade" id="returnOptionsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-undo me-2"></i>Add Return Item</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row mb-4">
-                        <div class="col-md-6">
-                            <div class="card return-option-card h-100" id="returnWithBillCard">
-                                <div class="card-body text-center">
-                                    <i class="fas fa-receipt fa-3x text-primary mb-3"></i>
-                                    <h5>Return with Bill Reference</h5>
-                                    <p class="text-muted">Select items from a previous bill for return</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="card return-option-card h-100" id="returnWithoutBillCard">
-                                <div class="card-body text-center">
-                                    <i class="fas fa-undo fa-3x text-warning mb-3"></i>
-                                    <h5>Return without Bill</h5>
-                                    <p class="text-muted">Add return items without bill reference</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Return with Bill Section -->
-                    <div id="returnWithBillSection" style="display: none;">
-                        <div class="mb-3">
-                            <label class="form-label">Search by Customer or Bill Number</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="customerSearch" placeholder="Enter customer name, phone, or bill number (e.g., INV-2026-3155)">
-                                <button class="btn btn-outline-primary" type="button" id="searchCustomerBillsBtn">
-                                    <i class="fas fa-search"></i> Search
-                                </button>
-                            </div>
-                            <small class="text-muted">You can search by customer name, phone number, or bill number</small>
-                        </div>
-
-                        <div id="customerBillsResults" style="display: none;">
-                            <h6><i class="fas fa-receipt me-2"></i>Customer Bills</h6>
-                            <div id="customerBillsListReturn" class="mb-3"></div>
-                        </div>
-
-                        <div id="billItemsSection" style="display: none;">
-                            <h6><i class="fas fa-list me-2"></i>Select Items to Return</h6>
-                            <div id="billItemsListReturn"></div>
-                        </div>
-                    </div>
-
-                    <!-- Return without Bill Section -->
-                    <div id="returnWithoutBillSection" style="display: none;">
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle me-2"></i>
-                            <strong>Quick Return:</strong> Search for products to return without bill reference
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Search Products</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="returnProductSearch" placeholder="Search products by name, SKU, or brand">
-                                <button class="btn btn-outline-primary" type="button" id="returnSearchBtn">
-                                    <i class="fas fa-search"></i> Search
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
-                            <table class="table table-hover table-sm">
-                                <thead class="table-light sticky-top">
-                                    <tr>
-                                        <th>Product</th>
-                                        <th>Price</th>
-                                        <th>Stock</th>
-                                        <th width="120px">Qty</th>
-                                        <th width="100px">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="returnProductsList">
-                                    <tr>
-                                        <td colspan="5" class="text-center text-muted py-3">
-                                            <i class="fas fa-search fa-2x mb-2 d-block"></i>
-                                            Search for products to return
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary" id="addSelectedReturnsBtn" style="display: none;">
-                        <i class="fas fa-plus me-1"></i> Add Selected Returns
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Receipt Template (Hidden) -->
-    <div id="receiptTemplate" style="display: none;"></div>
-
-    
-    <script>
-        // Update datetime every second
-        function updateDateTime() {
-            const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            };
-            document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', options);
-        }
-        
-        setInterval(updateDateTime, 1000);
-        updateDateTime(); // Initial call
-
-        // Rest of your existing JavaScript code remains the same...
-        // ===== GLOBAL VARIABLES =====
-        window.transactionItems = [];
-        window.shop = {
-            currency: '<%= shop.currency || "₹" %>',
-            name: '<%= shop.name || "My Shop" %>',
-            primary_color: '<%= shop.primary_color || "#007bff" %>'
-        };
-
-        // ===== DOM READY =====
-        document.addEventListener('DOMContentLoaded', function () {
-            console.log('DOM loaded - Initializing transaction system');
-            
-            // Your existing JavaScript code continues here...
-            // (All the JavaScript from your original file remains unchanged)
-            
-            // Initialize tooltips
-            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-
-            // Product Search
-            const productSearch = document.getElementById('productSearch');
-            const searchResults = document.getElementById('searchResults');
-
-            if (productSearch) {
-                productSearch.addEventListener('input', debounce(function (e) {
-                    const searchTerm = e.target.value.trim();
-                    if (searchTerm.length < 2) {
-                        searchResults.style.display = 'none';
-                        return;
-                    }
-                    searchProducts(searchTerm);
-                }, 300));
-
-                document.addEventListener('click', function (e) {
-                    if (!productSearch.contains(e.target) && !searchResults.contains(e.target)) {
-                        searchResults.style.display = 'none';
-                    }
-                });
-            }
-
-            // View Products Modal
-            const viewProductsBtn = document.getElementById('viewProductsBtn');
-            if (viewProductsBtn) {
-                viewProductsBtn.addEventListener('click', function () {
-                    const modal = new bootstrap.Modal(document.getElementById('productListModal'));
-                    modal.show();
-                });
-            }
-
-            // Product Catalog modal search — filters the already-rendered rows client-side
-            const modalProductSearch = document.getElementById('modalProductSearch');
-            const modalSearchBtn = document.getElementById('modalSearchBtn');
-            const modalProductsList = document.getElementById('modalProductsList');
-
-            function filterModalProducts() {
-                const term = (modalProductSearch.value || '').trim().toLowerCase();
-                const rows = modalProductsList ? modalProductsList.querySelectorAll('tr') : [];
-                rows.forEach((row) => {
-                    const text = row.textContent.toLowerCase();
-                    row.style.display = !term || text.includes(term) ? '' : 'none';
-                });
-            }
-
-            if (modalProductSearch) {
-                modalProductSearch.addEventListener('input', debounce(filterModalProducts, 200));
-            }
-            if (modalSearchBtn) {
-                modalSearchBtn.addEventListener('click', filterModalProducts);
-            }
-
-            // Add Return Modal
-            const addReturnBtn = document.getElementById('addReturnBtn');
-            if (addReturnBtn) {
-                addReturnBtn.addEventListener('click', function () {
-                    const modal = new bootstrap.Modal(document.getElementById('returnOptionsModal'));
-                    modal.show();
-                });
-            }
-
-            // Return Options Selection
-            const returnWithBillCard = document.getElementById('returnWithBillCard');
-            const returnWithoutBillCard = document.getElementById('returnWithoutBillCard');
-            const returnWithBillSection = document.getElementById('returnWithBillSection');
-            const returnWithoutBillSection = document.getElementById('returnWithoutBillSection');
-
-            if (returnWithBillCard) {
-                returnWithBillCard.addEventListener('click', function () {
-                    returnWithBillCard.classList.add('selected');
-                    returnWithoutBillCard.classList.remove('selected');
-                    returnWithBillSection.style.display = 'block';
-                    returnWithoutBillSection.style.display = 'none';
-                    document.getElementById('addSelectedReturnsBtn').style.display = 'none';
-                    resetReturnSections();
-                });
-            }
-
-            if (returnWithoutBillCard) {
-                returnWithoutBillCard.addEventListener('click', function () {
-                    returnWithoutBillCard.classList.add('selected');
-                    returnWithBillCard.classList.remove('selected');
-                    returnWithBillSection.style.display = 'none';
-                    returnWithoutBillSection.style.display = 'block';
-                    document.getElementById('addSelectedReturnsBtn').style.display = 'none';
-                    resetReturnSections();
-                });
-            }
-
-            // Search Customer Bills for Return
-            const searchCustomerBillsBtn = document.getElementById('searchCustomerBillsBtn');
-            if (searchCustomerBillsBtn) {
-                searchCustomerBillsBtn.addEventListener('click', function () {
-                    const customerSearch = document.getElementById('customerSearch').value.trim();
-                    if (customerSearch.length < 2) {
-                        alert('Please enter at least 2 characters to search');
-                        return;
-                    }
-                    searchCustomerBillsForReturn(customerSearch);
-                });
-            }
-
-            // Search Products for Return without Bill
-            const returnSearchBtn = document.getElementById('returnSearchBtn');
-            if (returnSearchBtn) {
-                returnSearchBtn.addEventListener('click', function () {
-                    const searchTerm = document.getElementById('returnProductSearch').value.trim();
-                    if (searchTerm.length < 2) {
-                        alert('Please enter at least 2 characters to search');
-                        return;
-                    }
-                    searchProductsForReturn(searchTerm);
-                });
-            }
-
-            // Add products from modal to transaction
-            // Add products from modal to transaction - FIXED
-            document.addEventListener('click', function (e) {
-                if (e.target.classList.contains('add-product-modal') || e.target.closest('.add-product-modal')) {
-                    const button = e.target.classList.contains('add-product-modal') ? e.target : e.target.closest('.add-product-modal');
-                    const productId = button.getAttribute('data-product-id');
-                    const productName = button.getAttribute('data-product-name');
-                    const productPrice = parseFloat(button.getAttribute('data-product-price')) || 0;
-                    const productSku = button.getAttribute('data-product-sku');
-                    const productStock = parseInt(button.getAttribute('data-product-stock')) || 0;
-                    const productBrand = button.getAttribute('data-product-brand');
-
-                    console.log('Adding product from modal:', {
-                        productId,
-                        productName,
-                        productPrice,
-                        productStock
-                    });
-
-                    addProductToTransaction({
-                        id: productId,
-                        name: productName,
-                        price: productPrice,
-                        sku: productSku,
-                        stock: productStock,
-                        brand: productBrand,
-                        type: 'sale'
-                    });
-
-                    // Keep the catalog open so multiple products can be added in one go;
-                    // the toast from addProductToTransaction confirms each add.
-                }
-            });
-
-            // Clear Transaction
-            const clearTransactionBtn = document.getElementById('clearTransactionBtn');
-            if (clearTransactionBtn) {
-                clearTransactionBtn.addEventListener('click', function () {
-                    if (window.transactionItems.length > 0 && confirm('Are you sure you want to clear the transaction?')) {
-                        window.transactionItems = [];
-                        updateTransactionTable();
-                        updateSummary();
-                        showToast('Transaction cleared', 'success');
-                    }
-                });
-            }
-
-            // Finalize Transaction
-            const finalizeBtn = document.getElementById('finalizeBtn');
-            if (finalizeBtn) {
-                finalizeBtn.addEventListener('click', function () {
-                    finalizeTransaction();
-                });
-            }
-
-            // Payment Amount Change
-            const paymentAmount = document.getElementById('paymentAmount');
-            if (paymentAmount) {
-                paymentAmount.addEventListener('input', function () {
-                    updateSummary();
-                });
-            }
-
-            // Search Customer Button
-            const searchCustomerBtn = document.getElementById('searchCustomerBtn');
-            if (searchCustomerBtn) {
-                searchCustomerBtn.addEventListener('click', function () {
-                    const customerName = document.getElementById('customerName').value.trim();
-                    const customerPhone = document.getElementById('customerPhone').value.trim();
-
-                    if (!customerName && !customerPhone) {
-                        alert('Please enter either customer name or phone number');
-                        return;
-                    }
-
-                    searchCustomerBills(customerName, customerPhone);
-                });
-            }
-
-            // Initialize summary
-            updateSummary();
-            // Add enhanced search setup
-            setupEnhancedSearch();
-        });
-
- 
-// ===== TRANSACTION FUNCTIONS =====
-function addProductToTransaction(product) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
+<style>
+    :root {
+        --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
+        --shop-secondary: <%=(shop && shop.secondary_color) || '#592d86' %>;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --border-color: #e5e7eb;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --info: #3b82f6;
     }
 
-    const existingItemIndex = window.transactionItems.findIndex(item => 
-        item.id === product.id && item.type === product.type
-    );
-
-    if (existingItemIndex > -1) {
-        window.transactionItems[existingItemIndex].quantity += product.quantity || 1;
-    } else {
-        window.transactionItems.push({
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            sku: product.sku,
-            type: product.type || 'sale',
-            quantity: product.quantity || 1,
-            discount: 0,
-            tax: 0
-        });
+    html[data-theme="dark"] {
+        --surface: #1e293b;
+        --surface-alt: #16213a;
+        --border-color: #334155;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
     }
 
-    updateTransactionTable();
-    updateSummary();
-    showToast(`${product.type === 'return' ? 'Return' : 'Sale'} item added: ${product.name}`, 'success');
-}
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-function updateTransactionTable() {
-    const tbody = document.getElementById('transactionItemsBody');
-    
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
+    body {
+        background: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+        margin: 0;
     }
-    
-    if (window.transactionItems.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center text-muted py-4">
-                    <i class="fas fa-shopping-cart fa-2x mb-2 d-block"></i>
-                    No items added to transaction
-                </td>
-            </tr>
-        `;
-        return;
+    html[data-theme="dark"] body { background: #0f172a !important; }
+
+    .pos-shell {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 16px;
+        padding: 16px;
+        max-width: 1600px;
+        margin: 0 auto;
+        align-items: start;
     }
 
-    let html = '';
-    window.transactionItems.forEach((item, index) => {
-        const itemTotal = (item.price * item.quantity) - item.discount;
-        html += `
-            <tr class="${item.type === 'return' ? 'return-item' : 'sale-item'}">
-                <td>
-                    <span class="badge ${item.type === 'return' ? 'bg-warning' : 'bg-success'}">
-                        ${item.type === 'return' ? 'RETURN' : 'SALE'}
-                    </span>
-                </td>
-                <td>
-                    <div class="fw-bold">${escapeHtml(item.name)}</div>
-                    <small class="text-muted">SKU: ${escapeHtml(item.sku)}</small>
-                </td>
-                <td>${window.shop.currency}${item.price.toFixed(2)}</td>
-                <td>
-                    <div class="quantity-controls">
-                        <div class="input-group input-group-sm">
-                            <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity(${index}, -1)">
-                                <i class="fas fa-minus"></i>
-                            </button>
-                            <input type="number" class="form-control text-center" 
-                                   value="${item.quantity}" min="1" 
-                                   onchange="updateQuantity(${index}, 0, this.value)">
-                            <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity(${index}, 1)">
-                                <i class="fas fa-plus"></i>
-                            </button>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <input type="number" class="form-control form-control-sm" 
-                           value="${item.discount}" min="0" step="0.01"
-                           onchange="updateDiscount(${index}, this.value)">
-                </td>
-                <td>${window.shop.currency}${item.tax.toFixed(2)}</td>
-                <td class="fw-bold">${window.shop.currency}${itemTotal.toFixed(2)}</td>
-                <td>
-                    <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${index})">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
-    });
-
-    tbody.innerHTML = html;
-}
-
-function updateQuantity(index, change, directValue = null) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-        return;
-    }
-    
-    if (directValue !== null) {
-        window.transactionItems[index].quantity = parseInt(directValue) || 1;
-    } else {
-        window.transactionItems[index].quantity += change;
-        if (window.transactionItems[index].quantity < 1) {
-            window.transactionItems[index].quantity = 1;
-        }
-    }
-    updateTransactionTable();
-    updateSummary();
-}
-
-function updateDiscount(index, discount) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-        return;
-    }
-    
-    window.transactionItems[index].discount = parseFloat(discount) || 0;
-    updateTransactionTable();
-    updateSummary();
-}
-
-function removeItem(index) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-        return;
-    }
-    
-    if (confirm('Are you sure you want to remove this item?')) {
-        window.transactionItems.splice(index, 1);
-        updateTransactionTable();
-        updateSummary();
-        showToast('Item removed from transaction', 'success');
-    }
-}
-function updateSummary() {
-
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
+    @media (max-width: 1024px) {
+        .pos-shell { grid-template-columns: 1fr; }
     }
 
-    // Calculate sales and returns separately
-    let salesSubtotal = 0;
-    let returnsSubtotal = 0;
-    let salesDiscount = 0;
-    let returnsDiscount = 0;
-
-    window.transactionItems.forEach(item => {
-        const itemTotal = item.price * item.quantity;
-        const itemDiscount = item.discount || 0;
-        
-        if (item.type === 'sale') {
-            salesSubtotal += itemTotal;
-            salesDiscount += itemDiscount;
-        } else if (item.type === 'return') {
-            returnsSubtotal += itemTotal;
-            returnsDiscount += itemDiscount;
-        }
-    });
-
-    // Get values from inputs - DIRECTLY from the DOM
-    const paymentInput = document.getElementById('paymentAmount');
-    const paymentAmount = paymentInput ? parseFloat(paymentInput.value) || 0 : 0;
-    
-    const taxInput = document.getElementById('taxAmount');
-    const taxAmount = taxInput ? parseFloat(taxInput.value) || 0 : 0;
-
-    console.log('Payment Amount:', paymentAmount);
-    console.log('Tax Amount:', taxAmount);
-
-    // Calculate net amount
-    const netSales = salesSubtotal - salesDiscount;
-    const netReturns = returnsSubtotal - returnsDiscount;
-    const netAmount = netSales - netReturns + taxAmount;
-    
-    // Calculate change (payment - net amount)
-    const change = paymentAmount - netAmount;
-
-    console.log('Net Amount:', netAmount);
-    console.log('Change:', change);
-
-    // Update display
-    document.getElementById('summarySalesSubtotal').textContent = `${window.shop.currency}${salesSubtotal.toFixed(2)}`;
-    document.getElementById('summaryReturnsSubtotal').textContent = `${window.shop.currency}${returnsSubtotal.toFixed(2)}`;
-    
-    const totalDiscount = salesDiscount + returnsDiscount;
-    document.getElementById('summaryDiscount').textContent = `-${window.shop.currency}${totalDiscount.toFixed(2)}`;
-    document.getElementById('summaryTax').textContent = `${window.shop.currency}${taxAmount.toFixed(2)}`;
-    document.getElementById('summaryTotal').textContent = `${window.shop.currency}${netAmount.toFixed(2)}`;
-    document.getElementById('summaryPaid').textContent = `${window.shop.currency}${paymentAmount.toFixed(2)}`;
-    // **FIX: Show change section logic - handles negative change too**
-    const changeSection = document.getElementById('changeSection');
-    const summaryChange = document.getElementById('summaryChange');
-    
-    if (change !== 0) {  // Show change section for ANY non-zero change
-        changeSection.style.display = 'flex';
-        
-        if (change > 0) {
-            // Customer overpaid - show as green (return change)
-            changeSection.className = 'd-flex justify-content-between fw-bold text-success';
-            summaryChange.textContent = `${window.shop.currency}${change.toFixed(2)}`;
-        } else {
-            // Customer underpaid - show as red (due amount)
-            changeSection.className = 'd-flex justify-content-between fw-bold text-danger';
-            summaryChange.textContent = `${window.shop.currency}${Math.abs(change).toFixed(2)} (Due)`;
-        }
-    } else {
-        changeSection.style.display = 'none';
-    }
-}
-
-function updateQuantity(index, change, directValue = null) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-        return;
-    }
-    
-    const item = window.transactionItems[index];
-    
-    if (directValue !== null) {
-        // Direct value from input
-        let newQty = parseInt(directValue);
-        if (isNaN(newQty) || newQty < 1) newQty = 1;
-        
-        // For returns, don't allow quantity that exceeds available stock
-        if (item.type === 'return') {
-            const maxReturnQty = item.originalQuantity || item.quantity;
-            newQty = Math.min(newQty, maxReturnQty);
-        }
-        
-        item.quantity = newQty;
-    } else {
-        // Increment/decrement
-        let newQty = item.quantity + change;
-        
-        // For returns, don't allow negative or exceeding original quantity
-        if (item.type === 'return') {
-            const maxReturnQty = item.originalQuantity || item.quantity;
-            if (newQty >= 1 && newQty <= maxReturnQty) {
-                item.quantity = newQty;
-            }
-        } else {
-            // For sales, just ensure minimum 1
-            if (newQty >= 1) {
-                item.quantity = newQty;
-            }
-        }
-    }
-    
-    updateTransactionTable();
-    updateSummary();
-}
-
-function updateDiscount(index, discount) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-        return;
-    }
-    
-    const item = window.transactionItems[index];
-    let newDiscount = parseFloat(discount) || 0;
-    
-    // Validate discount - can't exceed item total
-    const itemTotal = item.price * item.quantity;
-    if (newDiscount > itemTotal) {
-        newDiscount = itemTotal;
-        showToast('Discount cannot exceed item total', 'warning');
-    }
-    
-    item.discount = newDiscount;
-    updateTransactionTable();
-    updateSummary();
-}
-
-function addProductToTransaction(product) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-    }
-
-    // Check if product already exists in transaction
-    const existingItemIndex = window.transactionItems.findIndex(item => 
-        item.id === product.id && item.type === product.type
-    );
-
-    if (existingItemIndex > -1) {
-        // Update existing item
-        const existingItem = window.transactionItems[existingItemIndex];
-        const newQuantity = existingItem.quantity + (product.quantity || 1);
-        
-        // For returns, check if exceeding original quantity
-        if (product.type === 'return') {
-            const maxReturnQty = product.originalQuantity || product.quantity || 1;
-            if (newQuantity > maxReturnQty) {
-                showToast(`Cannot return more than ${maxReturnQty} of this item`, 'warning');
-                return;
-            }
-        }
-        
-        existingItem.quantity = newQuantity;
-    } else {
-        // Add new item
-        const newItem = {
-            id: product.id,
-            name: product.name,
-            price: parseFloat(product.price) || 0,
-            sku: product.sku || '',
-            type: product.type || 'sale',
-            quantity: product.quantity || 1,
-            discount: 0,
-            tax: 0,
-            originalQuantity: product.originalQuantity || product.quantity || 1 // For returns
-        };
-        
-        // For returns, ensure quantity doesn't exceed original
-        if (newItem.type === 'return' && newItem.quantity > newItem.originalQuantity) {
-            newItem.quantity = newItem.originalQuantity;
-        }
-        
-        window.transactionItems.push(newItem);
-    }
-
-    updateTransactionTable();
-    updateSummary();
-    showToast(`${product.type === 'return' ? 'Return' : 'Sale'} item added: ${product.name}`, 'success');
-}
-
-function removeItem(index) {
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-        return;
-    }
-    
-    if (confirm('Are you sure you want to remove this item?')) {
-        const removedItem = window.transactionItems[index];
-        window.transactionItems.splice(index, 1);
-        updateTransactionTable();
-        updateSummary();
-        showToast(`${removedItem.type === 'return' ? 'Return' : 'Sale'} item removed`, 'success');
-    }
-}
-
-async function finalizeTransaction() {
-    if (window.transactionItems.length === 0) {
-        showToast('Please add items to the transaction', 'error');
-        return;
-    }
-
-    // Validate returns don't exceed sales
-    const saleItems = window.transactionItems.filter(item => item.type === 'sale');
-    const returnItems = window.transactionItems.filter(item => item.type === 'return');
-    
-    // Calculate totals
-    const salesTotal = saleItems.reduce((sum, item) => sum + (item.price * item.quantity) - item.discount, 0);
-    const returnsTotal = returnItems.reduce((sum, item) => sum + (item.price * item.quantity) - item.discount, 0);
-    
-    // Validate payment amount
-    const netAmount = salesTotal - returnsTotal + (parseFloat(document.getElementById('taxAmount').value) || 0);
-    const paymentAmount = parseFloat(document.getElementById('paymentAmount').value) || 0;
-    
-    if (paymentAmount < netAmount && paymentAmount > 0) {
-        if (!confirm(`Payment amount (${window.shop.currency}${paymentAmount.toFixed(2)}) is less than total (${window.shop.currency}${netAmount.toFixed(2)}). Continue with partial payment?`)) {
-            return;
-        }
-    }
-
-    const customerName = document.getElementById('customerName').value.trim() || 'Walk-in Customer';
-    const customerPhone = document.getElementById('customerPhone').value.trim();
-    const paymentMethod = document.getElementById('paymentMethod').value;
-    const taxAmount = parseFloat(document.getElementById('taxAmount').value) || 0;
-    const notes = document.getElementById('transactionNotes').value.trim();
-
-    // Prepare transaction data
-    const transactionData = {
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        payment_method: paymentMethod,
-        paid_amount: paymentAmount,
-        tax_amount: taxAmount,
-        notes: notes,
-        items: window.transactionItems.map(item => ({
-            productId: item.id,
-            name: item.name,
-            price: parseFloat(item.price),
-            quantity: parseInt(item.quantity),
-            discount: parseFloat(item.discount) || 0,
-            type: item.type || 'sale'
-        }))
-    };
-
-    console.log('Sending transaction data:', JSON.stringify(transactionData, null, 2));
-
-    try {
-        showLoading();
-        
-        const response = await fetch('/bills', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(transactionData)
-        });
-
-        console.log('Response status:', response.status);
-        
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error('Server error response:', errorText);
-            throw new Error(`Server error: ${response.status}`);
-        }
-
-        const data = await response.json();
-        console.log('Success response:', data);
-
-        if (data.success) {
-            showToast('Transaction completed successfully!', 'success');
-            document.getElementById('printBtn').style.display = 'block';
-            window.lastBillData = data;
-            
-            // Reset transaction
-            window.transactionItems = [];
-            updateTransactionTable();
-            updateSummary();
-            
-            // Clear form
-            document.getElementById('customerName').value = '';
-            document.getElementById('customerPhone').value = '';
-            document.getElementById('paymentAmount').value = '0.00';
-            document.getElementById('transactionNotes').value = '';
-            
-            // Show print button
-            setTimeout(() => {
-                if (confirm('Print receipt?')) {
-                    printReceipt();
-                }
-            }, 500);
-            
-        } else {
-            showToast(data.message || 'Error processing transaction', 'error');
-        }
-    } catch (error) {
-        console.error('Error finalizing transaction:', error);
-        showToast('Error: ' + error.message, 'error');
-    } finally {
-        hideLoading();
-    }
-}
-
-// Add loading functions
-function showLoading() {
-    const overlay = document.createElement('div');
-    overlay.id = 'loadingOverlay';
-    overlay.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(255, 255, 255, 0.8);
+    .pos-left {
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .pos-right {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        position: sticky;
+        top: 16px;
+    }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+
+    .pos-header {
+        display: flex;
         align-items: center;
-        z-index: 9999;
-    `;
-    overlay.innerHTML = '<div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>';
-    document.body.appendChild(overlay);
-}
-
-function hideLoading() {
-    const overlay = document.getElementById('loadingOverlay');
-    if (overlay) overlay.remove();
-}
-
-// Fix the search results display
-function updateTransactionTable() {
-    const tbody = document.getElementById('transactionItemsBody');
-    
-    if (!Array.isArray(window.transactionItems)) {
-        window.transactionItems = [];
-    }
-    
-    if (window.transactionItems.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center text-muted py-4">
-                    <i class="fas fa-shopping-cart fa-2x mb-2 d-block"></i>
-                    No items added to transaction
-                </td>
-            </tr>
-        `;
-        return;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        margin: 16px auto 0;
+        max-width: 1600px;
+        flex-wrap: wrap;
     }
 
-    let html = '';
-    window.transactionItems.forEach((item, index) => {
-        const itemSubtotal = item.price * item.quantity;
-        const itemTotal = itemSubtotal - (item.discount || 0);
-        const itemClass = item.type === 'return' ? 'return-item' : 'sale-item';
-        const badgeClass = item.type === 'return' ? 'bg-warning' : 'bg-success';
-        const badgeText = item.type === 'return' ? 'RETURN' : 'SALE';
-        
-        html += `
-            <tr class="${itemClass}" data-type="${item.type}">
-                <td>
-                    <span class="badge ${badgeClass}">${badgeText}</span>
-                </td>
-                <td>
-                    <div class="fw-bold">${escapeHtml(item.name)}</div>
-                    <small class="text-muted">SKU: ${escapeHtml(item.sku) || 'N/A'}</small>
-                </td>
-                <td>${window.shop.currency}${item.price.toFixed(2)}</td>
-                <td>
-                    <div class="quantity-controls">
-                        <div class="input-group input-group-sm" style="width: 120px;">
-                            <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity(${index}, -1)">
-                                <i class="fas fa-minus"></i>
-                            </button>
-                            <input type="number" class="form-control text-center" 
-                                   value="${item.quantity}" min="1" 
-                                   ${item.type === 'return' ? `max="${item.originalQuantity || item.quantity}"` : ''}
-                                   onchange="updateQuantity(${index}, 0, this.value)">
-                            <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity(${index}, 1)">
-                                <i class="fas fa-plus"></i>
-                            </button>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <input type="number" class="form-control form-control-sm" 
-                           value="${item.discount || 0}" min="0" max="${itemSubtotal}" step="0.01"
-                           onchange="updateDiscount(${index}, this.value)"
-                           style="width: 100px;">
-                </td>
-                <td>${window.shop.currency}${(item.tax || 0).toFixed(2)}</td>
-                <td class="fw-bold">${window.shop.currency}${itemTotal.toFixed(2)}</td>
-                <td>
-                    <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${index})">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
-    });
-
-    tbody.innerHTML = html;
-}
-
-// Fix the search products function
-async function searchProducts(searchTerm) {
-    try {
-        const response = await fetch(`/bills/api/products?search=${encodeURIComponent(searchTerm)}`);
-        const data = await response.json();
-
-        const searchResults = document.getElementById('searchResults');
-        
-        if (data.success && data.products.length > 0) {
-            let html = '';
-            data.products.forEach(product => {
-                const price = product.price || product.selling_price || 0;
-                const stock = product.stock || product.quantity || 0;
-                const stockClass = stock > 10 ? 'bg-success' : stock > 0 ? 'bg-warning' : 'bg-danger';
-                
-                html += `
-                    <div class="search-result-item p-2 border-bottom" 
-                         onclick="addProductToTransaction({
-                             id: '${product.id}',
-                             name: '${escapeHtml(product.name)}',
-                             price: ${price},
-                             sku: '${escapeHtml(product.sku || '')}',
-                             stock: ${stock},
-                             brand: '${escapeHtml(product.brand || '')}',
-                             type: 'sale',
-                             quantity: 1
-                         })">
-                        <div class="fw-bold">${escapeHtml(product.name)}</div>
-                        <small class="text-muted">SKU: ${escapeHtml(product.sku || 'N/A')} | Brand: ${escapeHtml(product.brand || 'N/A')}</small>
-                        <div class="d-flex justify-content-between mt-1">
-                            <span>${window.shop.currency}${price.toFixed(2)}</span>
-                            <span class="badge ${stockClass}">
-                                Stock: ${stock}
-                            </span>
-                        </div>
-                    </div>
-                `;
-            });
-            searchResults.innerHTML = html;
-            searchResults.style.display = 'block';
-        } else {
-            searchResults.innerHTML = '<div class="p-2 text-muted">No products found</div>';
-            searchResults.style.display = 'block';
-        }
-    } catch (error) {
-        console.error('Error searching products:', error);
-        showToast('Error searching products', 'error');
+    .pos-header h1 {
+        font-size: 1.4rem;
+        margin: 0;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
-}
 
-// Add CSS for custom notification
-const style = document.createElement('style');
-style.textContent = `
-    .custom-notification {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 9999;
-        max-width: 350px;
+    .pos-clock { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* ============================================================
+       SEARCH CARD — each result has Sale + Return buttons
+       ============================================================ */
+    .search-card {
+        padding: 14px;
+        position: relative;
+        z-index: 30;
     }
-    
-    .custom-notification .alert {
+
+    .search-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .search-input {
+        flex: 1;
+        min-width: 200px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface-alt);
+        border: 2px solid var(--border-color);
+        border-radius: 10px;
+        padding: 10px 14px;
+        transition: border-color 0.15s;
+    }
+    .search-input:focus-within {
+        border-color: var(--shop-primary);
+        box-shadow: 0 0 0 3px rgba(0,0,0,0.04);
+    }
+    .search-input i { color: var(--text-muted); }
+    .search-input input {
+        border: none; background: transparent; color: var(--text-main);
+        width: 100%; outline: none; font-size: 1rem;
+    }
+
+    .barcode-badge {
+        font-size: 0.65rem; background: var(--shop-primary); color: #fff;
+        padding: 2px 6px; border-radius: 6px; white-space: nowrap; font-weight: 600;
+    }
+
+    .category-select {
+        border: 2px solid var(--border-color);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: var(--surface-alt);
+        color: var(--text-main);
+        font-size: 0.88rem;
+        outline: none;
+        min-width: 150px;
+    }
+    .category-select:focus { border-color: var(--shop-primary); }
+
+    .hint-row {
+        display: flex; gap: 6px; flex-wrap: wrap;
+        margin-top: 8px; font-size: 0.72rem; color: var(--text-muted);
+    }
+    .hint-row span {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 3px 8px;
+    }
+    .hint-row span.return-hint { color: var(--warning); border-color: var(--warning); }
+
+    .results-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 14px;
+        right: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+        max-height: 380px;
+        overflow-y: auto;
+        z-index: 50;
+        display: none;
+    }
+    .results-dropdown.open { display: block; }
+    .results-dropdown::-webkit-scrollbar { width: 6px; }
+    .results-dropdown::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+    .results-header {
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.75rem; color: var(--text-muted);
+        display: flex; justify-content: space-between; align-items: center;
+        background: var(--surface-alt);
+        position: sticky; top: 0; z-index: 1;
+    }
+
+    .result-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 14px; cursor: pointer;
+        border-bottom: 1px solid var(--border-color);
+        transition: background 0.1s;
+    }
+    .result-item:last-child { border-bottom: none; }
+    .result-item:hover { background: var(--surface-alt); }
+    .result-item.out { opacity: 0.5; }
+
+    .ri-main { flex: 1; min-width: 0; }
+    .ri-name {
+        font-weight: 600; font-size: 0.9rem;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ri-meta {
+        font-size: 0.72rem; color: var(--text-muted);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+    .ri-price {
+        font-weight: 700; color: var(--shop-primary);
+        font-size: 0.92rem; white-space: nowrap; text-align: right;
+    }
+    .ri-stock {
+        font-size: 0.7rem; text-align: right; white-space: nowrap; margin-top: 2px;
+    }
+    .ri-stock.low { color: var(--warning); font-weight: 600; }
+    .ri-stock.out { color: var(--danger); font-weight: 600; }
+
+    .ri-buttons {
+        display: flex;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+    .ri-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #fff;
+        cursor: pointer;
+        display: inline-flex; align-items: center; gap: 4px;
+        transition: transform 0.12s;
+    }
+    .ri-btn:hover { transform: scale(1.05); }
+    .ri-btn.sale {
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+    }
+    .ri-btn.return {
+        background: linear-gradient(135deg, var(--warning), var(--danger));
+    }
+    .ri-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .empty-results {
+        text-align: center; padding: 30px 20px;
+        color: var(--text-muted); font-size: 0.85rem;
+    }
+    .empty-results i {
+        font-size: 1.8rem; opacity: 0.25; display: block; margin-bottom: 8px;
+    }
+
+    /* ============================================================
+       RETURN FROM BILL CARD (optional helper)
+       ============================================================ */
+    .lookup-card {
+        padding: 14px;
+    }
+    .lookup-card .summary-title {
+        font-size: 0.72rem; text-transform: uppercase;
+        color: var(--text-muted); font-weight: 700;
+        letter-spacing: 0.4px; margin-bottom: 10px;
+        display: flex; align-items: center; gap: 6px;
+    }
+    .lookup-card .lookup-row {
+        display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .lookup-card .lookup-row input {
+        flex: 1; min-width: 200px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px; padding: 9px 12px;
+        background: var(--surface-alt); color: var(--text-main);
+        font-size: 0.88rem; outline: none;
+    }
+    .lookup-card .lookup-row input:focus { border-color: var(--shop-primary); }
+
+    .btn-primary-sm {
+        border: none;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-weight: 600;
+        font-size: 0.82rem;
+        color: #fff;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        cursor: pointer;
+        transition: transform 0.12s;
+        display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary-sm:hover { transform: translateY(-1px); }
+
+    .bill-info-card {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 10px;
+        font-size: 0.78rem;
+    }
+    .bill-info-card .cc-row {
+        display: flex; justify-content: space-between;
+        padding: 2px 0; color: var(--text-muted);
+    }
+    .bill-info-card .cc-row strong { color: var(--text-main); }
+    .bill-info-card .cc-head {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 4px;
+    }
+    .bill-info-card .cc-name {
+        font-weight: 700; color: var(--text-main); font-size: 0.85rem;
+    }
+    .bill-info-card .cc-badge {
+        font-size: 0.62rem; padding: 2px 6px; border-radius: 9px;
+        background: var(--surface); color: var(--text-muted);
+        border: 1px solid var(--border-color); white-space: nowrap;
+    }
+
+    .bill-item-row {
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 6px;
+        background: var(--surface);
+    }
+    .bill-item-row.already-returned {
+        opacity: 0.5;
+    }
+
+    /* ============================================================
+       CART / ITEMS LIST
+       ============================================================ */
+    .cart-card { overflow: hidden; }
+
+    .cart-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex; align-items: center; justify-content: space-between;
+        background: var(--surface-alt);
+    }
+    .cart-head h5 {
+        margin: 0; font-size: 0.95rem; font-weight: 700;
+        display: flex; align-items: center; gap: 8px;
+    }
+
+    .cart-count {
+        background: var(--shop-primary); color: #fff;
+        font-size: 0.7rem; padding: 2px 9px; border-radius: 10px; font-weight: 600;
+    }
+
+    .cart-count-sale { background: var(--shop-primary); color: #fff; }
+    .cart-count-return { background: var(--warning); color: #fff; }
+
+    .btn-ghost {
+        background: transparent; border: 1px solid var(--border-color);
+        color: var(--text-muted); border-radius: 8px;
+        padding: 5px 10px; font-size: 0.75rem;
+        cursor: pointer; transition: all 0.12s;
+    }
+    .btn-ghost:hover { border-color: var(--danger); color: var(--danger); }
+
+    .cart-body {
+        padding: 8px;
+        max-height: 55vh;
+        overflow-y: auto;
+    }
+    .cart-body::-webkit-scrollbar { width: 6px; }
+    .cart-body::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+    .cart-empty {
+        text-align: center; padding: 40px 20px;
+        color: var(--text-muted); font-size: 0.88rem;
+    }
+    .cart-empty i {
+        font-size: 2rem; opacity: 0.25; display: block; margin-bottom: 10px;
+    }
+
+    .cart-item {
+        display: grid;
+        grid-template-columns: 36px 1fr auto auto auto auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        margin-bottom: 6px;
+        background: var(--surface-alt);
+        transition: border-color 0.12s;
+    }
+    .cart-item:hover { border-color: var(--shop-primary); }
+    .cart-item.return-row {
+        border-color: var(--warning);
+        background: rgba(245, 158, 11, 0.06);
+    }
+
+    .ci-index {
+        width: 28px; height: 28px; border-radius: 8px;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        color: #fff; display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 0.75rem; flex-shrink: 0;
+    }
+    .ci-index.return { background: linear-gradient(135deg, var(--warning), var(--danger)); }
+
+    .ci-main { min-width: 0; }
+    .ci-name {
+        font-weight: 600; font-size: 0.88rem; line-height: 1.3;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ci-price {
+        font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;
+    }
+    .ci-price .tag-return {
+        color: var(--warning); font-weight: 700;
+    }
+
+    .qty-group {
+        display: flex; align-items: center; gap: 2px;
+        background: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 7px; padding: 2px;
+    }
+    .qty-group button {
+        width: 24px; height: 24px; border: none; background: transparent;
+        color: var(--text-main); border-radius: 5px; cursor: pointer;
+        font-size: 0.85rem; line-height: 1;
+    }
+    .qty-group button:hover { background: var(--shop-primary); color: #fff; }
+    .qty-group input {
+        width: 42px; border: none; background: transparent;
+        color: var(--text-main); text-align: center;
+        font-size: 0.82rem; font-weight: 600; outline: none;
+    }
+
+    .ci-type-toggle {
+        display: inline-flex;
+        border: 1px solid var(--border-color);
+        border-radius: 7px;
+        overflow: hidden;
+        background: var(--surface);
+        font-size: 0.65rem;
+        font-weight: 700;
+    }
+    .ci-type-toggle button {
+        border: none;
+        background: transparent;
+        padding: 5px 8px;
+        color: var(--text-muted);
+        cursor: pointer;
+        text-transform: uppercase;
+    }
+    .ci-type-toggle button.active.sale {
+        background: var(--shop-primary);
+        color: #fff;
+    }
+    .ci-type-toggle button.active.return {
+        background: var(--warning);
+        color: #fff;
+    }
+
+    .ci-total {
+        font-weight: 700; font-size: 0.9rem;
+        color: var(--shop-primary); white-space: nowrap;
+        min-width: 90px; text-align: right;
+    }
+    .ci-total.negative { color: var(--warning); }
+
+    .ci-remove {
+        background: transparent; border: none; color: var(--text-muted);
+        cursor: pointer; padding: 4px 6px; border-radius: 6px; font-size: 0.85rem;
+    }
+    .ci-remove:hover { color: var(--danger); background: rgba(239,68,68,0.1); }
+
+    .ci-price-edit {
+        width: 76px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 4px 6px;
+        background: var(--surface);
+        color: var(--text-main);
+        font-size: 0.78rem;
+        text-align: right;
+        outline: none;
+    }
+    .ci-price-edit:focus { border-color: var(--shop-primary); }
+
+    /* ============================================================
+       RIGHT — SUMMARY
+       ============================================================ */
+    .summary-card { padding: 14px; }
+
+    .summary-title {
+        font-size: 0.72rem; text-transform: uppercase;
+        color: var(--text-muted); font-weight: 700;
+        letter-spacing: 0.4px; margin-bottom: 10px;
+        display: flex; align-items: center; gap: 6px;
+    }
+
+    .field { position: relative; }
+    .field label {
+        display: block;
+        font-size: 0.68rem; color: var(--text-muted);
+        margin-bottom: 3px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .field input, .field select {
+        width: 100%;
+        border: 1px solid var(--border-color);
+        border-radius: 8px; padding: 8px 10px;
+        background: var(--surface-alt); color: var(--text-main);
+        font-size: 0.88rem; outline: none;
+        transition: border-color 0.12s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--shop-primary); }
+
+    .field-row { margin-bottom: 8px; }
+
+    .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .crm-dropdown {
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        z-index: 60;
+        background: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        margin-top: 4px;
+        max-height: 220px;
+        overflow-y: auto;
+    }
+    .crm-option {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 10px; cursor: pointer;
+        border-bottom: 1px solid var(--border-color);
+        transition: background 0.1s;
+    }
+    .crm-option:last-child { border-bottom: none; }
+    .crm-option:hover { background: var(--surface-alt); }
+    .crm-option .co-avatar {
+        width: 28px; height: 28px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        color: #fff; display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 0.72rem; flex-shrink: 0;
+    }
+    .crm-option .co-main { flex: 1; min-width: 0; }
+    .crm-option .co-name {
+        font-weight: 600; font-size: 0.82rem;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .crm-option .co-meta {
+        font-size: 0.68rem; color: var(--text-muted);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .crm-option .co-badge {
+        font-size: 0.62rem; padding: 2px 6px; border-radius: 9px;
+        background: var(--surface-alt); color: var(--text-muted);
+        border: 1px solid var(--border-color); white-space: nowrap;
+    }
+    .crm-option.create-new .co-avatar { background: var(--success); }
+
+    .crm-customer-card {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-top: 8px;
+        font-size: 0.76rem;
+    }
+    .crm-customer-card .cc-row {
+        display: flex; justify-content: space-between;
+        padding: 2px 0; color: var(--text-muted);
+    }
+    .crm-customer-card .cc-row strong { color: var(--text-main); }
+    .crm-customer-card .cc-head {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 4px;
+    }
+    .crm-customer-card .cc-name {
+        font-weight: 700; color: var(--text-main); font-size: 0.82rem;
+    }
+    .crm-customer-card .cc-clear {
+        background: transparent; border: none; color: var(--text-muted);
+        cursor: pointer; font-size: 0.75rem; padding: 2px 4px;
+    }
+    .crm-customer-card .cc-clear:hover { color: var(--danger); }
+
+    .crm-save-toggle {
+        display: flex; align-items: center; gap: 6px;
+        font-size: 0.7rem; color: var(--text-muted);
+        margin-top: 6px; cursor: pointer; user-select: none;
+    }
+    .crm-save-toggle input { accent-color: var(--shop-primary); }
+
+    .totals {
+        background: var(--surface-alt);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.85rem;
         margin-bottom: 10px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        animation: slideIn 0.3s ease;
     }
-    
+    .totals .trow {
+        display: flex; justify-content: space-between;
+        padding: 3px 0; color: var(--text-muted);
+    }
+    .totals .trow.grand {
+        font-size: 1.15rem; font-weight: 800;
+        color: var(--text-main);
+        border-top: 2px solid var(--border-color);
+        padding-top: 8px; margin-top: 4px;
+    }
+    .totals .trow.grand .val { color: var(--shop-primary); }
+    .totals .trow.grand .val.negative { color: var(--warning); }
+
+    .change-row {
+        display: flex; justify-content: space-between;
+        font-size: 0.85rem; font-weight: 700;
+        padding: 8px 10px;
+        background: var(--surface-alt);
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+
+    .btn-checkout {
+        width: 100%; border: none; border-radius: 10px;
+        padding: 13px; font-weight: 700; font-size: 0.95rem; color: #fff;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        cursor: pointer;
+        transition: transform 0.12s, box-shadow 0.12s;
+        display: flex; align-items: center; justify-content: center;
+        gap: 8px;
+    }
+    .btn-checkout:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
+    .btn-checkout:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-checkout.mixed {
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--warning) 100%);
+    }
+
+    .pos-toast {
+        position: fixed; top: 16px; right: 16px; z-index: 9999;
+        min-width: 240px; max-width: 320px;
+        padding: 11px 14px; border-radius: 10px;
+        color: #fff; font-size: 0.85rem; font-weight: 500;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+        display: flex; align-items: center; gap: 9px;
+        animation: slideIn 0.2s ease;
+    }
+    .pos-toast.success { background: var(--success); }
+    .pos-toast.danger { background: var(--danger); }
+    .pos-toast.info { background: var(--info); }
+    .pos-toast.warning { background: var(--warning); }
+
     @keyframes slideIn {
         from { transform: translateX(100%); opacity: 0; }
         to { transform: translateX(0); opacity: 1; }
     }
-    
-    .return-item {
-        background-color: #fff3cd !important;
-    }
-    
-    .sale-item {
-        background-color: #d1e7dd !important;
-    }
-    
-    .quantity-controls .input-group {
-        max-width: 120px;
-    }
-    
-    .search-results {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        background: white;
-        border: 1px solid #e5e7eb;
-        border-top: none;
-        border-radius: 0 0 6px 6px;
-        max-height: 300px;
-        overflow-y: auto;
-        z-index: 1000;
-        display: none;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    }
-    
-    .search-result-item {
-        cursor: pointer;
-        transition: background-color 0.2s;
-        padding: 10px 15px;
-        border-bottom: 1px solid #f0f0f0;
-    }
-    
-    .search-result-item:hover {
-        background-color: #f8f9fc;
-    }
-    
-    .search-result-item:last-child {
-        border-bottom: none;
-    }
-`;
 
-document.head.appendChild(style);
-
-async function finalizeTransaction() {
-    if (window.transactionItems.length === 0) {
-        showToast('Please add items to the transaction', 'error');
-        return;
+    #receiptPrint { display: none; }
+    @media print {
+        body * { visibility: hidden; }
+        #receiptPrint, #receiptPrint * { visibility: visible; }
+        #receiptPrint {
+            display: block !important;
+            position: absolute; left: 0; top: 0;
+            width: 80mm;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #000; background: #fff; padding: 10px;
+        }
     }
 
-    const customerName = document.getElementById('customerName').value.trim() || 'Walk-in Customer';
-    const customerPhone = document.getElementById('customerPhone').value.trim();
-    const paymentMethod = document.getElementById('paymentMethod').value;
-    const paymentAmount = parseFloat(document.getElementById('paymentAmount').value) || 0;
-    const taxAmount = parseFloat(document.getElementById('taxAmount').value) || 0;
-    const notes = document.getElementById('transactionNotes').value.trim();
+    html[data-theme="dark"] .cart-item,
+    html[data-theme="dark"] .search-input,
+    html[data-theme="dark"] .category-select,
+    html[data-theme="dark"] .field input,
+    html[data-theme="dark"] .field select,
+    html[data-theme="dark"] .totals,
+    html[data-theme="dark"] .change-row,
+    html[data-theme="dark"] .lookup-card .lookup-row input,
+    html[data-theme="dark"] .bill-item-row,
+    html[data-theme="dark"] .bill-info-card { background: var(--surface-alt); }
+</style>
 
-    // Prepare transaction data - FIXED: Use string productId (UUID)
-    const transactionData = {
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        payment_method: paymentMethod,
-        paid_amount: paymentAmount,
-        tax_amount: taxAmount,
-        notes: notes,
-        items: window.transactionItems.map(item => ({
-            productId: item.id, // This should be the UUID string
-            name: item.name,
-            price: parseFloat(item.price),
-            quantity: parseInt(item.quantity),
-            discount: parseFloat(item.discount) || 0,
-            type: item.type || 'sale'
-        }))
+<div class="pos-header card">
+    <h1><i class="fas fa-cash-register"></i>POS</h1>
+    <span class="pos-clock" id="clock"></span>
+</div>
+
+<div class="pos-shell">
+    <!-- ==================== LEFT COLUMN ==================== -->
+    <div class="pos-left">
+        <!-- SEARCH CARD -->
+        <div class="card search-card">
+            <div class="search-row">
+                <div class="search-input">
+                    <i class="fas fa-barcode"></i>
+                    <input type="text" id="searchInput"
+                           placeholder="Scan barcode or type name / SKU / brand..."
+                           autocomplete="off" autofocus>
+                    <span class="barcode-badge" id="modeBadge">SCAN / TYPE</span>
+                </div>
+                <select class="category-select" id="categorySelect">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+
+            <div class="hint-row">
+                <span><i class="fas fa-barcode"></i> Scan → auto-sale</span>
+                <span><i class="fas fa-keyboard"></i> Enter → add as sale</span>
+                <span class="return-hint"><i class="fas fa-undo"></i> Click Return to return</span>
+            </div>
+
+            <div class="results-dropdown" id="resultsDropdown">
+                <div class="results-header">
+                    <span id="resultsLabel">Results</span>
+                    <span id="resultsCount"></span>
+                </div>
+                <div id="resultsList"></div>
+            </div>
+        </div>
+
+        <!-- LOOKUP BILL (for quick return from bill) -->
+        <div class="card lookup-card">
+            <div class="summary-title">
+                <i class="fas fa-file-invoice"></i> Return from a Bill (Optional)
+            </div>
+            <div class="lookup-row">
+                <input type="text" id="billNumberInput" placeholder="Enter bill number (e.g. INV-2026-1234)">
+                <button class="btn-primary-sm" onclick="lookupBill()">
+                    <i class="fas fa-search"></i> Find
+                </button>
+            </div>
+            <div id="billInfoWrap" style="display:none;"></div>
+        </div>
+
+        <!-- CART -->
+        <div class="card cart-card">
+            <div class="cart-head">
+                <h5>
+                    <i class="fas fa-shopping-cart"></i>
+                    <span id="cartTitle">Cart</span>
+                    <span class="cart-count" id="cartCount">0</span>
+                </h5>
+                <button class="btn-ghost" onclick="clearCart()">Clear</button>
+            </div>
+
+            <div class="cart-body" id="cartBody">
+                <div class="cart-empty">
+                    <i class="fas fa-shopping-basket"></i>
+                    Cart is empty — search a product to begin
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RIGHT COLUMN (SUMMARY) ==================== -->
+    <div class="pos-right">
+        <!-- CUSTOMER CARD -->
+        <div class="card summary-card">
+            <div class="summary-title"><i class="fas fa-user"></i> Customer</div>
+
+            <div class="field customer-field field-row">
+                <label>Phone</label>
+                <input type="text" id="customerPhone" placeholder="Type phone to find customer..." autocomplete="off">
+                <div id="crmDropdown" class="crm-dropdown" style="display:none;"></div>
+            </div>
+
+            <div class="field field-row">
+                <label>Name</label>
+                <input type="text" id="customerName" placeholder="Walk-in">
+            </div>
+
+            <div id="crmCustomerCard" class="crm-customer-card" style="display:none;"></div>
+
+            <label class="crm-save-toggle" id="crmSaveToggleWrap" style="display:none;">
+                <input type="checkbox" id="crmSaveCustomer" checked>
+                Save this customer to CRM
+            </label>
+        </div>
+
+        <!-- TOTALS CARD -->
+        <div class="card summary-card">
+            <div class="summary-title"><i class="fas fa-calculator"></i> Summary</div>
+
+            <div class="grid-2 field-row">
+                <div class="field">
+                    <label>Discount</label>
+                    <input type="number" step="0.01" id="discountInput" value="0">
+                </div>
+                <div class="field">
+                    <label>Tax</label>
+                    <input type="number" step="0.01" id="taxInput" value="0">
+                </div>
+            </div>
+
+            <div class="totals">
+                <div class="trow"><span>Subtotal</span><span id="tSubtotal">0.00</span></div>
+                <div class="trow"><span>Discount</span><span id="tDiscount">0.00</span></div>
+                <div class="trow"><span>Tax</span><span id="tTax">0.00</span></div>
+                <div class="trow grand"><span>Total</span><span class="val" id="tTotal">0.00</span></div>
+            </div>
+
+            <div class="grid-2 field-row">
+                <div class="field">
+                    <label id="paidLabel">Paid</label>
+                    <input type="number" step="0.01" id="paidInput" value="0">
+                </div>
+                <div class="field">
+                    <label>Method</label>
+                    <select id="paymentMethod">
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                        <option value="bank">Bank</option>
+                        <option value="credit">Credit</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="change-row">
+                <span id="changeLabel">Change / Due</span>
+                <span id="tChange">0.00</span>
+            </div>
+
+            <button class="btn-checkout" id="checkoutBtn" onclick="checkout()">
+                <i class="fas fa-check-circle"></i>
+                <span id="checkoutLabel">Complete Sale</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="receiptPrint"></div>
+
+<script>
+    // ============================================================
+    // CONFIG
+    // ============================================================
+    const CURRENCY = '<%= shop.currency || "PKR" %>';
+    const SHOP_NAME = '<%= shop.name %>';
+    const CATEGORIES = '<%- JSON.stringify(categories) %>';
+
+    // ============================================================
+    // STATE
+    // ============================================================
+    const state = {
+        cart: [],
+        results: [],
+        query: '',
+        category: '',
+        busy: false,
+        lastKeyTime: 0,
+        barcodeBuffer: '',
+        selectedCustomer: null,
+        lookupAbort: null,
+        lookupResults: [],
+        foundBill: null,
+        foundBillItems: []
     };
 
-    console.log('Sending transaction data:', JSON.stringify(transactionData, null, 2));
+    const productCache = new Map();
 
-    try {
-        const response = await fetch('/bills', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(transactionData)
+    // ============================================================
+    // DOM CACHE
+    // ============================================================
+    const $ = (id) => document.getElementById(id);
+    const dom = {
+        clock: $('clock'),
+        search: $('searchInput'),
+        modeBadge: $('modeBadge'),
+        category: $('categorySelect'),
+        resultsDropdown: $('resultsDropdown'),
+        resultsList: $('resultsList'),
+        resultsLabel: $('resultsLabel'),
+        resultsCount: $('resultsCount'),
+        cartBody: $('cartBody'),
+        cartCount: $('cartCount'),
+        cartTitle: $('cartTitle'),
+        customerName: $('customerName'),
+        customerPhone: $('customerPhone'),
+        crmDropdown: $('crmDropdown'),
+        crmCustomerCard: $('crmCustomerCard'),
+        crmSaveToggleWrap: $('crmSaveToggleWrap'),
+        crmSaveCustomer: $('crmSaveCustomer'),
+        discount: $('discountInput'),
+        tax: $('taxInput'),
+        paid: $('paidInput'),
+        paidLabel: $('paidLabel'),
+        changeLabel: $('changeLabel'),
+        method: $('paymentMethod'),
+        tSubtotal: $('tSubtotal'),
+        tDiscount: $('tDiscount'),
+        tTax: $('tTax'),
+        tTotal: $('tTotal'),
+        tChange: $('tChange'),
+        checkoutBtn: $('checkoutBtn'),
+        checkoutLabel: $('checkoutLabel'),
+        receipt: $('receiptPrint'),
+        billNumberInput: $('billNumberInput'),
+        billInfoWrap: $('billInfoWrap')
+    };
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    const fmt = (n) => Number(n || 0).toFixed(2);
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    function toast(msg, type = 'success') {
+        const el = document.createElement('div');
+        el.className = `pos-toast ${type}`;
+        const icons = { success: 'fa-check-circle', danger: 'fa-exclamation-circle', info: 'fa-info-circle', warning: 'fa-exclamation-triangle' };
+        el.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i><span>${esc(msg)}</span>`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2500);
+    }
+
+    function tick() {
+        dom.clock.textContent = new Date().toLocaleString('en-IN', {
+            weekday: 'short', day: '2-digit', month: 'short',
+            hour: '2-digit', minute: '2-digit'
         });
-
-        console.log('Response status:', response.status);
-        
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error('Server error response:', errorText);
-            throw new Error(`Server error: ${response.status} - ${errorText}`);
-        }
-
-        const data = await response.json();
-        console.log('Success response:', data);
-
-        if (data.success) {
-            showToast('Transaction completed successfully!', 'success');
-            document.getElementById('printBtn').style.display = 'block';
-            window.lastBillData = data;
-            
-            // Reset transaction
-            window.transactionItems = [];
-            updateTransactionTable();
-            updateSummary();
-            
-            // Clear form
-            document.getElementById('customerName').value = '';
-            document.getElementById('customerPhone').value = '';
-            document.getElementById('paymentAmount').value = '0.00';
-            document.getElementById('transactionNotes').value = '';
-            
-        } else {
-            showToast(data.message || 'Error processing transaction', 'error');
-        }
-    } catch (error) {
-        console.error('Error finalizing transaction:', error);
-        showToast('Error: ' + error.message, 'error');
     }
-}
+    setInterval(tick, 30000); tick();
 
-// ===== SEARCH FUNCTIONS =====
-// ===== SEARCH FUNCTIONS =====
-async function searchProducts(searchTerm) {
-    try {
-        const response = await fetch(`/bills/api/products?search=${encodeURIComponent(searchTerm)}`);
-        const data = await response.json();
-
-        const searchResults = document.getElementById('searchResults');
-        
-        if (data.success && data.products.length > 0) {
-            let html = '';
-            data.products.forEach(product => {
-                html += `
-                    <div class="search-result-item p-2 border-bottom" 
-                         onclick="addProductToTransaction({
-                             id: '${product.id}', // FIXED: Pass as string
-                             name: '${escapeHtml(product.name)}',
-                             price: ${product.price || product.selling_price || 0},
-                             sku: '${escapeHtml(product.sku)}',
-                             stock: ${product.stock || product.quantity || 0},
-                             brand: '${escapeHtml(product.brand || '')}',
-                             type: 'sale'
-                         })">
-                        <div class="fw-bold">${escapeHtml(product.name)}</div>
-                        <small class="text-muted">SKU: ${escapeHtml(product.sku)} | Brand: ${escapeHtml(product.brand || 'N/A')}</small>
-                        <div class="d-flex justify-content-between mt-1">
-                            <span>${window.shop.currency}${product.price || product.selling_price || 0}</span>
-                            <span class="badge ${(product.stock || product.quantity) > 10 ? 'bg-success' : (product.stock || product.quantity) > 0 ? 'bg-warning' : 'bg-danger'}">
-                                Stock: ${product.stock || product.quantity || 0}
-                            </span>
-                        </div>
-                    </div>
-                `;
-            });
-            searchResults.innerHTML = html;
-            searchResults.style.display = 'block';
-        } else {
-            searchResults.innerHTML = '<div class="p-2 text-muted">No products found</div>';
-            searchResults.style.display = 'block';
+    (function initCategories() {
+        const frag = document.createDocumentFragment();
+        for (const c of CATEGORIES) {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            frag.appendChild(opt);
         }
-    } catch (error) {
-        console.error('Error searching products:', error);
-        showToast('Error searching products', 'error');
-    }
-}
+        dom.category.appendChild(frag);
+    })();
 
+    // ============================================================
+    // BILL LOOKUP (for return from a previous bill)
+    // ============================================================
+    async function lookupBill() {
+        const billNumber = dom.billNumberInput.value.trim();
+        if (!billNumber) return toast('Enter a bill number', 'danger');
 
-async function searchCustomerBills(name, phone) {
-    try {
-        const params = new URLSearchParams();
-        if (name) params.append('name', name);
-        if (phone) params.append('phone', phone);
-
-        const response = await fetch(`/bills/api/customer-bills?${params}`);
-        const data = await response.json();
-
-        const customerBillsSection = document.getElementById('customerBillsSection');
-        const customerBillsList = document.getElementById('customerBillsList');
-
-        if (data.success && data.bills.length > 0) {
-            let html = '<div class="list-group">';
-            data.bills.forEach(bill => {
-                html += `
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <h6 class="mb-1">Bill #${bill.bill_number}</h6>
-                                <small class="text-muted">Date: ${new Date(bill.created_at).toLocaleDateString()}</small>
-                            </div>
-                            <div class="text-end">
-                                <div class="fw-bold">${window.shop.currency}${bill.total_amount}</div>
-                                <small class="badge bg-secondary">${bill.item_count} items</small>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            html += '</div>';
-            customerBillsList.innerHTML = html;
-            customerBillsSection.style.display = 'block';
-        } else {
-            customerBillsList.innerHTML = '<p class="text-muted">No previous bills found</p>';
-            customerBillsSection.style.display = 'block';
-        }
-    } catch (error) {
-        console.error('Error searching customer bills:', error);
-        showToast('Error searching customer bills', 'error');
-    }
-}
-
-
-// ===== ENHANCED SEARCH FUNCTIONS =====
-
-// Enhanced product search for return without bill reference
-async function searchProductsForReturn(searchTerm) {
-    try {
-        const response = await fetch(`/bills/api/products?search=${encodeURIComponent(searchTerm)}`);
-        const data = await response.json();
-
-        const returnProductsList = document.getElementById('returnProductsList');
-        
-        if (data.success && data.products.length > 0) {
-            let html = '';
-            data.products.forEach(product => {
-                html += `
-                    <tr>
-                        <td>
-                            <div class="fw-bold">${escapeHtml(product.name)}</div>
-                            <small class="text-muted">
-                                SKU: ${escapeHtml(product.sku)} | 
-                                Brand: ${escapeHtml(product.brand || 'N/A')}
-                            </small>
-                        </td>
-                        <td>${window.shop.currency}${product.price}</td>
-                        <td>
-                            <span class="badge ${product.stock > 10 ? 'bg-success' : product.stock > 0 ? 'bg-warning' : 'bg-danger'}">
-                                ${product.stock}
-                            </span>
-                        </td>
-                        <td>
-                            <input type="number" class="form-control form-control-sm quick-return-quantity" 
-                                   value="1" min="1" max="${product.stock}" 
-                                   data-product-id="${product.id}">
-                        </td>
-                        <td>
-                            <button class="btn btn-sm btn-warning add-quick-return" 
-                                    data-product-id="${product.id}"
-                                    data-product-name="${escapeHtml(product.name)}"
-                                    data-product-price="${product.price}"
-                                    data-product-sku="${escapeHtml(product.sku)}">
-                                <i class="fas fa-undo"></i> Add
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            });
-            returnProductsList.innerHTML = html;
-
-            document.querySelectorAll('.add-quick-return').forEach(button => {
-                button.addEventListener('click', function () {
-                    const productId = this.getAttribute('data-product-id');
-                    const productName = this.getAttribute('data-product-name');
-                    const productPrice = parseFloat(this.getAttribute('data-product-price'));
-                    const productSku = this.getAttribute('data-product-sku');
-                    const quantityInput = document.querySelector(`.quick-return-quantity[data-product-id="${productId}"]`);
-                    const quantity = parseInt(quantityInput.value) || 1;
-
-                    addProductToTransaction({
-                        id: productId,
-                        name: productName,
-                        price: productPrice,
-                        sku: productSku,
-                        type: 'return',
-                        quantity: quantity
-                    });
-
-                    showToast('Return item added to transaction', 'success');
-                });
-            });
-        } else {
-            returnProductsList.innerHTML = `
-                <tr>
-                    <td colspan="5" class="text-center text-muted py-3">
-                        <i class="fas fa-search fa-2x mb-2 d-block"></i>
-                        No products found matching "${searchTerm}"
-                    </td>
-                </tr>
-            `;
-        }
-    } catch (error) {
-        console.error('Error searching products for return:', error);
-        showToast('Error searching products', 'error');
-    }
-}
-
-// Enhanced customer bill search with suggestions
-
-async function searchCustomerBillsForReturn(searchTerm) {
-    try {
-        const response = await fetch(`/bills/api/customer-bills?search=${encodeURIComponent(searchTerm)}`);
-        const data = await response.json();
-
-        const customerBillsResults = document.getElementById('customerBillsResults');
-        const customerBillsListReturn = document.getElementById('customerBillsListReturn');
-
-        if (data.success && data.bills.length > 0) {
-            let html = `
-                <div class="alert alert-info mb-2">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Found ${data.bills.length} bill(s) matching "${searchTerm}"
-                </div>
-                <div class="list-group">
-            `;
-            
-            data.bills.forEach(bill => {
-                const billDate = new Date(bill.created_at).toLocaleDateString();
-                const billTime = new Date(bill.created_at).toLocaleTimeString();
-                
-                html += `
-                    <a href="#" class="list-group-item list-group-item-action select-bill-for-return" 
-                       data-bill-id="${bill.bill_id_str}">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div class="flex-grow-1">
-                                <h6 class="mb-1">
-                                    <i class="fas fa-receipt me-2 text-primary"></i>
-                                    Bill #${bill.bill_number}
-                                </h6>
-                                <div class="small text-muted mb-2">
-                                    <div><i class="fas fa-user me-1"></i> ${bill.customer_name}</div>
-                                    <div><i class="fas fa-phone me-1"></i> ${bill.customer_phone || 'No phone'}</div>
-                                    <div><i class="fas fa-calendar me-1"></i> ${billDate} at ${billTime}</div>
-                                </div>
-                            </div>
-                            <div class="text-end ms-3">
-                                <div class="fw-bold text-success">${window.shop.currency}${parseFloat(bill.total_amount).toFixed(2)}</div>
-                                <small class="badge bg-primary">${bill.item_count} items</small>
-                                <div class="small text-muted mt-1">${bill.payment_method}</div>
-                            </div>
-                        </div>
-                    </a>
-                `;
-            });
-            html += '</div>';
-            customerBillsListReturn.innerHTML = html;
-            customerBillsResults.style.display = 'block';
-
-            document.querySelectorAll('.select-bill-for-return').forEach(item => {
-                item.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    const billId = this.getAttribute('data-bill-id');
-                    loadBillItemsForReturn(billId);
-                });
-            });
-        } else {
-            customerBillsListReturn.innerHTML = `
-                <div class="alert alert-warning">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    No bills found matching "${searchTerm}"
-                </div>
-                <div class="text-center text-muted">
-                    <i class="fas fa-search fa-2x mb-2 d-block"></i>
-                    Try searching by customer name, phone number, or bill number (e.g., INV-2026-3155)
-                </div>
-            `;
-            customerBillsResults.style.display = 'block';
-        }
-    } catch (error) {
-        console.error('Error searching customer bills for return:', error);
-        showToast('Error searching customer bills', 'error');
-    }
-}
-
-// Enhanced bill search with auto-suggestions
-function setupEnhancedSearch() {
-    const customerSearch = document.getElementById('customerSearch');
-    const returnProductSearch = document.getElementById('returnProductSearch');
-    
-    // Customer search with debouncing
-    if (customerSearch) {
-        let customerSearchTimeout;
-        customerSearch.addEventListener('input', function(e) {
-            clearTimeout(customerSearchTimeout);
-            const searchTerm = e.target.value.trim();
-            
-            if (searchTerm.length < 2) {
-                document.getElementById('customerBillsResults').style.display = 'none';
+        try {
+            const r = await fetch(`/bills/lookup/${encodeURIComponent(billNumber)}`);
+            const j = await r.json();
+            if (!j.success) {
+                toast(j.message || 'Bill not found', 'danger');
+                dom.billInfoWrap.style.display = 'none';
                 return;
             }
-            
-            customerSearchTimeout = setTimeout(() => {
-                searchCustomerBillsForReturn(searchTerm);
-            }, 500);
-        });
-    }
-    
-    // Product search with debouncing for return without bill
-    if (returnProductSearch) {
-        let productSearchTimeout;
-        returnProductSearch.addEventListener('input', function(e) {
-            clearTimeout(productSearchTimeout);
-            const searchTerm = e.target.value.trim();
-            
-            if (searchTerm.length < 2) {
-                return;
-            }
-            
-            productSearchTimeout = setTimeout(() => {
-                searchProductsForReturn(searchTerm);
-            }, 500);
-        });
-    }
-}
 
-// Add this to your DOMContentLoaded function
+            state.foundBill = j.bill;
+            state.foundBillItems = j.bill.items || [];
 
-async function loadBillItemsForReturn(billId) {
-    try {
-        const response = await fetch(`/bills/${billId}/items`);
-        const data = await response.json();
-
-        if (data.success) {
-            window.selectedBillForReturn = data.bill;
-            const billItemsListReturn = document.getElementById('billItemsListReturn');
-            
-            let html = `
-                <div class="alert alert-success mb-3">
-                    <h6 class="mb-1"><i class="fas fa-receipt me-2"></i>Bill #${data.bill.bill_number}</h6>
-                    <small class="text-muted">
-                        Customer: ${data.bill.customer_name} | 
-                        Date: ${new Date(data.bill.created_at).toLocaleDateString()} |
-                        Total: ${window.shop.currency}${data.bill.total_amount}
-                    </small>
-                </div>
-                <div class="list-group">
-            `;
-            
-            data.bill.items.forEach(item => {
-                const maxReturnQty = item.quantity;
-                const itemTotal = item.unit_price * item.quantity;
-                
-                html += `
-                    <div class="bill-item-card">
-                        <div class="form-check">
-                            <input class="form-check-input return-item-checkbox" 
-                                   type="checkbox" 
-                                   value="${item.id}"
-                                   data-product-id="${item.product_id}"
-                                   data-product-name="${escapeHtml(item.product_name)}"
-                                   data-unit-price="${item.unit_price}"
-                                   data-max-qty="${maxReturnQty}">
-                            <label class="form-check-label w-100">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div class="flex-grow-1">
-                                        <h6 class="mb-1">${escapeHtml(item.product_name)}</h6>
-                                        <small class="text-muted">
-                                            SKU: ${item.sku || 'N/A'} | 
-                                            Purchased: ${item.quantity} @ ${window.shop.currency}${item.unit_price} |
-                                            Total: ${window.shop.currency}${itemTotal.toFixed(2)}
-                                        </small>
-                                    </div>
-                                    <div class="text-end ms-3">
-                                        <div class="fw-bold text-success">${window.shop.currency}${itemTotal.toFixed(2)}</div>
-                                        <small class="badge bg-info">Max: ${maxReturnQty}</small>
-                                    </div>
-                                </div>
-                            </label>
-                        </div>
-                        <div class="return-quantity-control mt-2" style="display: none;">
-                            <div class="row align-items-center">
-                                <div class="col">
-                                    <label class="form-label mb-1">Return Quantity (Max: ${maxReturnQty})</label>
-                                    <input type="number" class="form-control return-quantity" 
-                                           value="1" min="1" max="${maxReturnQty}" 
-                                           data-item-id="${item.id}">
-                                </div>
-                                <div class="col-auto">
-                                    <small class="text-muted">
-                                        Refund: <span class="fw-bold" id="refund-amount-${item.id}">${window.shop.currency}${item.unit_price}</span>
-                                    </small>
-                                </div>
-                            </div>
+            const billItemsHtml = state.foundBillItems.map((it, idx) => `
+                <div class="bill-item-row ${it.type === 'return' ? 'already-returned' : ''}">
+                    <div class="ri-main">
+                        <div class="ri-name">${esc(it.product_name || 'Product')}</div>
+                        <div class="ri-meta">
+                            Bought: ${it.quantity} × ${CURRENCY} ${fmt(it.unit_price)}
+                            ${it.type === 'return' ? ' <span style="color:var(--warning);font-weight:600;">(already returned)</span>' : ''}
                         </div>
                     </div>
-                `;
-            });
-            html += '</div>';
-            billItemsListReturn.innerHTML = html;
+                    <div class="ri-price">${CURRENCY} ${fmt(it.total_price)}</div>
+                    <button class="ri-btn return" data-add-from-bill="${idx}" ${it.type === 'return' ? 'disabled' : ''}>
+                        <i class="fas fa-undo"></i> Return
+                    </button>
+                </div>
+            `).join('');
 
-            document.getElementById('billItemsSection').style.display = 'block';
-            document.getElementById('addSelectedReturnsBtn').style.display = 'block';
+            dom.billInfoWrap.innerHTML = `
+                <div class="bill-info-card">
+                    <div class="cc-head">
+                        <span class="cc-name"><i class="fas fa-receipt me-1"></i>${esc(j.bill.bill_number)}</span>
+                        <span class="cc-badge">${new Date(j.bill.created_at).toLocaleDateString('en-IN')}</span>
+                    </div>
+                    <div class="cc-row"><span>Customer</span><strong>${esc(j.bill.customer_name || 'Walk-in')}</strong></div>
+                    <div class="cc-row"><span>Total</span><strong>${CURRENCY} ${fmt(j.bill.total_amount)}</strong></div>
+                    <div class="cc-row"><span>Items</span><strong>${state.foundBillItems.length}</strong></div>
+                </div>
+                <p class="text-muted" style="font-size:0.75rem; margin:8px 0;">
+                    Click <strong>Return</strong> to add to this bill's return list:
+                </p>
+                <div>${billItemsHtml}</div>
+            `;
+            dom.billInfoWrap.style.display = 'block';
 
-            // Add quantity change listeners for real-time refund calculation
-            document.querySelectorAll('.return-quantity').forEach(input => {
-                input.addEventListener('input', function() {
-                    const itemId = this.getAttribute('data-item-id');
-                    const unitPrice = parseFloat(document.querySelector(`.return-item-checkbox[value="${itemId}"]`).getAttribute('data-unit-price'));
-                    const quantity = parseInt(this.value) || 0;
-                    const refundAmount = unitPrice * quantity;
-                    document.getElementById(`refund-amount-${itemId}`).textContent = `${window.shop.currency}${refundAmount.toFixed(2)}`;
+            dom.billInfoWrap.querySelectorAll('[data-add-from-bill]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (btn.disabled) return;
+                    addFromBillToReturn(parseInt(btn.dataset.addFromBill));
                 });
             });
-
-            document.querySelectorAll('.return-item-checkbox').forEach(checkbox => {
-                checkbox.addEventListener('change', function () {
-                    const quantityControl = this.closest('.bill-item-card').querySelector('.return-quantity-control');
-                    quantityControl.style.display = this.checked ? 'block' : 'none';
-                    
-                    // Initialize refund amount
-                    if (this.checked) {
-                        const itemId = this.value;
-                        const unitPrice = parseFloat(this.getAttribute('data-unit-price'));
-                        const quantityInput = document.querySelector(`.return-quantity[data-item-id="${itemId}"]`);
-                        const quantity = parseInt(quantityInput.value) || 1;
-                        const refundAmount = unitPrice * quantity;
-                        document.getElementById(`refund-amount-${itemId}`).textContent = `${window.shop.currency}${refundAmount.toFixed(2)}`;
-                    }
-                });
-            });
-
-            const addSelectedReturnsBtn = document.getElementById('addSelectedReturnsBtn');
-            addSelectedReturnsBtn.onclick = addSelectedReturnItems;
+        } catch (err) {
+            console.error(err);
+            toast('Failed to load bill', 'danger');
         }
-    } catch (error) {
-        console.error('Error loading bill items:', error);
-        showToast('Error loading bill items', 'error');
-    }
-}
-
-function addSelectedReturnItems() {
-    const selectedItems = document.querySelectorAll('.return-item-checkbox:checked');
-    
-    if (selectedItems.length === 0) {
-        showToast('Please select at least one item to return', 'error');
-        return;
     }
 
-    selectedItems.forEach(checkbox => {
-        const productId = checkbox.getAttribute('data-product-id');
-        const productName = checkbox.getAttribute('data-product-name');
-        const unitPrice = parseFloat(checkbox.getAttribute('data-unit-price'));
-        const maxQty = parseInt(checkbox.getAttribute('data-max-qty'));
-        const quantityInput = checkbox.closest('.bill-item-card').querySelector('.return-quantity');
-        const quantity = Math.min(parseInt(quantityInput.value) || 1, maxQty);
+    function addFromBillToReturn(idx) {
+        const it = state.foundBillItems[idx];
+        if (!it) return;
+        if (it.type === 'return') return toast('Already returned', 'warning');
 
-        addProductToTransaction({
-            id: productId,
-            name: productName,
-            price: unitPrice,
-            type: 'return',
-            quantity: quantity
-        });
+        const productId = it.product_id;
+        const qty = Number(it.quantity);
+        const price = Number(it.unit_price);
+
+        const existing = state.cart.find(c => c.productId === productId && c.type === 'return');
+        if (existing) {
+            if (existing.quantity + 1 > qty) return toast(`Max return: ${qty}`, 'danger');
+            existing.quantity++;
+        } else {
+            state.cart.push({
+                productId,
+                name: it.product_name || 'Product',
+                price,
+                quantity: 1,
+                stock: qty,
+                discount: 0,
+                type: 'return'
+            });
+        }
+        renderCart();
+        updateTotals();
+        toast(`Added ${it.product_name} to return`, 'warning');
+    }
+
+    // ============================================================
+    // CRM — CUSTOMER LOOKUP
+    // ============================================================
+    let customerSearchTimer = null;
+
+    dom.customerPhone.addEventListener('input', (e) => {
+        const phone = e.target.value.trim();
+
+        if (state.selectedCustomer && state.selectedCustomer.phone !== phone) {
+            state.selectedCustomer = null;
+            dom.crmCustomerCard.style.display = 'none';
+            dom.crmSaveToggleWrap.style.display = 'none';
+        }
+
+        clearTimeout(customerSearchTimer);
+        if (phone.length < 3) { hideCrmDropdown(); return; }
+        customerSearchTimer = setTimeout(() => lookupCustomer(phone), 250);
     });
 
-    const modal = bootstrap.Modal.getInstance(document.getElementById('returnOptionsModal'));
-    modal.hide();
-    showToast('Return items added to transaction', 'success');
-}
-
-function resetReturnSections() {
-    document.getElementById('customerBillsResults').style.display = 'none';
-    document.getElementById('billItemsSection').style.display = 'none';
-    document.getElementById('addSelectedReturnsBtn').style.display = 'none';
-    window.selectedReturnItems = [];
-    window.selectedBillForReturn = null;
-}
-
-// ===== UTILITY FUNCTIONS =====
-function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-}
-
-function showToast(message, type = 'success') {
-    let toastContainer = document.querySelector('.custom-notification');
-    if (!toastContainer) {
-        toastContainer = document.createElement('div');
-        toastContainer.className = 'custom-notification';
-        document.body.appendChild(toastContainer);
-    }
-
-    const toastId = 'toast-' + Date.now();
-    const toastHtml = `
-        <div id="${toastId}" class="alert alert-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'warning'} alert-dismissible fade show">
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    `;
-
-    toastContainer.innerHTML = toastHtml;
-
-    setTimeout(() => {
-        const toast = document.getElementById(toastId);
-        if (toast) {
-            toast.remove();
+    dom.customerPhone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const first = dom.crmDropdown.querySelector('.crm-option');
+            if (first && dom.crmDropdown.style.display !== 'none') first.click();
         }
-    }, 3000);
-}
+        if (e.key === 'Escape') hideCrmDropdown();
+    });
 
-function escapeHtml(unsafe) {
-    if (!unsafe) return '';
-    return unsafe
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.customer-field')) hideCrmDropdown();
+    });
 
-// ===== PRINT FUNCTION =====
-function printReceipt() {
-    if (!window.lastBillData) {
-        showToast('No transaction data available for printing', 'error');
-        return;
+    async function lookupCustomer(phone) {
+        if (state.lookupAbort) { try { state.lookupAbort.abort(); } catch (_) {} }
+        state.lookupAbort = new AbortController();
+
+        try {
+            const r = await fetch(`/bills/api/customers/lookup?phone=${encodeURIComponent(phone)}`, {
+                signal: state.lookupAbort.signal
+            });
+            const j = await r.json();
+            if (!j.success) return;
+            state.lookupResults = j.customers || [];
+            showCrmDropdown(state.lookupResults, phone);
+        } catch (err) {
+            if (err.name !== 'AbortError') console.error('Lookup failed:', err);
+        }
     }
 
-    const receiptTemplate = document.getElementById('receiptTemplate');
-    const bill = window.lastBillData.billDetails;
-    const items = window.lastBillData.billItems;
+    function showCrmDropdown(customers, phone) {
+        const frag = document.createDocumentFragment();
 
-    let receiptHtml = `
-        <div style="font-family: 'Courier New', monospace; max-width: 300px; margin: 0 auto; padding: 20px;">
-            <div style="text-align: center; margin-bottom: 20px;">
-                <h2 style="margin: 0; font-size: 24px;">${window.shop.name}</h2>
-                <p style="margin: 5px 0; font-size: 14px;">Thank you for your business!</p>
-            </div>
-            
-            <div style="border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px;">
-                <div style="display: flex; justify-content: between;">
-                    <span>Bill #:</span>
-                    <span>${bill.bill_number}</span>
+        for (const c of customers) {
+            const initials = (c.name || '?').trim().charAt(0).toUpperCase();
+            const el = document.createElement('div');
+            el.className = 'crm-option';
+            el.dataset.customerId = c.id;
+            el.innerHTML = `
+                <div class="co-avatar">${esc(initials)}</div>
+                <div class="co-main">
+                    <div class="co-name">${esc(c.name || 'Unnamed')}</div>
+                    <div class="co-meta">${esc(c.phone || '')}${c.total_bills ? ` • ${c.total_bills} bills` : ''}</div>
                 </div>
-                <div style="display: flex; justify-content: between;">
-                    <span>Date:</span>
-                    <span>${new Date(bill.created_at).toLocaleString()}</span>
-                </div>
-                <div style="display: flex; justify-content: between;">
-                    <span>Customer:</span>
-                    <span>${bill.customer_name}</span>
-                </div>
-            </div>
+                ${c.discount > 0 ? `<span class="co-badge">${c.discount}% off</span>` : ''}
+            `;
+            frag.appendChild(el);
+        }
 
-            <div style="margin: 15px 0;">
-                ${items.map(item => `
-                    <div style="display: flex; justify-content: between; margin-bottom: 8px;">
-                        <div style="flex: 2;">
-                            <div>${item.product_name}</div>
-                            <small>${item.quantity} x ${window.shop.currency}${item.unit_price}</small>
-                        </div>
-                        <div style="flex: 1; text-align: right;">
-                            ${window.shop.currency}${item.total_price.toFixed(2)}
-                        </div>
+        const exactMatch = customers.some(c => (c.phone || '') === phone);
+        if (!exactMatch && phone) {
+            const el = document.createElement('div');
+            el.className = 'crm-option create-new';
+            el.dataset.create = '1';
+            el.innerHTML = `
+                <div class="co-avatar"><i class="fas fa-plus"></i></div>
+                <div class="co-main">
+                    <div class="co-name">Add new customer</div>
+                    <div class="co-meta">${esc(phone)}</div>
+                </div>
+                <span class="co-badge">NEW</span>
+            `;
+            frag.appendChild(el);
+        }
+
+        if (!frag.childNodes.length) { hideCrmDropdown(); return; }
+        dom.crmDropdown.replaceChildren(frag);
+        dom.crmDropdown.style.display = 'block';
+    }
+
+    function hideCrmDropdown() {
+        dom.crmDropdown.style.display = 'none';
+        dom.crmDropdown.replaceChildren();
+    }
+
+    dom.crmDropdown.addEventListener('click', (e) => {
+        const opt = e.target.closest('.crm-option');
+        if (!opt) return;
+
+        if (opt.dataset.create === '1') {
+            hideCrmDropdown();
+            state.selectedCustomer = null;
+            dom.crmSaveToggleWrap.style.display = 'flex';
+            dom.crmSaveCustomer.checked = true;
+            dom.customerName.focus();
+            return;
+        }
+
+        const c = state.lookupResults.find(x => x.id === opt.dataset.customerId);
+        if (c) selectCustomer(c);
+    });
+
+    function selectCustomer(c) {
+        state.selectedCustomer = c;
+        dom.customerPhone.value = c.phone || '';
+        dom.customerName.value = c.name || '';
+        hideCrmDropdown();
+        dom.crmSaveToggleWrap.style.display = 'none';
+        renderCustomerCard(c);
+
+        if (c.discount && Number(c.discount) > 0) {
+            const subtotal = state.cart.reduce((s, i) => s + i.price * i.quantity, 0);
+            const autoDiscount = (subtotal * Number(c.discount)) / 100;
+            if (autoDiscount > 0) {
+                dom.discount.value = autoDiscount.toFixed(2);
+                updateTotals();
+                toast(`Applied ${c.discount}% discount`, 'info');
+            }
+        }
+    }
+
+    function renderCustomerCard(c) {
+        dom.crmCustomerCard.innerHTML = `
+            <div class="cc-head">
+                <span class="cc-name"><i class="fas fa-user-check me-1" style="color:var(--success)"></i>${esc(c.name || 'Customer')}</span>
+                <button class="cc-clear" onclick="clearCustomer()" title="Clear customer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="cc-row"><span>Phone</span><strong>${esc(c.phone || '—')}</strong></div>
+            <div class="cc-row"><span>Total spent</span><strong>${CURRENCY} ${fmt(c.total_spent)}</strong></div>
+            <div class="cc-row"><span>Bills</span><strong>${c.total_bills || 0}</strong></div>
+        `;
+        dom.crmCustomerCard.style.display = 'block';
+    }
+
+    window.clearCustomer = function () {
+        state.selectedCustomer = null;
+        dom.crmCustomerCard.style.display = 'none';
+        dom.crmSaveToggleWrap.style.display = 'none';
+        dom.customerPhone.value = '';
+        dom.customerName.value = '';
+        dom.customerPhone.focus();
+    };
+
+    // ============================================================
+    // SEARCH
+    // ============================================================
+    let searchTimer = null;
+
+    dom.search.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const now = Date.now();
+        if (now - state.lastKeyTime < 30 && val.length > 0) {
+            state.barcodeBuffer += val.slice(-1);
+        } else {
+            state.barcodeBuffer = val.length > 0 ? val.slice(-1) : '';
+        }
+        state.lastKeyTime = now;
+        state.query = val.trim();
+
+        const looksLikeBarcode = /^\d{6,}$/.test(state.query) || /^[A-Z0-9\-]{6,}$/.test(state.query.toUpperCase());
+        dom.modeBadge.textContent = looksLikeBarcode ? 'BARCODE' : 'SCAN / TYPE';
+        dom.modeBadge.style.background = looksLikeBarcode ? 'var(--info)' : 'var(--shop-primary)';
+
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(doSearch, 120);
+    });
+
+    dom.search.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (state.results.length > 0) {
+                const q = state.query.toLowerCase();
+                const exact = state.results.find(r =>
+                    (r.barcode && r.barcode.toLowerCase() === q) ||
+                    (r.sku && r.sku.toLowerCase() === q)
+                );
+                addToCart((exact || state.results[0]).id, 'sale');
+                dom.search.value = '';
+                state.query = '';
+                closeResultsDropdown();
+                dom.search.focus();
+            }
+        }
+        if (e.key === 'Escape') {
+            dom.search.value = '';
+            state.query = '';
+            closeResultsDropdown();
+            dom.search.focus();
+        }
+    });
+
+    dom.category.addEventListener('change', (e) => {
+        state.category = e.target.value;
+        doSearch();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-card')) closeResultsDropdown();
+    });
+
+    function closeResultsDropdown() {
+        dom.resultsDropdown.classList.remove('open');
+    }
+
+    async function doSearch() {
+        const q = state.query;
+        const cat = state.category;
+        if (!q && !cat) {
+            closeResultsDropdown();
+            state.results = [];
+            return;
+        }
+        dom.resultsLabel.textContent = 'Searching...';
+        dom.resultsCount.textContent = '';
+        dom.resultsDropdown.classList.add('open');
+        try {
+            const r = await fetch('/bills/api/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ q, category: cat })
+            });
+            const j = await r.json();
+            if (!j.success) throw new Error(j.message);
+            state.results = j.products || [];
+            cacheProducts(state.results);
+            renderResults();
+        } catch (err) {
+            dom.resultsLabel.textContent = 'Search failed';
+            dom.resultsCount.textContent = '';
+        }
+    }
+
+    function renderResults() {
+        const list = state.results;
+        dom.resultsLabel.textContent = state.query
+            ? `Results for "${state.query}"`
+            : `Category: ${state.category}`;
+        dom.resultsCount.textContent = `${list.length} found`;
+
+        if (!list.length) {
+            dom.resultsList.innerHTML = `<div class="empty-results"><i class="fas fa-box-open"></i>No products found</div>`;
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (const p of list) {
+            const qty = Number(p.quantity);
+            const out = qty <= 0;
+            const low = qty > 0 && qty <= 5;
+
+            const el = document.createElement('div');
+            el.className = 'result-item';
+            el.dataset.id = p.id;
+            el.innerHTML = `
+                <div class="ri-main">
+                    <div class="ri-name">${esc(p.name)}</div>
+                    <div class="ri-meta">
+                        ${esc(p.sku || 'N/A')}
+                        ${p.barcode ? ' • ' + esc(p.barcode) : ''}
+                        ${p.brand ? ' • ' + esc(p.brand) : ''}
+                        ${p.category ? ' • ' + esc(p.category) : ''}
                     </div>
-                `).join('')}
+                </div>
+                <div>
+                    <div class="ri-price">${CURRENCY} ${fmt(p.selling_price)}</div>
+                    <div class="ri-stock${out ? ' out' : low ? ' low' : ''}">
+                        ${out ? 'Out of stock' : 'Stock: ' + qty}
+                    </div>
+                </div>
+                <div class="ri-buttons">
+                    <button class="ri-btn sale" data-add-sale="${p.id}" ${out ? 'disabled' : ''}>
+                        <i class="fas fa-plus"></i> Sale
+                    </button>
+                    <button class="ri-btn return" data-add-return="${p.id}">
+                        <i class="fas fa-undo"></i> Return
+                    </button>
+                </div>
+            `;
+            frag.appendChild(el);
+        }
+        dom.resultsList.replaceChildren(frag);
+    }
+
+    dom.resultsList.addEventListener('click', (e) => {
+        const saleBtn = e.target.closest('[data-add-sale]');
+        if (saleBtn) {
+            e.stopPropagation();
+            addToCart(saleBtn.dataset.addSale, 'sale');
+            dom.search.focus();
+            return;
+        }
+        const returnBtn = e.target.closest('[data-add-return]');
+        if (returnBtn) {
+            e.stopPropagation();
+            addToCart(returnBtn.dataset.addReturn, 'return');
+            dom.search.focus();
+            return;
+        }
+        const item = e.target.closest('.result-item');
+        if (item) {
+            addToCart(item.dataset.id, 'sale');
+            dom.search.focus();
+        }
+    });
+
+    // ============================================================
+    // CART
+    // ============================================================
+    function cacheProducts(list) {
+        for (const p of (list || [])) productCache.set(p.id, p);
+    }
+
+    function findProduct(productId) {
+        return productCache.get(productId) || state.results.find(x => x.id === productId) || null;
+    }
+
+    function addToCart(productId, type = 'sale') {
+        const p = findProduct(productId);
+        if (!p) return toast('Product not found — search again', 'danger');
+
+        // Stock check for sale; returns don't need stock
+        if (type === 'sale' && Number(p.quantity) <= 0) return toast('Out of stock', 'danger');
+
+        const existing = state.cart.find(i => i.productId === productId && i.type === type);
+        if (existing) {
+            if (type === 'sale' && existing.quantity + 1 > Number(p.quantity)) {
+                return toast(`Only ${p.quantity} in stock`, 'danger');
+            }
+            existing.quantity++;
+        } else {
+            state.cart.push({
+                productId: p.id,
+                name: p.name,
+                price: Number(p.selling_price),
+                quantity: 1,
+                stock: type === 'sale' ? Number(p.quantity) : 999999,
+                discount: 0,
+                type
+            });
+        }
+
+        renderCart();
+        updateTotals();
+    }
+
+    function changeQty(productId, delta) {
+        // Find first matching item (both sale/return share same id but we find by id)
+        const item = state.cart.find(i => i.productId === productId);
+        if (!item) return;
+        const next = item.quantity + delta;
+        if (next <= 0) {
+            state.cart = state.cart.filter(i => i.productId !== productId);
+        } else if (item.type === 'sale' && next > item.stock) {
+            return toast(`Only ${item.stock} in stock`, 'danger');
+        } else {
+            item.quantity = next;
+        }
+        renderCart(); updateTotals();
+    }
+
+    function setQty(productId, val) {
+        const item = state.cart.find(i => i.productId === productId);
+        if (!item) return;
+        const n = parseFloat(val);
+        if (isNaN(n) || n <= 0) state.cart = state.cart.filter(i => i.productId !== productId);
+        else if (item.type === 'sale' && n > item.stock) { toast(`Only ${item.stock} in stock`, 'danger'); return renderCart(); }
+        else item.quantity = n;
+        renderCart(); updateTotals();
+    }
+
+    function setPrice(productId, val) {
+        const item = state.cart.find(i => i.productId === productId);
+        if (!item) return;
+        const n = parseFloat(val);
+        if (isNaN(n) || n < 0) return;
+        item.price = n;
+        renderCart(); updateTotals();
+    }
+
+    function setItemType(productId, newType) {
+        const item = state.cart.find(i => i.productId === productId);
+        if (!item) return;
+        if (item.type === newType) return;
+
+        // Check if other items with same id exist to avoid duplicates
+        const other = state.cart.find(i => i.productId === productId && i.type === newType);
+        if (other) {
+            other.quantity += item.quantity;
+            state.cart = state.cart.filter(i => i !== item);
+        } else {
+            item.type = newType;
+            item.stock = newType === 'sale' ? Number((findProduct(productId) || {}).quantity || item.quantity) : 999999;
+            if (newType === 'sale' && item.quantity > item.stock) {
+                item.quantity = item.stock;
+                toast('Adjusted qty to available stock', 'info');
+            }
+        }
+        renderCart();
+        updateTotals();
+    }
+
+    function removeItem(productId) {
+        state.cart = state.cart.filter(i => i.productId !== productId);
+        renderCart(); updateTotals();
+    }
+
+    function clearCart() {
+        if (!state.cart.length) return;
+        state.cart = []; renderCart(); updateTotals();
+    }
+
+    function renderCart() {
+        dom.cartCount.textContent = state.cart.length;
+        if (!state.cart.length) {
+            dom.cartBody.innerHTML = `<div class="cart-empty">
+                <i class="fas fa-shopping-basket"></i>
+                Cart is empty — search a product to begin
+            </div>`;
+            return;
+        }
+        const frag = document.createDocumentFragment();
+        state.cart.forEach((item, idx) => {
+            const isReturn = item.type === 'return';
+            const el = document.createElement('div');
+            el.className = 'cart-item' + (isReturn ? ' return-row' : '');
+            el.dataset.id = item.productId;
+
+            const lineTotal = item.price * item.quantity;
+            const totalDisplay = isReturn
+                ? `<div class="ci-total negative">−${CURRENCY} ${fmt(lineTotal)}</div>`
+                : `<div class="ci-total">${CURRENCY} ${fmt(lineTotal)}</div>`;
+
+            el.innerHTML = `
+                <div class="ci-index${isReturn ? ' return' : ''}">${idx + 1}</div>
+                <div class="ci-main">
+                    <div class="ci-name">${esc(item.name)}</div>
+                    <div class="ci-price">${CURRENCY} ${fmt(item.price)} × ${item.quantity}</div>
+                </div>
+                <div class="qty-group">
+                    <button data-action="dec">−</button>
+                    <input type="number" value="${item.quantity}" min="0.001" step="0.001" data-action="qty">
+                    <button data-action="inc">+</button>
+                </div>
+                <div class="ci-type-toggle">
+                    <button data-action="type" data-type="sale" class="${!isReturn ? 'active sale' : ''}">Sale</button>
+                    <button data-action="type" data-type="return" class="${isReturn ? 'active return' : ''}">Return</button>
+                </div>
+                <input type="number" step="0.01" class="ci-price-edit" value="${item.price.toFixed(2)}" data-action="price" min="0" title="Edit price">
+                ${totalDisplay}
+                <button class="ci-remove" data-action="remove" title="Remove">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            frag.appendChild(el);
+        });
+        dom.cartBody.replaceChildren(frag);
+    }
+
+    dom.cartBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const itemEl = btn.closest('.cart-item');
+        if (!itemEl) return;
+        const id = itemEl.dataset.id;
+        const action = btn.dataset.action;
+
+        if (action === 'dec') changeQty(id, -1);
+        else if (action === 'inc') changeQty(id, 1);
+        else if (action === 'remove') removeItem(id);
+        else if (action === 'type') setItemType(id, btn.dataset.type);
+    });
+
+    dom.cartBody.addEventListener('change', (e) => {
+        const input = e.target.closest('[data-action="qty"], [data-action="price"]');
+        if (!input) return;
+        const itemEl = input.closest('.cart-item');
+        if (!itemEl) return;
+        if (input.dataset.action === 'qty') setQty(itemEl.dataset.id, input.value);
+        else if (input.dataset.action === 'price') setPrice(itemEl.dataset.id, input.value);
+    });
+
+    // ============================================================
+    // TOTALS
+    // ============================================================
+    function updateTotals() {
+        const salesTotal = state.cart.filter(i => i.type !== 'return').reduce((s, i) => s + i.price * i.quantity, 0);
+        const returnsTotal = state.cart.filter(i => i.type === 'return').reduce((s, i) => s + i.price * i.quantity, 0);
+        const subtotal = salesTotal - returnsTotal;
+        const discount = parseFloat(dom.discount.value) || 0;
+        const tax = parseFloat(dom.tax.value) || 0;
+        const total = subtotal - discount + tax;
+        const paid = parseFloat(dom.paid.value) || 0;
+        const change = paid - total;
+
+        dom.tSubtotal.textContent = `${CURRENCY} ${fmt(subtotal)}`;
+        dom.tDiscount.textContent = `${CURRENCY} ${fmt(discount)}`;
+        dom.tTax.textContent = `${CURRENCY} ${fmt(tax)}`;
+        dom.tTotal.textContent = `${CURRENCY} ${fmt(total)}`;
+        dom.tTotal.classList.toggle('negative', total < 0);
+
+        const hasReturns = state.cart.some(i => i.type === 'return');
+        const hasSales = state.cart.some(i => i.type !== 'return');
+        const isMixed = hasReturns && hasSales;
+        const isPureReturn = hasReturns && !hasSales;
+
+        // Update labels dynamically
+        dom.paidLabel.textContent = isPureReturn ? 'Refund Amount' : 'Paid';
+        dom.changeLabel.textContent = isPureReturn ? 'Refund / Due' : 'Change / Due';
+        dom.checkoutLabel.textContent = isMixed ? 'Complete Sale + Return'
+            : isPureReturn ? 'Process Return' : 'Complete Sale';
+        dom.checkoutBtn.classList.toggle('mixed', isMixed);
+
+        dom.tChange.textContent = `${CURRENCY} ${fmt(Math.abs(change))} ${change >= 0 ? (isPureReturn ? '(refund)' : '(change)') : '(due)'}`;
+        dom.tChange.style.color = change >= 0 ? 'var(--success)' : 'var(--danger)';
+    }
+
+    dom.discount.addEventListener('input', updateTotals);
+    dom.tax.addEventListener('input', updateTotals);
+    dom.paid.addEventListener('input', updateTotals);
+
+    // ============================================================
+    // CHECKOUT
+    // ============================================================
+    async function checkout() {
+        if (state.busy) return;
+        if (!state.cart.length) return toast('No items', 'danger');
+
+        state.busy = true;
+        dom.checkoutBtn.disabled = true;
+        const originalLabel = dom.checkoutLabel.textContent;
+        dom.checkoutLabel.textContent = 'Processing...';
+
+        const phone = dom.customerPhone.value.trim();
+        const name = dom.customerName.value.trim();
+
+        const payload = {
+            customer_id: state.selectedCustomer ? state.selectedCustomer.id : null,
+            save_customer: !state.selectedCustomer && phone
+                ? (dom.crmSaveCustomer.checked || dom.crmSaveToggleWrap.style.display === 'none')
+                : false,
+            customer_name: name || 'Walk-in Customer',
+            customer_phone: phone,
+            payment_method: dom.method.value,
+            paid_amount: parseFloat(dom.paid.value) || 0,
+            discount: parseFloat(dom.discount.value) || 0,
+            tax_amount: parseFloat(dom.tax.value) || 0,
+            notes: state.foundBill ? `Return against ${state.foundBill.bill_number}` : '',
+            items: state.cart.map(i => ({
+                productId: i.productId,
+                name: i.name,
+                price: i.price,
+                quantity: i.quantity,
+                discount: i.discount || 0,
+                type: i.type
+            }))
+        };
+
+        try {
+            const r = await fetch('/bills', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const j = await r.json();
+            if (!j.success) throw new Error(j.message || 'Error');
+
+            const hasReturns = state.cart.some(i => i.type === 'return');
+            const hasSales = state.cart.some(i => i.type !== 'return');
+
+            let toastMsg;
+            if (hasReturns && hasSales) toastMsg = 'Sale + Return processed — ' + j.billNumber;
+            else if (hasReturns) toastMsg = 'Return processed — ' + j.billNumber;
+            else toastMsg = 'Sale completed — ' + j.billNumber;
+            toast(toastMsg, hasReturns ? 'warning' : 'success');
+
+            printReceipt(j.receipt);
+
+            // Reset
+            state.cart = [];
+            state.selectedCustomer = null;
+            renderCart();
+            updateTotals();
+            dom.discount.value = 0;
+            dom.tax.value = 0;
+            dom.paid.value = 0;
+            dom.customerName.value = '';
+            dom.customerPhone.value = '';
+            dom.crmCustomerCard.style.display = 'none';
+            dom.crmSaveToggleWrap.style.display = 'none';
+            dom.billInfoWrap.style.display = 'none';
+            state.foundBill = null;
+            state.foundBillItems = [];
+            dom.billNumberInput.value = '';
+
+            for (const item of payload.items) {
+                const cached = productCache.get(item.productId);
+                if (!cached) continue;
+                if (item.type === 'return') cached.quantity = Number(cached.quantity) + item.quantity;
+                else cached.quantity = Math.max(0, Number(cached.quantity) - item.quantity);
+            }
+
+            if (state.query || state.category) doSearch();
+            dom.search.focus();
+        } catch (e) {
+            toast(e.message || 'Error processing', 'danger');
+        } finally {
+            state.busy = false;
+            dom.checkoutBtn.disabled = false;
+            dom.checkoutLabel.textContent = originalLabel;
+        }
+    }
+
+    // ============================================================
+    // RECEIPT
+    // ============================================================
+    function buildReceiptHtml(r) {
+        const line = '--------------------------------';
+        const items = (r.items || []).map(i => `
+            <tr>
+                <td>${esc(i.name)}${i.type === 'return' ? ' (R)' : ''}</td>
+                <td style="text-align:center">${i.quantity}</td>
+                <td style="text-align:right">${fmt(i.unit_price)}</td>
+                <td style="text-align:right; ${i.type === 'return' ? 'color:#c00;' : ''}">${fmt(i.total_price)}</td>
+            </tr>`).join('');
+
+        return `
+            <div style="text-align:center;margin-bottom:8px;">
+                <div style="font-weight:bold;font-size:15px;">${esc(SHOP_NAME)}</div>
+                <div>${esc(r.bill_number)}</div>
+                <div>${new Date(r.created_at).toLocaleString('en-IN')}</div>
             </div>
+            <div>${line}</div>
+            <div>Customer: ${esc(r.customer_name || 'Walk-in')}</div>
+            ${r.customer_phone ? `<div>Phone: ${esc(r.customer_phone)}</div>` : ''}
+            <div>${line}</div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                <thead>
+                    <tr style="border-bottom:1px solid #000;">
+                        <th style="text-align:left">Item</th>
+                        <th style="text-align:center">Qty</th>
+                        <th style="text-align:right">Price</th>
+                        <th style="text-align:right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>${items}</tbody>
+            </table>
+            <div>${line}</div>
+            <table style="width:100%;font-size:12px;">
+                <tr><td>Subtotal</td><td style="text-align:right">${CURRENCY} ${fmt(r.subtotal)}</td></tr>
+                <tr><td>Discount</td><td style="text-align:right">${CURRENCY} ${fmt(r.discount)}</td></tr>
+                <tr><td>Tax</td><td style="text-align:right">${CURRENCY} ${fmt(r.tax)}</td></tr>
+                <tr style="font-weight:bold;font-size:14px;"><td>TOTAL</td><td style="text-align:right">${CURRENCY} ${fmt(r.total_amount)}</td></tr>
+                <tr><td>Paid (${esc((r.payment_method || 'cash').toUpperCase())})</td><td style="text-align:right">${CURRENCY} ${fmt(r.paid_amount)}</td></tr>
+                <tr><td>Due</td><td style="text-align:right">${CURRENCY} ${fmt(r.due_amount)}</td></tr>
+            </table>
+            <div>${line}</div>
+            <div style="text-align:center;margin-top:8px;">Thank you for your business!</div>
+        `;
+    }
 
-            <div style="border-top: 1px dashed #000; padding-top: 10px;">
-                <div style="display: flex; justify-content: between;">
-                    <span>Subtotal:</span>
-                    <span>${window.shop.currency}${bill.subtotal.toFixed(2)}</span>
-                </div>
-                <div style="display: flex; justify-content: between;">
-                    <span>Tax:</span>
-                    <span>${window.shop.currency}${bill.tax.toFixed(2)}</span>
-                </div>
-                <div style="display: flex; justify-content: between; font-weight: bold;">
-                    <span>Total:</span>
-                    <span>${window.shop.currency}${bill.total_amount.toFixed(2)}</span>
-                </div>
-                <div style="display: flex; justify-content: between;">
-                    <span>Paid:</span>
-                    <span>${window.shop.currency}${bill.paid_amount.toFixed(2)}</span>
-                </div>
-                <div style="display: flex; justify-content: between;">
-                    <span>Change:</span>
-                    <span>${window.shop.currency}${(bill.paid_amount - bill.total_amount).toFixed(2)}</span>
-                </div>
-            </div>
+    function printReceipt(receipt) {
+        dom.receipt.innerHTML = buildReceiptHtml(receipt);
+        window.print();
+    }
 
-            <div style="text-align: center; margin-top: 20px; font-size: 12px;">
-                <p>Payment Method: ${bill.payment_method.toUpperCase()}</p>
-                <p>Thank you for your business!</p>
-                <p>Visit again!</p>
-            </div>
-        </div>
-    `;
-
-    receiptTemplate.innerHTML = receiptHtml;
-
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-        <html>
-            <head>
-                <title>Receipt - ${bill.bill_number}</title>
-                <style>
-                    body { margin: 0; padding: 20px; font-family: 'Courier New', monospace; }
-                    @media print { 
-                        body { margin: 0; padding: 0; }
-                        @page { margin: 0; }
-                    }
-                </style>
-            </head>
-            <body>
-                ${receiptHtml}
-            </body>
-        </html>
-    `);
-    
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-    printWindow.close();
-}
-
-
+    // ============================================================
+    // INIT
+    // ============================================================
+    updateTotals();
+    dom.search.focus();
 </script>
-</body>
-</html>

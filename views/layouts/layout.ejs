@@ -3,46 +3,580 @@
 <head>
     <%- include('../partials/header') %>
     <style>
-        /* Global Overrides */
-        html[data-theme="dark"] body { background-color: #0f172a !important; color: #f8fafc !important; }
-        html[data-theme="dark"] .card, html[data-theme="dark"] .table th, html[data-theme="dark"] .table td { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
-        html[data-theme="dark"] .form-control, html[data-theme="dark"] .form-select { background-color: #0f172a !important; border-color: #334155 !important; color: #f8fafc !important; }
-        
-        /* Sidebar Base Styles */
-        .sidebar-enabled { overflow-x: hidden; padding-top: 0; }
-        .sidebar-enabled .main-content { transition: all 0.3s ease; min-height: 100vh; margin-top: 70px; }
-        .sidebar-enabled .main-content.with-sidebar { margin-left: 260px; width: calc(100% - 260px); }
-        .sidebar-enabled .modern-navbar { transition: all 0.3s ease; padding: 10px 0; }
-        .sidebar-enabled .modern-navbar.with-sidebar { margin-left: 260px; width: calc(100% - 260px); }
+            /* Global Dark Mode Overrides for Hardcoded Styles */
 
-        /* Common Sidebar Styling */
-        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #e2e8f0; z-index: 1000; transform: translateX(-100%); transition: transform 0.3s ease; box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1); overflow-y: auto; }
-        .sidebar.open { transform: translateX(0); }
-        .sidebar-header { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 20px; }
-        .sidebar-header h3 { color: white; margin: 0; font-size: 1.2rem; }
-        .sidebar-menu { list-style: none; padding: 0; margin: 0; }
-        .sidebar-menu li { margin-bottom: 5px; }
-        .sidebar-menu li a { display: flex; align-items: center; padding: 12px 20px; color: #cbd5e1; text-decoration: none; transition: all 0.3s ease; gap: 12px; font-size: 0.9rem; }
-        .sidebar-menu li a:hover, .sidebar-menu li.active a { background: rgba(59, 130, 246, 0.15); color: white; padding-left: 25px; border-left: 3px solid #3b82f6; }
-        .sidebar-menu .menu-divider { height: 1px; background: rgba(255, 255, 255, 0.1); margin: 15px 20px; }
-        
-        /* AJAX Content Loading */
-        #app-content { transition: opacity 0.2s ease; }
-        #app-content.loading { opacity: 0.4; pointer-events: none; }
-        
-        /* Top Progress Bar */
-        #nprogress-bar { position: fixed; top: 0; left: 0; height: 3px; background: #0ea5e9; z-index: 99999; transition: width 0.3s ease; width: 0%; box-shadow: 0 0 10px #0ea5e9; }
-        
-        @media (max-width: 768px) {
-            .sidebar-enabled .main-content.with-sidebar, .sidebar-enabled .modern-navbar.with-sidebar { margin-left: 0; width: 100%; }
-            .sidebar-overlay.show { display: block; }
-        }
-        @media print {
-            .modern-navbar, .sidebar, .sidebar-toggle, .sidebar-overlay, .premium-footer, #nprogress-bar { display: none !important; }
-            .main-content { margin-top: 0 !important; margin-left: 0 !important; width: 100% !important; }
-        }
-    </style>
-</head>
+            /* Most user-side pages declare their own `:root { --dark: #5a5c69; --secondary: #858796; --light: #f8f9fc; }`.
+               `html[data-theme="dark"]` has higher specificity than a bare `:root`, so redefining these
+               custom properties here wins on every page automatically — fixing low-contrast text
+               (headings/labels using `color: var(--dark)`/`var(--secondary)` outside the selectors
+               explicitly handled below) without having to patch each page's own stylesheet. */
+            html[data-theme="dark"] {
+                --dark: #f1f5f9;
+                --secondary: #cbd5e1;
+                --light: #1e293b;
+            }
+
+            html[data-theme="dark"] body {
+                background-color: #0f172a !important;
+                color: #f8fafc !important;
+            }
+
+            /* Card-style boxes that pages define locally with a hardcoded white background
+               (search/filter bars, summary cards, section cards, small stat cards, nav strips). */
+            html[data-theme="dark"] .search-filter-card,
+            html[data-theme="dark"] .summary-card,
+            html[data-theme="dark"] .section-card,
+            html[data-theme="dark"] .stat-card-small,
+            html[data-theme="dark"] .report-nav,
+            html[data-theme="dark"] .search-results,
+            html[data-theme="dark"] .sale-item,
+            html[data-theme="dark"] .product-list,
+            html[data-theme="dark"] .return-option-card.selected,
+            html[data-theme="dark"] .return-quantity-control,
+            html[data-theme="dark"] .feedback-item,
+            html[data-theme="dark"] .history-item {
+                background-color: #1e293b !important;
+                border-color: #475569 !important;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .admin-reply {
+                background-color: #0c2f4a !important;
+                border-left-color: #16a34a !important;
+                color: #f8fafc !important;
+            }
+
+            /* Danger Zone card (shop settings) has a hardcoded pink/white gradient
+               background, and its inline warning banners have a hardcoded cream
+               background -- both need dark equivalents so the (dark-remapped) text
+               stays readable instead of light-on-light. */
+            html[data-theme="dark"] .danger-zone {
+                background: linear-gradient(135deg, #2a1215, #1e293b) !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .danger-zone .section-header {
+                border-bottom-color: #7f1d1d !important;
+            }
+
+            html[data-theme="dark"] .warning-alert {
+                background-color: #3f2d0a !important;
+                border-left-color: #f59e0b !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .history-item:hover,
+            html[data-theme="dark"] .search-result-item:hover,
+            html[data-theme="dark"] .product-item:hover {
+                background-color: #334155 !important;
+            }
+
+            /* The --dark/--secondary remap above is for TEXT color (the dominant use across
+               pages). A handful of places reuse the same variables as a BACKGROUND with white
+               text (badges, active/hover button states) — those need fixed colors instead,
+               otherwise white-on-white text would result from the remap. */
+            html[data-theme="dark"] .bg-dark,
+            html[data-theme="dark"] .badge-inactive {
+                background-color: #334155 !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .bg-secondary,
+            html[data-theme="dark"] .btn-outline-secondary:hover,
+            html[data-theme="dark"] .btn-outline-secondary.active {
+                background-color: #64748b !important;
+                color: #f8fafc !important;
+            }
+
+            /* Bootstrap's .bg-light utility (used for nested card headers, summary boxes,
+               etc. across many pages) ships with its own !important, so the plain .card
+               override above can't reach it -- needs its own dark equivalent. */
+            html[data-theme="dark"] .bg-light {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+            }
+
+            /* Activity/list entries (salary history, loan history, recent-activity feed)
+               have a hardcoded light-gray background not covered by the .card rule since
+               they're nested content, not the card itself. */
+            html[data-theme="dark"] .activity-item,
+            html[data-theme="dark"] .stock-row {
+                background-color: #263449 !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .info-value {
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .product-search-results {
+                background: #1e293b !important;
+                border-color: #475569 !important;
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4) !important;
+            }
+
+            html[data-theme="dark"] .product-search-item {
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .product-search-item:hover {
+                background: #334155 !important;
+            }
+
+            html[data-theme="dark"] .product-search-empty {
+                color: #94a3b8 !important;
+            }
+
+            html[data-theme="dark"] .card h6 {
+                color: #f8fafc !important;
+            }
+
+            /* Printable receipt/invoice tables (bills/print.ejs, products/stock-receipt.ejs)
+               hardcode a light header background; the generic `th { color }` remap above
+               already whitens the text, so without this the header reads white-on-white. */
+            html[data-theme="dark"] .items-table th {
+                background: #1e293b !important;
+                border-color: #475569 !important;
+            }
+
+            html[data-theme="dark"] .dashboard-container,
+            html[data-theme="dark"] .main-content {
+                background-color: #0f172a !important;
+            }
+
+            html[data-theme="dark"] .dashboard-header,
+            html[data-theme="dark"] .settings-header,
+            html[data-theme="dark"] .card,
+            html[data-theme="dark"] .action-card,
+            html[data-theme="dark"] .stat-card {
+                background-color: #1e293b !important;
+                border-color: #475569 !important;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .card h1,
+            html[data-theme="dark"] .card h2,
+            html[data-theme="dark"] .card h3,
+            html[data-theme="dark"] .card h4,
+            html[data-theme="dark"] .card h5,
+            html[data-theme="dark"] .card p,
+            html[data-theme="dark"] .dashboard-header h1,
+            html[data-theme="dark"] .dashboard-header p,
+            html[data-theme="dark"] .action-card p,
+            html[data-theme="dark"] .sale-item .sale-id,
+            html[data-theme="dark"] th,
+            html[data-theme="dark"] td {
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .table tr:hover td {
+                background-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .table th,
+            html[data-theme="dark"] .table td {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .modal-content {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .modal-header,
+            html[data-theme="dark"] .modal-footer {
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .form-control,
+            html[data-theme="dark"] .form-select {
+                background-color: #0f172a !important;
+                color: #f8fafc !important;
+                border-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .text-muted {
+                color: #94a3b8 !important;
+            }
+
+            html[data-theme="dark"] .section-header {
+                border-bottom-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .suggestion-item {
+                border-bottom-color: #334155 !important;
+            }
+
+            html[data-theme="dark"] .suggestion-area,
+            html[data-theme="dark"] .suggestion-action {
+                color: #f8fafc !important;
+            }
+
+            html[data-theme="dark"] .subscription-notice.warning {
+                background: #422006 !important;
+                color: #fde68a !important;
+                border-color: #92400e !important;
+            }
+
+            html[data-theme="dark"] .subscription-notice.danger {
+                background: #450a0a !important;
+                color: #fecaca !important;
+                border-color: #991b1b !important;
+            }
+        </style>
+
+        <!-- Shop Colors - Moved outside the main style tag to avoid CSS parsing errors -->
+        <% if (typeof shop !== 'undefined' && shop) { %>
+        <style>
+            html[data-theme] {
+                --primary: <%= shop.primary_color || '#4e73df' %> !important;
+                --secondary: <%= shop.secondary_color || '#858796' %> !important;
+            }
+        </style>
+        <% } %>
+
+        <style>
+            /* Sidebar Styles - Only for logged-in users.
+               navbar.ejs sets `body { padding-top: 85px }` globally to clear the fixed navbar
+               on ordinary (non-sidebar) pages. App/dashboard pages already clear the navbar via
+               .main-content's own margin-top below, so that body padding just double-reserves
+               the same space here — zero it out so only one offset applies. */
+            .sidebar-enabled {
+                overflow-x: hidden;
+                padding-top: 0;
+            }
+
+            .sidebar-enabled .main-content {
+                transition: all 0.3s ease;
+                min-height: 100vh;
+                margin-top: 70px;
+            }
+
+            .sidebar-enabled .main-content.with-sidebar {
+                margin-left: 260px;
+                width: calc(100% - 260px);
+            }
+
+            /* Adjust navbar when sidebar is open.
+               The .modern-navbar component was built for the public landing page: it starts
+               tall/transparent (18px padding) and only shrinks to its compact 10px-padding
+               "scrolled" state once JS sees window.scrollY > 50. Logged-in app pages never
+               reliably cross that threshold on load, so the navbar was stuck at its full
+               ~85px height while .main-content only reserved 70px for it (margin-top below),
+               leaving a visible empty gap between the navbar and the page content. App pages
+               don't need the hero shrink effect at all, so pin them to the compact height
+               (~70px) all the time instead of waiting on scroll. */
+            .sidebar-enabled .modern-navbar {
+                transition: all 0.3s ease;
+                padding: 10px 0;
+            }
+
+            .sidebar-enabled .modern-navbar.with-sidebar {
+                margin-left: 260px;
+                width: calc(100% - 260px);
+            }
+
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 260px;
+                height: 100vh;
+                background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                color: #e2e8f0;
+                z-index: 1000;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+                overflow-y: auto;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-header {
+                padding: 20px;
+                text-align: center;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                margin-bottom: 20px;
+            }
+
+            .sidebar-header h3 {
+                color: white;
+                margin: 0;
+                font-size: 1.2rem;
+            }
+
+            .sidebar-header .shop-name {
+                font-size: 0.85rem;
+                color: #94a3b8;
+                margin-top: 5px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+            }
+
+            .sidebar-user-avatar {
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                object-fit: cover;
+                flex-shrink: 0;
+            }
+
+            .sidebar-menu {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+            }
+
+            .sidebar-menu li {
+                margin-bottom: 5px;
+            }
+
+            .sidebar-menu li a {
+                display: flex;
+                align-items: center;
+                padding: 12px 20px;
+                color: #cbd5e1;
+                text-decoration: none;
+                transition: all 0.3s ease;
+                gap: 12px;
+                font-size: 0.9rem;
+            }
+
+            .sidebar-menu li a i {
+                width: 20px;
+                font-size: 1.1rem;
+            }
+
+            .sidebar-menu li a:hover {
+                background: rgba(59, 130, 246, 0.1);
+                color: white;
+                padding-left: 25px;
+            }
+
+            .sidebar-menu li.active a {
+                background: linear-gradient(90deg, #3b82f6, #2563eb);
+                color: white;
+                border-radius: 0 20px 20px 0;
+            }
+
+            .sidebar-menu .menu-divider {
+                height: 1px;
+                background: rgba(255, 255, 255, 0.1);
+                margin: 15px 20px;
+            }
+
+            .sidebar-footer {
+                padding: 20px;
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+                font-size: 0.75rem;
+                text-align: center;
+                color: #94a3b8;
+                margin-top: 20px;
+            }
+
+            .sync-status {
+                position: fixed;
+                right: 16px;
+                bottom: 16px;
+                z-index: 2000;
+                padding: 8px 12px;
+                border-radius: 999px;
+                font-size: 0.78rem;
+                font-weight: 600;
+                letter-spacing: 0.01em;
+                background: rgba(15, 23, 42, 0.92);
+                color: #e2e8f0;
+                box-shadow: 0 10px 24px rgba(15, 23, 42, 0.24);
+                backdrop-filter: blur(10px);
+            }
+
+            .sync-status.online {
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .sync-status.syncing {
+                background: #dbeafe;
+                color: #1d4ed8;
+            }
+
+            .sync-status.offline,
+            .sync-status.disabled {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+
+            html[data-theme="dark"] .sync-status {
+                background: rgba(15, 23, 42, 0.96);
+                color: #e2e8f0;
+            }
+
+            /* Sidebar Toggle Button */
+            .sidebar-toggle {
+                position: fixed;
+                left: 20px;
+                bottom: 20px;
+                width: 45px;
+                height: 45px;
+                border-radius: 50%;
+                background: #3b82f6;
+                color: white;
+                border: none;
+                cursor: pointer;
+                z-index: 1001;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+                transition: all 0.3s ease;
+                display: none;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .sidebar-toggle:hover {
+                background: #2563eb;
+                transform: scale(1.05);
+            }
+
+            .sidebar-toggle i {
+                font-size: 1.2rem;
+            }
+
+            /* When sidebar is open, adjust toggle button position */
+            .sidebar.open~.sidebar-toggle {
+                left: 280px;
+            }
+
+            /* Overlay for mobile */
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 999;
+                display: none;
+            }
+
+            /* Responsive */
+            @media (max-width: 768px) {
+                .sidebar-enabled .main-content.with-sidebar {
+                    margin-left: 0;
+                    width: 100%;
+                }
+
+                .sidebar-enabled .modern-navbar.with-sidebar {
+                    margin-left: 0;
+                    width: 100%;
+                }
+
+                .sidebar {
+                    width: 280px;
+                }
+
+                .sidebar.open {
+                    transform: translateX(0);
+                }
+
+                .sidebar-overlay.show {
+                    display: block;
+                }
+
+                .sidebar.open~.sidebar-toggle {
+                    left: 20px;
+                }
+            }
+
+            /* Dark mode adjustments */
+            html[data-theme="dark"] .sidebar {
+                background: linear-gradient(135deg, #0a0f1a 0%, #1a1f2e 100%);
+            }
+
+            /* Scrollbar styling for sidebar */
+            .sidebar::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            .sidebar::-webkit-scrollbar-track {
+                background: rgba(255, 255, 255, 0.05);
+            }
+
+            .sidebar::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.2);
+                border-radius: 5px;
+            }
+
+            .sidebar::-webkit-scrollbar-thumb:hover {
+                background: rgba(255, 255, 255, 0.3);
+            }
+
+            /* Printing (receipts, reports, any page's window.print()) should never include
+               the app chrome -- only the page's own content. Individual pages are still
+               responsible for hiding their own non-printable controls (filters, buttons)
+               via a `.no-print` class. */
+            @media print {
+
+                .modern-navbar,
+                .sidebar,
+                .sidebar-toggle,
+                .sidebar-overlay,
+                #syncStatus,
+                .mobile-readonly-banner,
+                #ai-chat-toggle,
+                #ai-chat-panel,
+                .premium-footer {
+                    display: none !important;
+                }
+
+                body.sidebar-enabled {
+                    padding-top: 0 !important;
+                }
+
+                .sidebar-enabled .main-content,
+                .sidebar-enabled .main-content.with-sidebar {
+                    margin: 0 !important;
+                    margin-left: 0 !important;
+                    width: 100% !important;
+                }
+
+                .main-content {
+                    margin-top: 0 !important;
+                }
+            }
+
+            /* Mobile app phase-1 view-only banner (see middleware/mobileApp.js) */
+            .mobile-readonly-banner {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                background: #eff6ff;
+                color: #1e40af;
+                border: 1px solid #bfdbfe;
+                border-radius: 8px;
+                padding: 10px 16px;
+                margin: 16px 20px 0;
+                font-size: 0.9rem;
+            }
+
+            html[data-theme="dark"] .mobile-readonly-banner {
+                background: #0c2f4a;
+                color: #bfdbfe;
+                border-color: #1e40af;
+            }
+        </style>
+        <style>
+            #app-content { transition: opacity 0.2s ease; }
+            #app-content.loading { opacity: 0.4; pointer-events: none; }
+            #nprogress-bar { position: fixed; top: 0; left: 0; height: 3px; background: #0ea5e9; z-index: 99999; transition: width 0.3s ease; width: 0%; box-shadow: 0 0 10px #0ea5e9; }
+            @media print { #nprogress-bar { display: none !important; } }
+        </style></head>
 
 <body class="<%= (typeof user !== 'undefined' && user && (user.username || user.name)) ? 'sidebar-enabled' : '' %>">
     
@@ -68,8 +602,9 @@
            const isMobileReadOnlyPage = typeof isMobileApp !== 'undefined' && isMobileApp
                && typeof currentPath !== 'undefined' && mobileReadOnlyPrefixes.some(p => currentPath.startsWith(p)); %>
         <% if (isMobileReadOnlyPage) { %>
-            <div class="alert alert-info m-3">
-                <i class="fas fa-eye"></i> You're viewing this in read-only mode. Editing is available on the web dashboard.
+            <div class="mobile-readonly-banner">
+                <i class="fas fa-eye"></i>
+                <span>You're viewing this in read-only mode. Editing is available on the web dashboard.</span>
             </div>
         <% } %>
         
@@ -129,6 +664,25 @@
 
             if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
             if (overlay) overlay.addEventListener('click', closeSidebar);
+
+            let resizeTimer;
+            window.addEventListener('resize', function () {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(function () {
+                    if (window.innerWidth > 768) {
+                        if (localStorage.getItem('sidebarState') === 'open') openSidebar();
+                        else closeSidebar();
+                    } else if (sidebar.classList.contains('open') && overlay) {
+                        overlay.classList.add('show');
+                    }
+                }, 250);
+            });
+
+            sidebar.querySelectorAll('.sidebar-menu a').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    if (window.innerWidth <= 768) closeSidebar();
+                });
+            });
         });
 
         /* ========================================================
@@ -140,16 +694,243 @@
             if (!appContent) return;
 
             let isNavigating = false;
+            let pendingNavigation = null;
+            let activePageCleanup = () => {};
+            const loadedScripts = new Set(
+                Array.from(document.querySelectorAll('script[src]')).map(script => script.src)
+            );
 
-            async function loadPage(url, pushState = true) {
-                if (isNavigating) return;
-                isNavigating = true;
+            function destroyPageDataTables() {
+                const $ = window.jQuery;
+                if (!$ || !$.fn || !$.fn.dataTable) return;
+
+                appContent.querySelectorAll('table').forEach(table => {
+                    if ($.fn.dataTable.isDataTable(table)) {
+                        $(table).DataTable().destroy(true);
+                    }
+                });
+            }
+
+            function getPageDeclarations(source) {
+                const declarations = new Set();
+                const patterns = [
+                    /\b(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g,
+                    /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g
+                ];
+
+                patterns.forEach(pattern => {
+                    let match;
+                    while ((match = pattern.exec(source)) !== null) {
+                        declarations.add(match[1]);
+                    }
+                });
+
+                return Array.from(declarations).filter(name =>
+                    name !== 'arguments' && name !== 'eval'
+                );
+            }
+
+            async function initializePageScripts(root) {
+                const listeners = [];
+                const intervals = new Set();
+                const previousGlobals = new Map();
+                const readyPromises = [];
+                const immediateEvents = new Set(['DOMContentLoaded', 'load']);
+
+                function cleanup() {
+                    listeners.forEach(({ target, type, listener, options }) => {
+                        target.removeEventListener(type, listener, options);
+                    });
+                    intervals.forEach(id => window.clearInterval(id));
+
+                    for (const [name, descriptor] of previousGlobals) {
+                        if (descriptor) Object.defineProperty(window, name, descriptor);
+                        else delete window[name];
+                    }
+                }
+
+                const trackedSetInterval = (...args) => {
+                    const id = window.setInterval(...args);
+                    intervals.add(id);
+                    return id;
+                };
+                const trackedClearInterval = id => {
+                    window.clearInterval(id);
+                    intervals.delete(id);
+                };
+
+                let pageWindow;
+                const pageDocument = new Proxy(document, {
+                    get(target, property) {
+                        if (property === 'defaultView') return pageWindow;
+                        if (property === 'addEventListener') {
+                            return (type, listener, options) => {
+                                if (immediateEvents.has(type) && document.readyState !== 'loading') {
+                                    const result = typeof listener === 'function'
+                                        ? listener.call(pageDocument, new Event(type))
+                                        : listener.handleEvent(new Event(type));
+                                    if (result && typeof result.then === 'function') readyPromises.push(result);
+                                    return;
+                                }
+                                target.addEventListener(type, listener, options);
+                                listeners.push({ target, type, listener, options });
+                            };
+                        }
+                        if (property === 'removeEventListener') {
+                            return (type, listener, options) => target.removeEventListener(type, listener, options);
+                        }
+
+                        const value = Reflect.get(target, property, target);
+                        return typeof value === 'function' ? value.bind(target) : value;
+                    },
+                    set(target, property, value) {
+                        return Reflect.set(target, property, value, target);
+                    }
+                });
+
+                pageWindow = new Proxy(window, {
+                    get(target, property) {
+                        if (property === 'document') return pageDocument;
+                        if (property === 'setInterval') return trackedSetInterval;
+                        if (property === 'clearInterval') return trackedClearInterval;
+                        if (property === 'addEventListener') {
+                            return (type, listener, options) => {
+                                if (immediateEvents.has(type) && document.readyState !== 'loading') {
+                                    const result = typeof listener === 'function'
+                                        ? listener.call(pageWindow, new Event(type))
+                                        : listener.handleEvent(new Event(type));
+                                    if (result && typeof result.then === 'function') readyPromises.push(result);
+                                    return;
+                                }
+                                target.addEventListener(type, listener, options);
+                                listeners.push({ target, type, listener, options });
+                            };
+                        }
+                        if (property === 'removeEventListener') {
+                            return (type, listener, options) => target.removeEventListener(type, listener, options);
+                        }
+
+                        const value = Reflect.get(target, property, target);
+                        return typeof value === 'function' ? value.bind(target) : value;
+                    },
+                    set(target, property, value) {
+                        if (!previousGlobals.has(property)) {
+                            previousGlobals.set(property, Object.getOwnPropertyDescriptor(target, property));
+                        }
+                        return Reflect.set(target, property, value, target);
+                    },
+                    deleteProperty(target, property) {
+                        if (!previousGlobals.has(property)) {
+                            previousGlobals.set(property, Object.getOwnPropertyDescriptor(target, property));
+                        }
+                        return Reflect.deleteProperty(target, property);
+                    }
+                });
+
+                async function loadExternalScript(script) {
+                    const sourceUrl = script.src;
+                    if (loadedScripts.has(sourceUrl)) {
+                        script.remove();
+                        return;
+                    }
+
+                    await new Promise((resolve, reject) => {
+                        const replacement = document.createElement('script');
+                        Array.from(script.attributes).forEach(attribute => {
+                            replacement.setAttribute(attribute.name, attribute.value);
+                        });
+                        replacement.async = false;
+                        replacement.onload = () => {
+                            loadedScripts.add(sourceUrl);
+                            resolve();
+                        };
+                        replacement.onerror = () => reject(new Error(`Failed to load page script: ${sourceUrl}`));
+                        script.replaceWith(replacement);
+                    });
+                }
 
                 try {
-                    progressBar.style.width = '30%';
+                    const scripts = Array.from(root.querySelectorAll('script'));
+                    for (const script of scripts) {
+                        const type = (script.getAttribute('type') || '').toLowerCase();
+                        if (type && !['text/javascript', 'application/javascript'].includes(type)) {
+                            if (type === 'module') {
+                                throw new Error('Module scripts require a full page load');
+                            }
+                            continue;
+                        }
+
+                        if (script.src) {
+                            await loadExternalScript(script);
+                            continue;
+                        }
+
+                        const source = script.textContent;
+                        const declarations = getPageDeclarations(source);
+                        const exports = declarations.map(name =>
+                            `${JSON.stringify(name)}: typeof ${name} === 'undefined' ? undefined : ${name}`
+                        ).join(',');
+                        const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
+                        const runScript = new AsyncFunction(
+                            'document',
+                            'window',
+                            'globalThis',
+                            'setInterval',
+                            'clearInterval',
+                            `${source}\n;return {${exports}};`
+                        );
+                        const pageExports = await runScript.call(
+                            window,
+                            pageDocument,
+                            pageWindow,
+                            pageWindow,
+                            trackedSetInterval,
+                            trackedClearInterval
+                        );
+
+                        Object.entries(pageExports).forEach(([name, value]) => {
+                            if (typeof value !== 'function' || window[name] === value) return;
+                            const descriptor = Object.getOwnPropertyDescriptor(window, name);
+                            if (descriptor && !descriptor.configurable) return;
+                            if (!previousGlobals.has(name)) previousGlobals.set(name, descriptor);
+                            Object.defineProperty(window, name, {
+                                configurable: true,
+                                enumerable: descriptor ? descriptor.enumerable : true,
+                                writable: true,
+                                value
+                            });
+                        });
+                        script.remove();
+                    }
+
+                    await Promise.all(readyPromises);
+                    return cleanup;
+                } catch (error) {
+                    cleanup();
+                    throw error;
+                }
+            }
+
+            async function loadPage(url, pushState = true) {
+                if (isNavigating) {
+                    pendingNavigation = { url, pushState };
+                    return;
+                }
+                isNavigating = true;
+                const targetUrl = new URL(url, window.location.href);
+
+                try {
+                    if (pushState) {
+                        window.history.pushState(
+                            { path: targetUrl.pathname + targetUrl.search },
+                            '',
+                            targetUrl.href
+                        );
+                    }
+                    if (progressBar) progressBar.style.width = '30%';
                     appContent.classList.add('loading');
 
-                    const response = await fetch(url, {
+                    const response = await fetch(targetUrl.href, {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
                             'Accept': 'text/html'
@@ -157,62 +938,68 @@
                     });
 
                     if (!response.ok) throw new Error('Page load failed');
-                    progressBar.style.width = '70%';
+                    if (progressBar) progressBar.style.width = '70%';
+                    if (response.redirected && new URL(response.url).pathname !== targetUrl.pathname) {
+                        window.location.assign(response.url);
+                        return;
+                    }
 
                     const html = await response.text();
                     const parser = new DOMParser();
                     const doc = parser.parseFromString(html, 'text/html');
                     const newContent = doc.getElementById('app-content');
 
-                    if (newContent) {
-                        appContent.innerHTML = newContent.innerHTML;
-                        
-                        if (pushState) window.history.pushState({ path: url }, '', url);
-                        document.title = doc.title;
+                    if (!newContent) throw new Error('Page response did not contain app content');
 
-                        // Update Active Sidebar Link
-                        document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
-                        const activeLink = document.querySelector(`.sidebar-menu a[href="${url}"]`);
-                        if (activeLink) activeLink.closest('li')?.classList.add('active');
+                    activePageCleanup();
+                    destroyPageDataTables();
+                    appContent.innerHTML = newContent.innerHTML;
+                    activePageCleanup = await initializePageScripts(appContent);
 
-                        // Re-execute scripts
-                        const scripts = appContent.querySelectorAll('script');
-                        scripts.forEach(oldScript => {
-                            const newScript = document.createElement('script');
-                            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-                            newScript.appendChild(document.createTextNode(oldScript.innerHTML));
-                            oldScript.parentNode.replaceChild(newScript, oldScript);
-                        });
+                    document.title = doc.title;
 
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
+                    const activeLink = Array.from(document.querySelectorAll('.sidebar-menu a')).find(link =>
+                        new URL(link.href, window.location.href).pathname === targetUrl.pathname
+                    );
+                    if (activeLink) activeLink.closest('li')?.classList.add('active');
 
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    if (progressBar) {
                         progressBar.style.width = '100%';
                         setTimeout(() => { progressBar.style.width = '0%'; }, 300);
-                    } else {
-                        window.location.href = url;
                     }
                 } catch (err) {
                     console.error('AJAX Nav Error:', err);
-                    window.location.href = url;
+                    window.location.assign(targetUrl.href);
                 } finally {
                     appContent.classList.remove('loading');
-                    setTimeout(() => { isNavigating = false; }, 100);
+                    isNavigating = false;
+                    if (pendingNavigation) {
+                        const nextNavigation = pendingNavigation;
+                        pendingNavigation = null;
+                        loadPage(nextNavigation.url, nextNavigation.pushState);
+                    }
                 }
             }
 
-            document.querySelectorAll('.sidebar-menu a').forEach(link => {
-                link.addEventListener('click', function(e) {
-                    const href = this.getAttribute('href');
-                    if (!href || href.startsWith('#') || href.startsWith('http') || href.includes('/logout')) {
-                        return;
-                    }
-                    e.preventDefault();
-                    loadPage(href);
-                });
+            document.addEventListener('click', function(event) {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+                const clickTarget = event.target instanceof Element ? event.target : event.target.parentElement;
+                const link = clickTarget && clickTarget.closest('a[href]');
+                if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+                if (link.href.includes('/logout') || link.getAttribute('href').startsWith('#')) return;
+
+                const targetUrl = new URL(link.href, window.location.href);
+                if (targetUrl.origin !== window.location.origin) return;
+
+                event.preventDefault();
+                loadPage(targetUrl.href);
             });
 
-            window.addEventListener('popstate', function(e) {
-                loadPage(window.location.pathname, false);
+            window.addEventListener('popstate', function() {
+                loadPage(window.location.href, false);
             });
         });
     </script>

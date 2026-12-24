@@ -1,0 +1,688 @@
+<style>
+    :root {
+        --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
+        --shop-secondary: <%=(shop && shop.secondary_color) || '#592d86' %>;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --border-color: #e2e8f0;
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+    }
+    html[data-theme="dark"] {
+        --surface: #1e293b;
+        --surface-alt: #0f172a;
+        --border-color: #334155;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+        background: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+        margin: 0;
+    }
+    html[data-theme="dark"] body { background: #0f172a !important; }
+
+    .page-wrap {
+        padding: 20px;
+        max-width: 1300px;
+        margin: 0 auto;
+    }
+
+    /* ============================================================
+       MAIN CONTAINER — same shape as register wizard
+       ============================================================ */
+    .reg-container {
+        background: var(--surface);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 0 1px var(--border-color);
+        overflow: hidden;
+        width: 100%;
+    }
+    html[data-theme="dark"] .reg-container {
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-color);
+    }
+
+    .reg-left { padding: 3rem 2.5rem; }
+
+    /* ============================================================
+       HEADER (compact)
+       ============================================================ */
+    .page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 26px;
+        flex-wrap: wrap;
+    }
+
+    .page-head h2 {
+        font-size: 1.7rem;
+        margin: 0 0 4px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .page-head .sub {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .shop-badge {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 6px 12px;
+    }
+    .shop-badge i { color: var(--shop-primary); }
+
+    /* ============================================================
+       ALERT BANNER
+       ============================================================ */
+    .required-banner {
+        padding: 14px 18px;
+        border-radius: 12px;
+        margin-bottom: 22px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        background: rgba(245,158,11,0.10);
+        color: var(--warning);
+        border: 1px solid rgba(245,158,11,0.3);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* ============================================================
+       CURRENT SUBSCRIPTION STATUS CARD
+       ============================================================ */
+    .sub-status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 24px;
+        padding: 14px 18px;
+        margin-bottom: 22px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        font-size: 0.86rem;
+    }
+    .sub-status .s-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-muted);
+    }
+    .sub-status .s-item strong { color: var(--text-main); }
+    .sub-status .s-item .dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .sub-status .dot-active { background: var(--success); }
+    .sub-status .dot-inactive { background: var(--danger); }
+    .sub-status .status-text.active { color: var(--success); font-weight: 700; }
+    .sub-status .status-text.inactive { color: var(--danger); font-weight: 700; }
+
+    /* ============================================================
+       PLANS GRID
+       ============================================================ */
+    .plans-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+        margin-bottom: 4px;
+    }
+
+    .plan-card {
+        border: 2px solid var(--border-color);
+        border-radius: 16px;
+        background: var(--surface);
+        padding: 22px 20px;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.2s;
+        position: relative;
+        cursor: pointer;
+    }
+    .plan-card:hover {
+        border-color: var(--shop-primary);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.12);
+    }
+    .plan-card.current {
+        border-color: var(--shop-primary);
+        background: rgba(231, 13, 141, 0.03);
+        cursor: default;
+    }
+    .plan-card.current:hover { transform: none; }
+
+    .plan-card.current::before {
+        content: 'CURRENT PLAN';
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        color: #fff;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        white-space: nowrap;
+    }
+
+    .plan-card.selected-plan {
+        border-color: var(--shop-primary);
+        box-shadow: 0 0 0 3px rgba(231,13,141,0.12);
+    }
+
+    .plan-name {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 4px;
+    }
+    .plan-desc {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 14px;
+        min-height: 2.2em;
+        line-height: 1.4;
+    }
+
+    .plan-price {
+        font-size: 1.9rem;
+        font-weight: 800;
+        color: var(--shop-primary);
+        line-height: 1;
+        margin-bottom: 2px;
+    }
+    .plan-price small {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+    }
+    .plan-cycle {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+    }
+
+    .plan-features {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 18px;
+        flex: 1;
+    }
+    .plan-features li {
+        padding: 5px 0;
+        font-size: 0.8rem;
+        color: var(--text-main);
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        line-height: 1.4;
+    }
+    .plan-features li i {
+        color: var(--success);
+        font-size: 0.72rem;
+        margin-top: 3px;
+        flex-shrink: 0;
+    }
+
+    .btn-plan {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        padding: 11px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        color: #fff;
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition: transform 0.12s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .btn-plan:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-plan:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-plan.current-btn {
+        background: var(--surface-alt);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+        box-shadow: none;
+    }
+
+    .btn-plan:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .ep-box {
+        margin-top: 24px;
+        padding: 22px;
+        border: 1px solid rgba(231, 13, 141, 0.3);
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(231, 13, 141, 0.08), rgba(89, 45, 134, 0.04));
+    }
+
+    .ep-box h3 {
+        margin: 0 0 8px;
+        color: var(--shop-primary);
+        font-size: 1.15rem;
+        font-weight: 800;
+    }
+
+    .ep-amount {
+        margin: 14px 0;
+        color: var(--shop-primary);
+        font-size: 1.8rem;
+        font-weight: 800;
+    }
+
+    .ep-number {
+        display: inline-block;
+        padding: 5px 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--surface);
+        font-weight: 700;
+    }
+
+    .checkout-message { margin-top: 14px; }
+
+    /* ============================================================
+       RIGHT BRANDING PANEL — matches register wizard
+       ============================================================ */
+    .reg-right {
+        background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+        color: white;
+        padding: 3rem 2.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .reg-right::before {
+        content: '';
+        position: absolute;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(231, 13, 141, 0.18) 0%, transparent 70%);
+        top: -100px;
+        right: -100px;
+        pointer-events: none;
+    }
+
+    .brand-content { position: relative; z-index: 10; }
+    .brand-content h2 {
+        font-family: 'Outfit', 'Segoe UI', sans-serif;
+        font-weight: 800;
+        font-size: 2.2rem;
+        line-height: 1.15;
+        margin-bottom: 12px;
+        letter-spacing: -0.5px;
+        color: #fff;
+    }
+    .brand-content p {
+        color: #94a3b8;
+        font-size: 1rem;
+        margin-bottom: 32px;
+        line-height: 1.6;
+    }
+
+    .feature-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    .feature-row {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .feature-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: rgba(231, 13, 141, 0.18);
+        color: var(--shop-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+    }
+    .feature-row h6 {
+        font-size: 0.92rem;
+        font-weight: 700;
+        margin: 0 0 2px;
+        color: #fff;
+    }
+    .feature-row p {
+        font-size: 0.78rem;
+        color: #94a3b8;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    /* ============================================================
+       EMPTY STATE
+       ============================================================ */
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        color: var(--text-muted);
+    }
+    .empty-state i {
+        font-size: 3rem;
+        opacity: 0.25;
+        display: block;
+        margin-bottom: 12px;
+        color: var(--shop-primary);
+    }
+    .empty-state h5 {
+        color: var(--text-main);
+        font-weight: 700;
+        margin: 0 0 6px;
+        font-size: 1.05rem;
+    }
+    .empty-state p { margin: 0; font-size: 0.88rem; }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 992px) {
+        .reg-left { padding: 2.5rem 1.5rem; }
+        .reg-right { display: none !important; }
+    }
+    @media (max-width: 576px) {
+        .page-wrap { padding: 10px; }
+        .page-head { padding: 0; }
+        .page-head h2 { font-size: 1.35rem; }
+        .plans-grid { grid-template-columns: 1fr; }
+    }
+
+    html[data-theme="dark"] .plan-card { color: var(--text-main); }
+    html[data-theme="dark"] .sub-status .s-item { color: var(--text-muted); }
+</style>
+
+<div class="page-wrap">
+    <div class="row reg-container">
+        <!-- LEFT: Plans & Subscription management -->
+        <div class="col-lg-7 reg-left">
+
+            <!-- Header -->
+            <div class="page-head">
+                <div>
+                    <h2><i class="fas fa-crown"></i> Choose a Plan</h2>
+                    <p class="sub">Pick the plan that fits your business — switch anytime.</p>
+                </div>
+                <span class="shop-badge">
+                    <i class="fas fa-store"></i> <%= shop.name %>
+                </span>
+            </div>
+
+            <!-- Required banner -->
+            <% if (required && (!currentSubscription || currentSubscription.status !== 'pending')) { %>
+                <div class="required-banner">
+                    <i class="fas fa-exclamation-circle"></i>
+                    No active subscription found. Please choose a plan below to continue.
+                </div>
+            <% } %>
+            <% if (currentSubscription && currentSubscription.status === 'pending') { %>
+                <div class="required-banner">
+                    <i class="fas fa-clock"></i>
+                    Your payment is awaiting verification. You can check its status here.
+                </div>
+            <% } %>
+
+            <!-- Current subscription status -->
+            <% if (currentSubscription) {
+                const subEnd = currentSubscription.ends_at || currentSubscription.trial_ends_at;
+                const isActive = ['active', 'trialing'].includes(currentSubscription.status) &&
+                    (!subEnd || new Date(subEnd) > new Date());
+                const displayedStatus = isActive
+                    ? currentSubscription.status
+                    : (['active', 'trialing'].includes(currentSubscription.status) ? 'expired' : currentSubscription.status);
+            %>
+                <div class="sub-status">
+                    <div class="s-item">
+                        <i class="fas fa-tag"></i>
+                        <span>Current Plan:</span>
+                        <strong><%= currentSubscription.plan_name || 'None' %></strong>
+                    </div>
+                    <div class="s-item">
+                        <span class="dot <%= isActive ? 'dot-active' : 'dot-inactive' %>"></span>
+                        <span>Status:</span>
+                        <span class="status-text <%= isActive ? 'active' : 'inactive' %>">
+                            <%= displayedStatus.charAt(0).toUpperCase() + displayedStatus.slice(1) %>
+                        </span>
+                    </div>
+                    <% if (subEnd) { %>
+                        <div class="s-item">
+                            <i class="fas fa-calendar"></i>
+                            <span>Valid until:</span>
+                            <strong><%= new Date(subEnd).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %></strong>
+                        </div>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <!-- Plans -->
+            <% if (plans.length === 0) { %>
+                <div class="empty-state">
+                    <i class="fas fa-crown"></i>
+                    <h5>No plans available</h5>
+                    <p>Contact support to enable subscription plans.</p>
+                </div>
+            <% } else { %>
+                <div class="plans-grid">
+                    <% plans.forEach(plan => {
+                        const isCurrent = currentSubscription &&
+                            String(currentSubscription.plan_id) === String(plan.id) &&
+                            ['active', 'trialing'].includes(currentSubscription.status) &&
+                            (!(currentSubscription.ends_at || currentSubscription.trial_ends_at) ||
+                             new Date(currentSubscription.ends_at || currentSubscription.trial_ends_at) > new Date());
+                        const price = Number(plan.price || 0);
+                    %>
+                        <div class="plan-card <%= isCurrent ? 'current' : '' %>"
+                             data-plan-id="<%= plan.id %>"
+                             data-plan-name="<%= plan.name.replace(/"/g, '&quot;') %>"
+                             data-plan-price="<%= price %>"
+                             data-currency="<%= shop.currency %>">
+                            <div class="plan-name"><%= plan.name %></div>
+                            <div class="plan-desc"><%= plan.description || 'Full access to all features' %></div>
+
+                            <div class="plan-price">
+                                <%= shop.currency %> <%= price.toFixed(0) %>
+                                <small>/month</small>
+                            </div>
+                            <div class="plan-cycle">Choose monthly, quarterly, or yearly billing at checkout.</div>
+
+                            <% if (plan.features && plan.features.length) { %>
+                                <ul class="plan-features">
+                                    <% plan.features.forEach(f => { %>
+                                        <li><i class="fas fa-check-circle"></i> <%= f %></li>
+                                    <% }); %>
+                                </ul>
+                            <% } else { %>
+                                <ul class="plan-features">
+                                    <li><i class="fas fa-check-circle"></i> Full POS access</li>
+                                    <li><i class="fas fa-check-circle"></i> Inventory management</li>
+                                    <li><i class="fas fa-check-circle"></i> Customer & supplier tracking</li>
+                                    <li><i class="fas fa-check-circle"></i> Reports & analytics</li>
+                                </ul>
+                            <% } %>
+
+                            <% if (isCurrent) { %>
+                                <button class="btn-plan current-btn" disabled>
+                                    <i class="fas fa-check-circle"></i> Current Plan
+                                </button>
+                            <% } else if (currentSubscription && currentSubscription.status === 'pending') { %>
+                                <button class="btn-plan" disabled>
+                                    <i class="fas fa-clock"></i> Payment Pending
+                                </button>
+                            <% } else { %>
+                                <button class="btn-plan" type="button" onclick="selectSubscriptionPlan(this)">
+                                    <i class="fas fa-bolt"></i> Select Plan
+                                </button>
+                            <% } %>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } %>
+
+            <form id="subscriptionCheckout" class="ep-box d-none">
+                <h3><i class="fas fa-mobile-alt"></i> Payment via Easypaisa</h3>
+                <p class="text-muted mb-1">Transfer the exact amount, then submit your payment details for verification.</p>
+                <div>Easypaisa Number: <span class="ep-number">03XX-XXXXXXX</span></div>
+                <div class="ep-amount" id="subscriptionAmount">PKR 0</div>
+                <div class="mb-3">
+                    <label class="form-label" for="subscriptionBillingCycle">Billing cycle</label>
+                    <select class="form-select" name="billing_cycle" id="subscriptionBillingCycle">
+                        <option value="monthly">Monthly</option>
+                        <option value="quarterly">Quarterly (3 months)</option>
+                        <option value="yearly">Yearly (save 20%)</option>
+                    </select>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="easypaisaMobile">Easypaisa mobile *</label>
+                        <input class="form-control" type="tel" id="easypaisaMobile" name="easypaisa_mobile"
+                               placeholder="03XXXXXXXXX" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="easypaisaTid">Transaction ID (TID) *</label>
+                        <input class="form-control" type="text" id="easypaisaTid" name="easypaisa_tid"
+                               placeholder="Enter your transaction ID" required>
+                    </div>
+                </div>
+                <input type="hidden" name="plan_id" id="subscriptionPlanId">
+                <div class="checkout-message" id="checkoutMessage" role="status" aria-live="polite"></div>
+                <button type="submit" class="btn-plan mt-3" id="submitSubscriptionPayment">
+                    <i class="fas fa-check-circle"></i> Submit Payment for Verification
+                </button>
+            </form>
+
+        </div>
+
+        <div class="col-lg-5 reg-right d-none d-lg-flex">
+            <div class="brand-content">
+                <h2>Run your business from one place.</h2>
+                <p>Keep sales, inventory, and your team working together with ManageHub.</p>
+                <div class="d-flex flex-column gap-4">
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                        <div>
+                            <h6 class="mb-1 text-white fw-bold">Real-time Analytics</h6>
+                            <p class="mb-0 text-muted small">Track sales and inventory live.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                        <div>
+                            <h6 class="mb-1 text-white fw-bold">Secure & Reliable</h6>
+                            <p class="mb-0 text-muted small">Enterprise-grade security for your data.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+                        <div>
+                            <h6 class="mb-1 text-white fw-bold">Offline-First</h6>
+                            <p class="mb-0 text-muted small">Works without internet, syncs instantly.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedSubscriptionPlan = null;
+
+    function updateSubscriptionAmount() {
+        if (!selectedSubscriptionPlan) return;
+        const cycle = document.getElementById('subscriptionBillingCycle').value;
+        const factor = cycle === 'quarterly' ? 3 : cycle === 'yearly' ? 12 : 1;
+        const fullPrice = selectedSubscriptionPlan.price * factor;
+        const amount = cycle === 'yearly' ? Math.round(fullPrice * 0.8) : fullPrice;
+        document.getElementById('subscriptionAmount').textContent =
+            `${selectedSubscriptionPlan.currency} ${amount.toLocaleString()}`;
+    }
+
+    function selectSubscriptionPlan(btn) {
+        const card = btn.closest('.plan-card');
+        document.querySelectorAll('.plan-card').forEach(item => item.classList.remove('selected-plan'));
+        card.classList.add('selected-plan');
+        selectedSubscriptionPlan = {
+            id: card.dataset.planId,
+            price: Number(card.dataset.planPrice),
+            currency: card.dataset.currency
+        };
+        document.getElementById('subscriptionPlanId').value = selectedSubscriptionPlan.id;
+        document.getElementById('subscriptionCheckout').classList.remove('d-none');
+        document.getElementById('checkoutMessage').textContent = '';
+        updateSubscriptionAmount();
+        document.getElementById('subscriptionCheckout').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.getElementById('subscriptionBillingCycle').addEventListener('change', updateSubscriptionAmount);
+
+    document.getElementById('subscriptionCheckout').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = document.getElementById('submitSubscriptionPayment');
+        const message = document.getElementById('checkoutMessage');
+        const original = button.innerHTML;
+
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+        message.textContent = '';
+
+        try {
+            const res = await fetch('/subscription/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.fromEntries(new FormData(form)))
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) throw new Error(data.message || 'Payment submission failed');
+            window.location.href = '/subscription/plans?pending=1';
+        } catch (err) {
+            message.className = 'checkout-message text-danger';
+            message.textContent = err.message || 'Unable to submit payment. Please try again.';
+        } finally {
+            button.disabled = false;
+            button.innerHTML = original;
+        }
+    });
+</script>

@@ -1,0 +1,522 @@
+<style>
+    :root {
+        --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
+        --shop-secondary: <%=(shop && shop.secondary_color) || '#592d86' %>;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --border-color: #e5e7eb;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --info: #3b82f6;
+    }
+
+    html[data-theme="dark"] {
+        --surface: #1e293b;
+        --surface-alt: #16213a;
+        --border-color: #334155;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        background-color: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+        margin: 0;
+    }
+    html[data-theme="dark"] body { background-color: #0f172a !important; }
+
+    .dashboard-container {
+        padding: 20px;
+        min-height: calc(100vh - 70px);
+        max-width: 1500px;
+        margin: 0 auto;
+    }
+
+    /* Header */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        padding: 18px 20px;
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-header h1 {
+        font-size: 1.7rem;
+        margin: 0;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .dashboard-header .datetime {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin-top: 4px;
+    }
+
+    .shop-info {
+        text-align: right;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+    .shop-info p { margin: 2px 0; }
+    .shop-info i { margin-right: 6px; color: var(--shop-primary); }
+
+    /* Stats */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        padding: 18px;
+        border-radius: 10px;
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        text-decoration: none;
+        display: block;
+        transition: transform 0.15s;
+    }
+    .stat-card:hover { transform: translateY(-2px); color: #fff; }
+
+    .stat-card i { font-size: 2rem; margin-bottom: 10px; opacity: 0.9; display: block; }
+    .stat-card .number { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; }
+    .stat-card .label { font-size: 0.9rem; opacity: 0.9; font-weight: 500; }
+
+    .stat-card.primary { background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%); }
+    .stat-card.success { background: #1abc9c; }
+    .stat-card.info { background: #3498db; }
+    .stat-card.warning { background: #f39c12; }
+
+    /* Card */
+    .card {
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+        border: 1px solid var(--border-color);
+    }
+
+    /* Toolbar */
+    .custom-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .custom-toolbar .filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .custom-toolbar select {
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        padding: 6px 10px;
+        background: var(--surface-alt);
+        color: var(--text-main);
+        font-size: 0.82rem;
+        outline: none;
+        cursor: pointer;
+        min-width: 140px;
+    }
+    .custom-toolbar select:focus { border-color: var(--shop-primary); }
+
+    .custom-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 6px 12px;
+        width: 260px;
+    }
+    .custom-search i { color: var(--text-muted); }
+    .custom-search input {
+        border: none; background: transparent; color: var(--text-main);
+        width: 100%; outline: none; font-size: 0.88rem;
+    }
+
+    /* Table */
+    .table-responsive {
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+    }
+
+    .table {
+        margin-bottom: 0;
+        color: var(--text-main);
+        width: 100%;
+    }
+    .table th {
+        font-weight: 600;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        text-align: left;
+        padding: 15px;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .table td {
+        padding: 15px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.9rem;
+        vertical-align: middle;
+        background: var(--surface);
+    }
+    .table tr:hover td { background-color: var(--surface-alt); }
+    .table tr:last-child td { border-bottom: none; }
+
+    /* Activity type icon */
+    .activity-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+        color: #fff;
+    }
+    .activity-icon.sale { background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary)); }
+    .activity-icon.product { background: #3498db; }
+    .activity-icon.customer { background: #1abc9c; }
+
+    .activity-title {
+        font-weight: 600;
+        color: var(--text-main);
+        font-size: 0.88rem;
+    }
+    .activity-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    /* Badges */
+    .badge-active { background-color: #10b981; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-warning { background-color: #f59e0b; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-danger { background-color: #ef4444; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-info { background-color: #3b82f6; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+    .badge-secondary { background-color: #64748b; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.72rem; display: inline-block; white-space: nowrap; }
+
+    .amount-positive { font-weight: 700; color: var(--shop-primary); font-size: 0.9rem; }
+
+    /* Pagination */
+    .custom-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 15px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .pagination-links {
+        display: flex;
+        gap: 4px;
+    }
+    .pagination-links a,
+    .pagination-links span {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 6px 12px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 600;
+        transition: 0.2s;
+        min-width: 34px;
+        text-align: center;
+    }
+    .pagination-links a:hover { border-color: var(--shop-primary); color: var(--shop-primary); }
+    .pagination-links .current {
+        background: linear-gradient(135deg, var(--shop-primary), var(--shop-secondary));
+        color: #fff;
+        border-color: transparent;
+    }
+    .pagination-links .disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    /* Empty */
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        color: var(--text-muted);
+    }
+    .empty-state i {
+        font-size: 3rem;
+        opacity: 0.25;
+        display: block;
+        margin-bottom: 12px;
+    }
+    .empty-state h5 {
+        color: var(--text-main);
+        font-weight: 700;
+        margin: 0 0 6px;
+        font-size: 1.05rem;
+    }
+    .empty-state p { margin: 0; font-size: 0.88rem; }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .dashboard-container { padding: 15px; }
+        .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 576px) {
+        .dashboard-container { padding: 10px; }
+        .dashboard-header { padding: 15px; margin-bottom: 15px; align-items: flex-start; }
+        .dashboard-header h1 { font-size: 1.35rem; }
+        .shop-info { text-align: left; width: 100%; }
+        .stats-grid { gap: 10px; margin-bottom: 15px; }
+        .stat-card { padding: 14px 10px; }
+        .stat-card i { font-size: 1.5rem; }
+        .stat-card .number { font-size: 1.35rem; }
+        .stat-card .label { font-size: 0.8rem; }
+        .card { padding: 12px; }
+        .custom-toolbar { flex-direction: column; align-items: stretch; }
+        .custom-toolbar .filters { width: 100%; }
+        .custom-toolbar select, .custom-search { width: 100%; }
+        .table th, .table td { padding: 10px 8px; font-size: 0.8rem; }
+    }
+
+    html[data-theme="dark"] .card { color: var(--text-main); }
+    html[data-theme="dark"] .table td { background: var(--surface); }
+</style>
+
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="fas fa-history"></i> Activity Log</h1>
+            <p class="datetime" id="datetime"></p>
+        </div>
+        <div class="shop-info">
+            <p><i class="fas fa-store"></i> <%= shop.name %></p>
+            <p><i class="fas fa-list"></i> <%= pagination.totalItems %> activities</p>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card primary">
+            <i class="fas fa-history"></i>
+            <div class="number"><%= stats.total %></div>
+            <div class="label">Activities (30d)</div>
+        </div>
+        <div class="stat-card success">
+            <i class="fas fa-receipt"></i>
+            <div class="number"><%= stats.sales %></div>
+            <div class="label">Sales</div>
+        </div>
+        <div class="stat-card info">
+            <i class="fas fa-box"></i>
+            <div class="number"><%= stats.products %></div>
+            <div class="label">Products Added</div>
+        </div>
+        <div class="stat-card warning">
+            <i class="fas fa-user-plus"></i>
+            <div class="number"><%= stats.customers %></div>
+            <div class="label">Customers Added</div>
+        </div>
+    </div>
+
+    <!-- Activity Table -->
+    <div class="card">
+        <div class="custom-toolbar">
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">Show</span>
+                <select id="limitSelect" class="toolbar-select" onchange="updateLimit()" style="width:70px;">
+                    <option value="10" <%= pagination.limit === 10 ? 'selected' : '' %>>10</option>
+                    <option value="20" <%= pagination.limit === 20 ? 'selected' : '' %>>20</option>
+                    <option value="50" <%= pagination.limit === 50 ? 'selected' : '' %>>50</option>
+                    <option value="100" <%= pagination.limit === 100 ? 'selected' : '' %>>100</option>
+                </select>
+                <span class="text-muted small">entries</span>
+            </div>
+            <div class="filters">
+                <select id="typeFilter" onchange="applyFilters()">
+                    <option value="">All Types</option>
+                    <option value="sale" <%= filters.type === 'sale' ? 'selected' : '' %>>Sales</option>
+                    <option value="product" <%= filters.type === 'product' ? 'selected' : '' %>>Products</option>
+                    <option value="customer" <%= filters.type === 'customer' ? 'selected' : '' %>>Customers</option>
+                </select>
+                <div class="custom-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search activity..."
+                           value="<%= filters.search %>"
+                           onkeyup="debouncedSearch()">
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>Details</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (activities.length === 0) { %>
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <i class="fas fa-history"></i>
+                                    <h5>No activity yet</h5>
+                                    <p>Activity from sales, products, and customers will appear here</p>
+                                </div>
+                            </td>
+                        </tr>
+                    <% } %>
+
+                    <% activities.forEach(a => {
+                        const typeMeta = {
+                            sale:     { icon: 'fa-receipt',   cls: 'sale',     label: 'Sale' },
+                            product:  { icon: 'fa-box',       cls: 'product',  label: 'Product' },
+                            customer: { icon: 'fa-user-plus', cls: 'customer', label: 'Customer' }
+                        }[a.type] || { icon: 'fa-info-circle', cls: 'sale', label: 'Activity' };
+                    %>
+                        <tr>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <div class="activity-icon <%= typeMeta.cls %>">
+                                        <i class="fas <%= typeMeta.icon %>"></i>
+                                    </div>
+                                    <div>
+                                        <div class="activity-title"><%= a.title %></div>
+                                        <div class="activity-sub"><%= typeMeta.label %></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge-<%= a.type === 'sale' ? 'active' : a.type === 'product' ? 'info' : 'warning' %>">
+                                    <%= a.subject || '—' %>
+                                </span>
+                                <% if (a.meta) { %>
+                                    <br>
+                                    <small class="text-muted"><%= (a.meta || '').toString().toUpperCase() %></small>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (a.amount !== null && a.amount !== undefined) { %>
+                                    <span class="amount-positive"><%= shop.currency %> <%= Number(a.amount || 0).toFixed(2) %></span>
+                                <% } else { %>
+                                    <span class="text-muted">—</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <div><%= new Date(a.timestamp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %></div>
+                                <small class="text-muted"><%= new Date(a.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %></small>
+                            </td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="custom-pagination">
+            <div>
+                Showing <%= activities.length ? ((pagination.currentPage - 1) * pagination.limit + 1) : 0 %>
+                to <%= Math.min(pagination.currentPage * pagination.limit, pagination.totalItems) %>
+                of <%= pagination.totalItems %> entries
+            </div>
+            <% if (pagination.totalPages > 1) { %>
+                <div class="pagination-links">
+                    <a href="?page=<%= Math.max(1, pagination.currentPage - 1) %>&limit=<%= pagination.limit %>&type=<%= encodeURIComponent(filters.type) %>&search=<%= encodeURIComponent(filters.search) %>"
+                       class="<%= pagination.currentPage === 1 ? 'disabled' : '' %>">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    <% for (let i = 1; i <= pagination.totalPages; i++) {
+                         if (i === 1 || i === pagination.totalPages || Math.abs(i - pagination.currentPage) <= 1) { %>
+                        <a href="?page=<%= i %>&limit=<%= pagination.limit %>&type=<%= encodeURIComponent(filters.type) %>&search=<%= encodeURIComponent(filters.search) %>"
+                           class="<%= pagination.currentPage === i ? 'current' : '' %>">
+                            <%= i %>
+                        </a>
+                    <% } else if (i === 2 && pagination.currentPage > 3) { %>
+                        <span class="disabled">…</span>
+                    <% } else if (i === pagination.totalPages - 1 && pagination.currentPage < pagination.totalPages - 2) { %>
+                        <span class="disabled">…</span>
+                    <% } } %>
+                    <a href="?page=<%= Math.min(pagination.totalPages, pagination.currentPage + 1) %>&limit=<%= pagination.limit %>&type=<%= encodeURIComponent(filters.type) %>&search=<%= encodeURIComponent(filters.search) %>"
+                       class="<%= pagination.currentPage === pagination.totalPages ? 'disabled' : '' %>">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Clock
+    function updateDateTime() {
+        const now = new Date();
+        document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', {
+            weekday: 'long', year: 'numeric', month: 'long',
+            day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+    }
+    setInterval(updateDateTime, 30000);
+    updateDateTime();
+
+    function applyFilters() {
+        const type = document.getElementById('typeFilter').value;
+        const search = document.getElementById('searchInput').value;
+        const limit = document.getElementById('limitSelect').value;
+        window.location.href = `?type=${encodeURIComponent(type)}&search=${encodeURIComponent(search)}&limit=${limit}&page=1`;
+    }
+
+    function updateLimit() {
+        const limit = document.getElementById('limitSelect').value;
+        const type = document.getElementById('typeFilter').value;
+        const search = document.getElementById('searchInput').value;
+        window.location.href = `?type=${encodeURIComponent(type)}&search=${encodeURIComponent(search)}&limit=${limit}&page=1`;
+    }
+
+    let searchTimer;
+    function debouncedSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilters, 400);
+    }
+</script>

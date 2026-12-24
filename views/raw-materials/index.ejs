@@ -98,10 +98,10 @@
     </div>
 
     <div class="stats-grid">
-        <div class="stat-card primary"><i class="fas fa-box"></i><div class="number"><%= stats.totalMaterials %></div><div class="label">Total Materials</div></div>
-        <div class="stat-card warning"><i class="fas fa-exclamation-triangle"></i><div class="number"><%= stats.lowStockCount %></div><div class="label">Low Stock</div></div>
-        <div class="stat-card danger"><i class="fas fa-times-circle"></i><div class="number"><%= stats.criticalStockCount %></div><div class="label">Out of Stock</div></div>
-        <div class="stat-card info"><i class="fas fa-history"></i><div class="number"><%= stats.totalBatches %></div><div class="label">Movements</div></div>
+        <div class="stat-card primary"><i class="fas fa-box"></i><div class="number" id="totalMaterials"><%= stats.totalMaterials %></div><div class="label">Total Materials</div></div>
+        <div class="stat-card warning"><i class="fas fa-exclamation-triangle"></i><div class="number" id="lowStockCount"><%= stats.lowStockCount %></div><div class="label">Low Stock</div></div>
+        <div class="stat-card danger"><i class="fas fa-times-circle"></i><div class="number" id="criticalStockCount"><%= stats.criticalStockCount %></div><div class="label">Out of Stock</div></div>
+        <div class="stat-card info"><i class="fas fa-history"></i><div class="number" id="totalBatches"><%= stats.totalBatches %></div><div class="label">Movements</div></div>
     </div>
 
     <div class="card">
@@ -470,6 +470,26 @@
         } catch(e) { console.error(e); }
     }
 
+    async function refreshDashboardStats() {
+        const response = await fetch('/raw', {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+        if (!response.ok) throw new Error(`Stats request failed with status ${response.status}`);
+
+        const result = await response.json();
+        if (!result.success || !result.dashboardStats) {
+            throw new Error(result.message || 'Stats response was invalid');
+        }
+
+        document.getElementById('totalMaterials').textContent = result.dashboardStats.totalMaterials;
+        document.getElementById('lowStockCount').textContent = result.dashboardStats.lowStockCount;
+        document.getElementById('criticalStockCount').textContent = result.dashboardStats.criticalStockCount;
+        document.getElementById('totalBatches').textContent = result.dashboardStats.totalBatches;
+    }
+
     // UPDATED FUNCTION: Hide fields based on Movement Type
     // Updated Function for Hiding/Showing fields
     function handleMovementTypeChange() {
@@ -539,7 +559,10 @@
                 document.getElementById('movementDate').valueAsDate = new Date();
                 handleMovementTypeChange();
                 dataTableInstance.ajax.reload(null, false);
-                setTimeout(() => location.reload(), 800);
+                refreshDashboardStats().catch(err => {
+                    console.error('Error refreshing raw material statistics:', err);
+                    showToast('Stock saved, but summary totals could not be refreshed.', 'warning');
+                });
             } else showToast(data.message, 'danger');
         } catch(err) { showToast('Error', 'danger'); }
         finally { btn.disabled = false; btn.innerHTML = 'Save Movement'; }
@@ -642,7 +665,10 @@
                 bootstrap.Modal.getInstance(document.getElementById('bulkStockModal')).hide();
                 document.getElementById('bulkStockTableBody').innerHTML = '';
                 dataTableInstance.ajax.reload(null, false);
-                setTimeout(() => location.reload(), 800);
+                refreshDashboardStats().catch(err => {
+                    console.error('Error refreshing raw material statistics:', err);
+                    showToast('Stock saved, but summary totals could not be refreshed.', 'warning');
+                });
             } else showToast(data.message, 'danger');
         } catch(err) { showToast('Error', 'danger'); }
         finally { btn.disabled = false; btn.innerHTML = 'Save Stock'; }

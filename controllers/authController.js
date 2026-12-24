@@ -1,13 +1,16 @@
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { pool } = require("../db"); // Path verify kar lena
+const { findActiveSubscription } = require("../middleware/subscription");
 
 function isSuperAdminRole(roleName) {
-  return String(roleName || "")
+  const normalizedRole = String(roleName || "")
     .toLowerCase()
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim() === "super admin";
+  const compactRole = String(roleName || "").toLowerCase().replace(/[\s_-]+/g, "");
+  return normalizedRole || compactRole === "superadmin";
 }
 
 /* ============================================================
@@ -83,6 +86,16 @@ exports.login = async (req, res) => {
       return renderError("Invalid email or password.");
     }
 
+    let postLoginRedirect = "/dashboard";
+    if (isSuperAdminRole(user.role_name)) {
+      postLoginRedirect = "/admin/dashboard";
+    } else if (user.shop_id) {
+      const activeSubscription = await findActiveSubscription(user.shop_id);
+      if (!activeSubscription) {
+        postLoginRedirect = "/subscription/plans?required=1";
+      }
+    }
+
     // 4. Resolve branch: prefer home_branch_id, fallback to shop's main branch
 
     // Inside exports.login — after password verification:
@@ -132,13 +145,8 @@ exports.login = async (req, res) => {
         `✅ Login Successful: ${user.email} | role=${user.role_name} | branch=${branchId}`,
       );
 
-      // 8. Role-based redirect
-      if (isSuperAdminRole(user.role_name)) {
-        console.log(`👑 Super Admin Login: Redirecting to Admin Dashboard`);
-        return res.redirect("/admin/dashboard");
-      }
-
-      return res.redirect("/dashboard");
+      console.log(`✅ Login redirect: ${postLoginRedirect}`);
+      return res.redirect(postLoginRedirect);
     });
   } catch (err) {
     console.error("❌ Login Error:", err);

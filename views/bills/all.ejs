@@ -1,1056 +1,956 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>All Bills - <%= (shop && shop.name) || 'My Shop' %></title>
-    <style>
-        :root {
-            --primary: #4e73df;
-            --success: #1cc88a;
-            --warning: #f6c23e;
-            --danger: #e74a3b;
-            --info: #36b9cc;
-            --secondary: #858796;
-            --dark: #5a5c69;
-            --light: #f8f9fc;
-        }
+<style>
+    :root {
+        --shop-primary: <%=(shop && shop.primary_color) || '#e70d8d' %>;
+        --shop-secondary: <%=(shop && shop.secondary_color) || '#592d86' %>;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --border-color: #e5e7eb;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+    }
 
-        body {
-            background-color: #f5f7fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+    html[data-theme="dark"] {
+        --surface: #1e293b;
+        --surface-alt: #16213a;
+        --border-color: #334155;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+    }
 
-        .dashboard-container {
-            padding: 80px 20px;
-            background-color: #f5f7fa;
-            min-height: calc(100vh - 70px);
-        }
+    body {
+        background-color: #f5f7fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+    }
 
-        .dashboard-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
+    html[data-theme="dark"] body { background-color: #0f172a !important; }
 
-        .dashboard-header h1 {
-            font-size: 1.8rem;
-            margin: 0;
-            color: var(--dark);
-        }
+    .dashboard-container {
+        padding: 20px;
+        min-height: calc(100vh - 70px);
+    }
 
-        .datetime {
-            color: var(--secondary);
-            font-size: 0.9rem;
-            margin-top: 5px;
-        }
+    /* Header — same as Products */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        padding: 18px 20px;
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        gap: 16px;
+        flex-wrap: wrap;
+    }
 
-        .shop-info {
-            text-align: right;
-        }
+    .dashboard-header h1 {
+        font-size: 1.7rem;
+        margin: 0;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
 
-        .shop-info p {
-            margin: 5px 0;
-            color: var(--dark);
-            font-size: 0.9rem;
-        }
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
 
-        .shop-info i {
-            margin-right: 5px;
-            color: var(--primary);
-        }
+    .btn-gradient {
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transition: transform 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-gradient:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
 
-        /* Card Styles */
-        .card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-            border: none;
-        }
+    .btn-outline-gradient {
+        border: 2px solid var(--shop-primary);
+        color: var(--shop-primary);
+        font-weight: 600;
+        padding: 8px 18px;
+        border-radius: 10px;
+        background: transparent;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-outline-gradient:hover { background: var(--shop-primary); color: #fff; }
 
-        .card-header {
-            background: transparent;
-            border-bottom: 1px solid #eee;
-            padding: 15px 20px;
-            margin: -20px -20px 20px -20px;
-            border-radius: 10px 10px 0 0;
-        }
+    /* Stats Cards — same as Products */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
 
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
-        }
+    .stat-card {
+        padding: 18px;
+        border-radius: 10px;
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+    .stat-card i { font-size: 2rem; margin-bottom: 10px; opacity: 0.9; }
+    .stat-card .number { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; }
+    .stat-card .label { font-size: 0.9rem; opacity: 0.9; font-weight: 500; }
 
-        .section-header h2 {
-            font-size: 1.2rem;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            color: var(--dark);
-        }
+    .stat-card.primary { background: linear-gradient(135deg, var(--shop-primary) 0%, var(--shop-secondary) 100%); }
+    .stat-card.warning { background: #f39c12; }
+    .stat-card.danger { background: #e74c3c; }
+    .stat-card.info { background: #3498db; }
+    .stat-card.success { background: #1abc9c; }
 
-        .section-header h2 i {
-            margin-right: 10px;
-            color: var(--primary);
-        }
+    /* Card */
+    .card {
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+        border: 1px solid var(--border-color);
+    }
 
-        /* Quick Actions */
-        .action-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-            gap: 15px;
-        }
+    /* Toolbar — same structure as Products */
+    .custom-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
 
-        .action-card {
-            background: white;
-            border-radius: 8px;
-            padding: 15px 10px;
-            text-align: center;
-            text-decoration: none;
-            color: var(--dark);
-            transition: all 0.3s;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            border: 1px solid #eee;
-        }
+    .custom-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 6px 12px;
+        width: 300px;
+    }
+    .custom-search i { color: var(--text-muted); }
+    .custom-search input {
+        border: none; background: transparent; color: var(--text-main);
+        width: 100%; outline: none;
+    }
 
-        .action-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary);
-            color: var(--primary);
-            text-decoration: none;
-        }
+    /* Table */
+    .table-responsive {
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        -webkit-overflow-scrolling: touch;
+    }
 
-        .action-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            font-size: 1.2rem;
-            color: white;
-        }
+    .table {
+        margin-bottom: 0;
+        color: var(--text-main);
+        width: 100% !important;
+    }
 
-        .action-card p {
-            margin: 0;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
+    .table th {
+        font-weight: 600;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        text-align: left;
+        padding: 15px;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border-color);
+    }
 
-        /* Stats Cards */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
+    .table td {
+        padding: 15px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.9rem;
+        vertical-align: middle;
+        background: var(--surface);
+    }
 
-        .stat-card {
-            display: flex;
-            align-items: center;
-            padding: 20px;
-            border-radius: 10px;
-            color: white;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            cursor: pointer;
-            transition: transform 0.3s;
-            position: relative;
-            overflow: hidden;
-        }
+    .table tr:hover td { background-color: var(--surface-alt); }
 
-        .stat-card:hover {
-            transform: translateY(-5px);
-        }
+    #billsTable { min-width: 980px; }
+    #billsTable .btn-group { white-space: nowrap; }
+    #billsTable .btn-group .btn { margin: 0 2px; }
 
-        .stat-card::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
+    /* Pagination — same as Products */
+    .custom-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 15px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .btn-page {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 6px 12px;
+        border-radius: 6px;
+        transition: 0.2s;
+        cursor: pointer;
+    }
+    .btn-page:hover:not(:disabled) { border-color: var(--shop-primary); color: var(--shop-primary); }
+    .btn-page:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Badges — same as Products */
+    .badge-active { background-color: #10b981; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
+    .badge-warning { background-color: #f59e0b; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
+    .badge-danger { background-color: #ef4444; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
+    .badge-info { background-color: #3b82f6; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
+    .badge-secondary { background-color: #64748b; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
+
+    .price-label { font-size: 0.72rem; color: var(--text-muted); }
+    .price-value { font-weight: 600; }
+
+    /* Bill number clickable */
+    .bill-num {
+        font-weight: 700;
+        color: var(--shop-primary);
+        cursor: pointer;
+        transition: opacity 0.12s;
+    }
+    .bill-num:hover { opacity: 0.75; text-decoration: underline; }
+
+    /* Forms & modals — same as Products */
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        padding: 8px 12px;
+        background: var(--surface);
+        color: var(--text-main);
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: var(--shop-primary);
+        box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+        background: var(--surface);
+        color: var(--text-main);
+    }
+
+    html[data-theme="dark"] .form-control,
+    html[data-theme="dark"] .form-select {
+        background: var(--surface-alt);
+        color: var(--text-main);
+        border-color: var(--border-color);
+    }
+
+    html[data-theme="dark"] .modal-content {
+        background: var(--surface);
+        color: var(--text-main);
+        border-color: var(--border-color);
+    }
+    html[data-theme="dark"] .modal-header,
+    html[data-theme="dark"] .modal-footer {
+        border-color: var(--border-color);
+    }
+    html[data-theme="dark"] .btn-close { filter: invert(1); }
+
+    /* View modal internals */
+    .vm-top {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+    @media (max-width: 576px) { .vm-top { grid-template-columns: 1fr; } }
+
+    .vm-info-card {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.82rem;
+    }
+    .vm-info-card .vm-row {
+        display: flex; justify-content: space-between;
+        padding: 4px 0; color: var(--text-muted);
+    }
+    .vm-info-card .vm-row strong { color: var(--text-main); font-weight: 600; }
+
+    .vm-items-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        margin-bottom: 14px;
+    }
+    .vm-items-table thead th {
+        padding: 10px 12px;
+        text-align: left;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .vm-items-table tbody td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: middle;
+    }
+    .vm-items-table tr.return-row td { background: rgba(245,158,11,0.06); }
+    .vm-items-table tr.return-row td:first-child { border-left: 3px solid #f59e0b; }
+    .vm-items-table .item-name { font-weight: 600; color: var(--text-main); }
+    .vm-items-table .item-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+    .type-pill {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 7px; border-radius: 6px;
+        font-size: 0.65rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .type-pill.sale { background: rgba(59,130,246,0.12); color: #3b82f6; }
+    .type-pill.return { background: rgba(245,158,11,0.15); color: #f59e0b; }
+
+    .vm-totals {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 14px 16px;
+        font-size: 0.85rem;
+    }
+    .vm-totals .row-line {
+        display: flex; justify-content: space-between;
+        padding: 4px 0; color: var(--text-muted);
+    }
+    .vm-totals .row-line.grand {
+        font-size: 1.1rem; font-weight: 800;
+        color: var(--text-main);
+        border-top: 2px solid var(--border-color);
+        padding-top: 10px; margin-top: 6px;
+    }
+    .vm-totals .row-line.grand .val { color: var(--shop-primary); }
+    .vm-totals .row-line.change { color: #10b981; font-weight: 600; }
+    .vm-totals .row-line.due { color: #ef4444; font-weight: 600; }
+
+    /* Print area */
+    #receiptPrint { display: none; }
+    @media print {
+        body * { visibility: hidden; }
+        #receiptPrint, #receiptPrint * { visibility: visible; }
+        #receiptPrint {
+            display: block !important;
+            position: absolute; left: 0; top: 0;
+            width: 80mm;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #000; background: #fff; padding: 10px;
+        }
+    }
+
+    /* Responsive — same breakpoints as Products */
+    @media (max-width: 992px) {
+        .dashboard-container { padding: 15px; }
+        .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .custom-toolbar > .d-flex:last-child { justify-content: flex-start; }
+        .custom-search { width: 100%; flex: 1 1 260px; }
+    }
+
+    @media (max-width: 576px) {
+        .dashboard-container { padding: 10px; }
+        .dashboard-header { padding: 15px; margin-bottom: 15px; align-items: flex-start; }
+        .dashboard-header h1 { font-size: 1.35rem; }
+        .header-actions {
             width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.1);
-            opacity: 0;
-            transition: opacity 0.3s;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
         }
-
-        .stat-card:hover::after {
-            opacity: 1;
+        .header-actions .btn, .header-actions a {
+            width: 100%; padding: 9px 10px; font-size: .85rem;
         }
+        .stats-grid { gap: 10px; margin-bottom: 15px; }
+        .stat-card { padding: 14px 10px; }
+        .stat-card i { font-size: 1.5rem; }
+        .stat-card .number { font-size: 1.35rem; overflow-wrap: anywhere; }
+        .stat-card .label { font-size: .8rem; }
+        .card { padding: 12px; }
+        .custom-toolbar { align-items: stretch; }
+        .custom-toolbar > .d-flex:first-child { width: 100%; }
+        .custom-toolbar > .d-flex:last-child { width: 100%; flex-direction: column; }
+        .custom-toolbar select, .custom-search { width: 100% !important; min-width: 0; }
+        .custom-pagination { align-items: center; }
+        #customInfo { width: 100%; }
+        .custom-pagination .d-flex { width: 100%; }
+        .custom-pagination .btn-page { flex: 1; }
+        .modal-dialog { margin: .5rem; }
+        .modal-body { max-height: calc(100vh - 180px); overflow-y: auto; }
+    }
 
-        .stat-icon {
-            font-size: 2rem;
-            margin-right: 20px;
-            z-index: 1;
-        }
+    html[data-theme="dark"] .table-responsive { border-color: var(--border-color); }
+    html[data-theme="dark"] .table th,
+    html[data-theme="dark"] .table td { border-color: var(--border-color); }
+    html[data-theme="dark"] .card { color: var(--text-main); }
+</style>
 
-        .stat-info {
-            z-index: 1;
-        }
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
 
-        .stat-info h3 {
-            font-size: 1.8rem;
-            margin: 0;
-        }
-
-        .stat-info p {
-            margin: 5px 0 0;
-            opacity: 0.9;
-            font-size: 0.9rem;
-        }
-
-        .stat-trend {
-            position: absolute;
-            bottom: 10px;
-            right: 15px;
-            font-size: 0.7rem;
-            opacity: 0.9;
-            display: flex;
-            align-items: center;
-        }
-
-        /* Table Styles */
-        .table-responsive {
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-        }
-
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 0;
-        }
-
-        .table th {
-            font-weight: 600;
-            color: var(--secondary);
-            font-size: 0.85rem;
-            text-align: left;
-            padding: 15px;
-            background: #f8f9fc;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .table td {
-            padding: 15px;
-            border-bottom: 1px solid #f0f0f0;
-            font-size: 0.9rem;
-            vertical-align: middle;
-        }
-
-        .table tr:last-child td {
-            border-bottom: none;
-        }
-
-        .table tr:hover td {
-            background-color: #f8f9fc;
-        }
-
-        /* Badge Styles */
-        .badge {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35em 0.65em;
-        }
-
-        .badge-pill {
-            border-radius: 50px;
-        }
-
-        /* Button Styles */
-        .btn {
-            border-radius: 6px;
-            font-weight: 500;
-            padding: 8px 16px;
-        }
-
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: 0.875rem;
-        }
-
-        .btn-outline {
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            padding: 8px 16px;
-            font-weight: 500;
-            color: #374151;
-            transition: all 0.2s ease;
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: transparent;
-        }
-
-        .btn-outline-danger {
-            color: var(--danger);
-            border-color: var(--danger);
-        }
-
-        .btn-outline-danger:hover {
-            background-color: var(--danger);
-            color: white;
-        }
-
-        /* Form Controls */
-        .form-control, .form-select {
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            padding: 8px 12px;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
-        }
-
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 3rem 2rem;
-            color: #6b7280;
-        }
-
-        .empty-state-icon {
-            font-size: 3rem;
-            color: #d1d5db;
-            margin-bottom: 1rem;
-        }
-
-        /* Pagination */
-        .page-item.active .page-link {
-            background-color: var(--primary);
-            border-color: var(--primary);
-        }
-
-        .page-link {
-            color: var(--primary);
-        }
-
-        /* Color Classes */
-        .bg-primary { background-color: var(--primary); }
-        .bg-success { background-color: var(--success); }
-        .bg-warning { background-color: var(--warning); }
-        .bg-danger { background-color: var(--danger); }
-        .bg-info { background-color: var(--info); }
-        .bg-secondary { background-color: var(--secondary); }
-        .bg-dark { background-color: var(--dark); }
-
-        /* Status Colors */
-        .badge-paid { background-color: var(--success); }
-        .badge-pending { background-color: var(--warning); color: #000; }
-        .badge-refund { background-color: var(--danger); }
-
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
-        }
-
-        @media (max-width: 768px) {
-            .dashboard-header {
-                flex-direction: column;
-                text-align: center;
-                gap: 10px;
-            }
-            
-            .shop-info {
-                text-align: center;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .action-grid {
-                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-            }
-            
-            .action-buttons .btn {
-                width: 100%;
-                margin-right: 0;
-                margin-bottom: 5px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="dashboard-header">
-            <div>
-                <h1><i class="fas fa-receipt me-2"></i>All Bills</h1>
-                <p class="datetime" id="datetime"></p>
-            </div>
-            <div class="shop-info">
-                <p><i class="fas fa-store"></i> <%= (shop && shop.name) || 'My Shop' %></p>
-                <p><i class="fas fa-map-marker-alt"></i> <%= (shop && shop.address) || 'Add shop address' %></p>
-            </div>
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="fas fa-file-invoice me-2"></i>All Bills</h1>
+            <p class="text-muted mb-0" id="datetime"></p>
         </div>
-
-        <!-- Stats Cards -->
-        <div class="stats-grid">
-            <div class="stat-card bg-primary">
-                <div class="stat-icon">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= shop.currency || '₹' %> <%= totalStats.totalAmount.toLocaleString() %></h3>
-                    <p>Total Revenue</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-chart-line"></i> <span>All time</span>
-                </div>
-            </div>
-
-            <div class="stat-card bg-success">
-                <div class="stat-icon">
-                    <i class="fas fa-receipt"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= totalStats.totalBills %></h3>
-                    <p>Total Bills</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-list"></i> <span>All bills</span>
-                </div>
-            </div>
-
-            <div class="stat-card bg-warning">
-                <div class="stat-icon">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= shop.currency || '₹' %> <%= totalStats.pendingAmount.toLocaleString() %></h3>
-                    <p>Pending Amount</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-exclamation-circle"></i> <span>Pending</span>
-                </div>
-            </div>
-
-            <div class="stat-card bg-info">
-                <div class="stat-icon">
-                    <i class="fas fa-calendar-day"></i>
-                </div>
-                <div class="stat-info">
-                    <h3><%= totalStats.todayBills %></h3>
-                    <p>Today's Bills</p>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-sun"></i> <span>Today</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="quick-actions card">
-            <div class="section-header">
-                <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
-            </div>
-            <div class="action-grid">
-                <a href="/bills" class="action-card">
-                    <div class="action-icon bg-primary">
-                        <i class="fas fa-plus"></i>
-                    </div>
-                    <p>New Sale</p>
-                </a>
-                
-                <a href="/" class="action-card">
-                    <div class="action-icon bg-success">
-                        <i class="fas fa-home"></i>
-                    </div>
-                    <p>Dashboard</p>
-                </a>
-                
-                <a href="/reports" class="action-card">
-                    <div class="action-icon bg-info">
-                        <i class="fas fa-chart-bar"></i>
-                    </div>
-                    <p>Sales Reports</p>
-                </a>
-                
-                <a href="/customers" class="action-card">
-                    <div class="action-icon bg-warning">
-                        <i class="fas fa-users"></i>
-                    </div>
-                    <p>Manage Customers</p>
-                </a>
-            </div>
-        </div>
-
-        <!-- Filters -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-filter"></i> Filter Bills</h2>
-            </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">Date Range</label>
-                        <select class="form-select" id="dateFilter">
-                            <option value="all" <%= query.date === 'all' || !query.date ? 'selected' : '' %>>All Time</option>
-                            <option value="today" <%= query.date === 'today' ? 'selected' : '' %>>Today</option>
-                            <option value="yesterday" <%= query.date === 'yesterday' ? 'selected' : '' %>>Yesterday</option>
-                            <option value="week" <%= query.date === 'week' ? 'selected' : '' %>>This Week</option>
-                            <option value="month" <%= query.date === 'month' ? 'selected' : '' %>>This Month</option>
-                            <option value="custom" <%= query.date === 'custom' ? 'selected' : '' %>>Custom Range</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Customer</label>
-                        <input type="text" class="form-control" id="customerFilter" placeholder="Search customer..." value="<%= query.customer || '' %>">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Bill Number</label>
-                        <input type="text" class="form-control" id="billNumberFilter" placeholder="Bill number..." value="<%= query.billNumber || '' %>">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Status</label>
-                        <select class="form-select" id="statusFilter">
-                            <option value="all" <%= query.status === 'all' || !query.status ? 'selected' : '' %>>All Status</option>
-                            <option value="paid" <%= query.status === 'paid' ? 'selected' : '' %>>Paid</option>
-                            <option value="pending" <%= query.status === 'pending' ? 'selected' : '' %>>Pending</option>
-                            <option value="refund" <%= query.status === 'refund' ? 'selected' : '' %>>Refund</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Payment Method</label>
-                        <select class="form-select" id="paymentMethodFilter">
-                            <option value="all" query.paymentMethod === 'all' || !query.paymentMethod ? 'selected' : '' %>>All Methods</option>
-                            <option value="cash" <%= query.paymentMethod === 'cash' ? 'selected' : '' %>>Cash</option>
-                            <option value="card" <%= query.paymentMethod === 'card' ? 'selected' : '' %>>Card</option>
-                            <option value="mobile" <%= query.paymentMethod === 'mobile' ? 'selected' : '' %>>Mobile</option>
-                            <option value="bank" <%= query.paymentMethod === 'bank' ? 'selected' : '' %>>Bank Transfer</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6 <%= query.date === 'custom' ? 'd-block' : 'd-none' %>" id="customDateRange">
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <label class="form-label">From Date</label>
-                                <input type="date" class="form-control" id="fromDate" value="<%= query.fromDate || '' %>">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">To Date</label>
-                                <input type="date" class="form-control" id="toDate" value="<%= query.toDate || '' %>">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-12">
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-primary" id="applyFilters">
-                                <i class="fas fa-filter me-1"></i>Apply Filters
-                            </button>
-                            <button class="btn btn-outline" id="resetFilters">
-                                <i class="fas fa-redo me-1"></i>Reset
-                            </button>
-                            <button class="btn btn-outline-success" id="exportBtn">
-                                <i class="fas fa-download me-1"></i>Export
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bills Table -->
-        <div class="card">
-            <div class="section-header">
-                <h2><i class="fas fa-list"></i> Bills</h2>
-                <span class="badge bg-primary">
-                    <span id="showingCount"><%= bills.length %></span> of 
-                    <span id="totalCount"><%= totalStats.totalBills %></span> bills
-                </span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Bill No.</th>
-                            <th>Date & Time</th>
-                            <th>Customer</th>
-                            <th>Items</th>
-                            <th class="text-end">Total Amount</th>
-                            <th class="text-end">Paid</th>
-                            <th class="text-end">Due</th>
-                            <th>Payment Method</th>
-                            <th>Status</th>
-                            <th width="150px">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <% if (bills.length > 0) { %>
-                            <% bills.forEach(bill => { 
-                                const status = bill.due_amount > 0 ? 'pending' : (bill.total_amount < 0 ? 'refund' : 'paid');
-                                const statusClass = status === 'paid' ? 'badge-paid' : status === 'pending' ? 'badge-pending' : 'badge-refund';
-                            %>
-                                <tr>
-                                    <td>
-                                        <strong><%= bill.bill_number %></strong>
-                                    </td>
-                                    <td>
-                                        <small><%= new Date(bill.created_at).toLocaleDateString() %></small>
-                                        <br><small class="text-muted"><%= new Date(bill.created_at).toLocaleTimeString() %></small>
-                                    </td>
-                                    <td>
-                                        <strong><%= bill.customer_name %></strong>
-                                        <% if (bill.customer_phone) { %>
-                                            <br><small class="text-muted"><%= bill.customer_phone %></small>
-                                        <% } %>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-secondary"><%= bill.item_count %> items</span>
-                                    </td>
-                                    <td class="text-end fw-bold">
-                                        <%= shop.currency || '₹' %> <%= Math.abs(bill.total_amount).toFixed(2) %>
-                                    </td>
-                                    <td class="text-end">
-                                        <%= shop.currency || '₹' %> <%= bill.paid_amount.toFixed(2) %>
-                                    </td>
-                                    <td class="text-end">
-                                        <% if (bill.due_amount > 0) { %>
-                                            <span class="text-danger fw-bold">
-                                                <%= shop.currency || '₹' %> <%= bill.due_amount.toFixed(2) %>
-                                            </span>
-                                        <% } else if (bill.due_amount < 0) { %>
-                                            <span class="text-success fw-bold">
-                                                <%= shop.currency || '₹' %> <%= Math.abs(bill.due_amount).toFixed(2) %>
-                                            </span>
-                                        <% } else { %>
-                                            <span class="text-muted">-</span>
-                                        <% } %>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-info text-capitalize"><%= bill.payment_method %></span>
-                                    </td>
-                                    <td>
-                                        <span class="badge <%= statusClass %>"><%= status.toUpperCase() %></span>
-                                    </td>
-                                    <td class="action-buttons">
-                                        <button class="btn btn-sm btn-outline-primary view-bill" data-bill-id="<%= bill.id %>" title="View Bill">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-success print-bill" data-bill-id="<%= bill.id %>" title="Print Bill">
-                                            <i class="fas fa-print"></i>
-                                        </button>
-                                        <% if (status === 'pending') { %>
-                                            <button class="btn btn-sm btn-outline-warning add-payment" data-bill-id="<%= bill.id %>" title="Add Payment">
-                                                <i class="fas fa-money-bill"></i>
-                                            </button>
-                                        <% } %>
-                                        <button class="btn btn-sm btn-outline-danger delete-bill" data-bill-id="<%= bill.id %>" title="Delete Bill">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            <% }); %>
-                        <% } else { %>
-                            <tr>
-                                <td colspan="10" class="text-center py-4">
-                                    <div class="empty-state">
-                                        <div class="empty-state-icon">
-                                            <i class="fas fa-receipt"></i>
-                                        </div>
-                                        <h5>No bills found</h5>
-                                        <p class="text-muted mb-3">No bills match your current filters.</p>
-                                        <a href="/bills" class="btn btn-primary">
-                                            <i class="fas fa-plus me-1"></i>Create New Bill
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        <% } %>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Pagination -->
-            <% if (totalPages > 1) { %>
-                <div class="card-footer border-top">
-                    <nav aria-label="Page navigation">
-                        <ul class="pagination justify-content-center mb-0">
-                            <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
-                                <a class="page-link" href="/ALLbills?<%= buildQueryString({...query, page: currentPage - 1}) %>" aria-label="Previous">
-                                    <span aria-hidden="true">&laquo;</span>
-                                </a>
-                            </li>
-                            <% for (let i = 1; i <= totalPages; i++) { %>
-                                <li class="page-item <%= i === currentPage ? 'active' : '' %>">
-                                    <a class="page-link" href="/ALLbills?<%= buildQueryString({...query, page: i}) %>"><%= i %></a>
-                                </li>
-                            <% } %>
-                            <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
-                                <a class="page-link" href="/ALLbills?<%= buildQueryString({...query, page: currentPage + 1}) %>" aria-label="Next">
-                                    <span aria-hidden="true">&raquo;</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
-            <% } %>
+        <div class="header-actions">
+            <a href="/bills" class="btn btn-gradient">
+                <i class="fas fa-cash-register"></i> Open POS
+            </a>
         </div>
     </div>
 
-    <!-- Bill Details Modal -->
-    <div class="modal fade" id="billDetailsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Bill Details</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body" id="billDetailsContent">
-                    <!-- Bill details will be loaded here -->
-                </div>
-            </div>
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card primary">
+            <i class="fas fa-file-invoice"></i>
+            <div class="number" id="statTotalCount">0</div>
+            <div class="label">Total Bills</div>
+        </div>
+        <div class="stat-card success">
+            <i class="fas fa-money-bill-wave"></i>
+            <div class="number"><%= shop.currency %> <span id="statTotalRevenue">0</span></div>
+            <div class="label">Total Revenue</div>
+        </div>
+        <div class="stat-card danger">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div class="number"><%= shop.currency %> <span id="statTotalDue">0</span></div>
+            <div class="label">Total Due</div>
+        </div>
+        <div class="stat-card warning">
+            <i class="fas fa-undo"></i>
+            <div class="number" id="statReturnCount">0</div>
+            <div class="label">Bills with Returns</div>
         </div>
     </div>
 
-    <script>
-        // Update datetime every second
-        function updateDateTime() {
-            const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            };
-            document.getElementById('datetime').textContent = now.toLocaleDateString('en-IN', options);
-        }
-        
-        setInterval(updateDateTime, 1000);
-        updateDateTime(); // Initial call
-
-        // Initialize when DOM is loaded
-        document.addEventListener('DOMContentLoaded', function () {
-            initializeFilters();
-            initializeEventListeners();
-        });
-
-        function initializeFilters() {
-            // Date filter toggle
-            const dateFilter = document.getElementById('dateFilter');
-            const customDateRange = document.getElementById('customDateRange');
-
-            dateFilter.addEventListener('change', function () {
-                if (this.value === 'custom') {
-                    customDateRange.style.display = 'block';
-                } else {
-                    customDateRange.style.display = 'none';
-                    // Clear custom date inputs when not in custom mode
-                    document.getElementById('fromDate').value = '';
-                    document.getElementById('toDate').value = '';
-                }
-            });
-
-            // Set today's date as default for custom range
-            const today = new Date().toISOString().split('T')[0];
-            if (!document.getElementById('fromDate').value) {
-                document.getElementById('fromDate').value = today;
-            }
-            if (!document.getElementById('toDate').value) {
-                document.getElementById('toDate').value = today;
-            }
-        }
-
-        function initializeEventListeners() {
-            // Apply filters
-            document.getElementById('applyFilters').addEventListener('click', applyFilters);
-
-            // Reset filters
-            document.getElementById('resetFilters').addEventListener('click', resetFilters);
-
-            // Export functionality
-            document.getElementById('exportBtn').addEventListener('click', exportBills);
-
-            // View bill details
-            document.querySelectorAll('.view-bill').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const billId = this.getAttribute('data-bill-id');
-                    viewBillDetails(billId);
-                });
-            });
-
-            // Print bill
-            document.querySelectorAll('.print-bill').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const billId = this.getAttribute('data-bill-id');
-                    printBill(billId);
-                });
-            });
-
-            // Add payment
-            document.querySelectorAll('.add-payment').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const billId = this.getAttribute('data-bill-id');
-                    addPayment(billId);
-                });
-            });
-
-            // Delete bill
-            document.querySelectorAll('.delete-bill').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const billId = this.getAttribute('data-bill-id');
-                    deleteBill(billId);
-                });
-            });
-        }
-
-        function buildQueryString(params) {
-            const queryParams = new URLSearchParams();
-            for (const [key, value] of Object.entries(params)) {
-                if (value !== undefined && value !== null && value !== '' && value !== 'all') {
-                    queryParams.append(key, value);
-                }
-            }
-            return queryParams.toString();
-        }
-
-        function applyFilters() {
-            const filters = {
-                date: document.getElementById('dateFilter').value,
-                customer: document.getElementById('customerFilter').value,
-                billNumber: document.getElementById('billNumberFilter').value,
-                status: document.getElementById('statusFilter').value,
-                paymentMethod: document.getElementById('paymentMethodFilter').value,
-                fromDate: document.getElementById('fromDate').value,
-                toDate: document.getElementById('toDate').value
-            };
-
-            // Build query string
-            const params = new URLSearchParams();
-            
-            // Always include page
-            params.append('page', '1');
-            
-            if (filters.date && filters.date !== 'all') {
-                if (filters.date === 'custom') {
-                    if (filters.fromDate) params.append('fromDate', filters.fromDate);
-                    if (filters.toDate) params.append('toDate', filters.toDate);
-                } else {
-                    params.append('date', filters.date);
-                }
-            }
-            
-            if (filters.customer) params.append('customer', filters.customer);
-            if (filters.billNumber) params.append('billNumber', filters.billNumber);
-            if (filters.status && filters.status !== 'all') params.append('status', filters.status);
-            if (filters.paymentMethod && filters.paymentMethod !== 'all') params.append('paymentMethod', filters.paymentMethod);
-
-            console.log('Applying filters:', params.toString());
-            
-            // Reload page with filters
-            window.location.href = `/ALLbills?${params.toString()}`;
-        }
-
-        function resetFilters() {
-            // Reset all filter values
-            document.getElementById('dateFilter').value = 'all';
-            document.getElementById('customerFilter').value = '';
-            document.getElementById('billNumberFilter').value = '';
-            document.getElementById('statusFilter').value = 'all';
-            document.getElementById('paymentMethodFilter').value = 'all';
-            document.getElementById('customDateRange').style.display = 'none';
-            document.getElementById('fromDate').value = '';
-            document.getElementById('toDate').value = '';
-            
-            // Reload without filters
-            window.location.href = '/ALLbills?page=1';
-        }
-
-        function exportBills() {
-            // Get current filters
-            const filters = {
-                date: document.getElementById('dateFilter').value,
-                customer: document.getElementById('customerFilter').value,
-                billNumber: document.getElementById('billNumberFilter').value,
-                status: document.getElementById('statusFilter').value,
-                paymentMethod: document.getElementById('paymentMethodFilter').value
-            };
-
-            // Build export URL
-            const params = new URLSearchParams();
-            params.append('export', 'true');
-
-            if (filters.date && filters.date !== 'all') params.append('date', filters.date);
-            if (filters.customer) params.append('customer', filters.customer);
-            if (filters.billNumber) params.append('billNumber', filters.billNumber);
-            if (filters.status && filters.status !== 'all') params.append('status', filters.status);
-            if (filters.paymentMethod && filters.paymentMethod !== 'all') params.append('paymentMethod', filters.paymentMethod);
-
-            window.open(`/ALLbills/export?${params.toString()}`, '_blank');
-        }
-
-        function viewBillDetails(billId) {
-            fetch(`/ALLbills/${billId}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        displayBillDetails(data.bill, data.items);
-                    } else {
-                        alert('Error loading bill details');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error loading bill details');
-                });
-        }
-
-        function displayBillDetails(bill, items) {
-            const modalContent = document.getElementById('billDetailsContent');
-            const status = bill.due_amount > 0 ? 'pending' : (bill.total_amount < 0 ? 'refund' : 'paid');
-            const currency = bill.currency || '₹';
-
-            modalContent.innerHTML = `
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <h6>Bill Information</h6>
-                    <p><strong>Bill Number:</strong> ${bill.bill_number}</p>
-                    <p><strong>Date:</strong> ${new Date(bill.created_at).toLocaleString()}</p>
-                    <p><strong>Status:</strong> <span class="badge ${status === 'paid' ? 'badge-paid' : status === 'pending' ? 'badge-pending' : 'badge-refund'}">${status.toUpperCase()}</span></p>
-                </div>
-                <div class="col-md-6">
-                    <h6>Customer Information</h6>
-                    <p><strong>Name:</strong> ${bill.customer_name}</p>
-                    ${bill.customer_phone ? `<p><strong>Phone:</strong> ${bill.customer_phone}</p>` : ''}
-                    <p><strong>Payment Method:</strong> ${bill.payment_method}</p>
+    <!-- Table Card -->
+    <div class="card">
+        <div class="custom-toolbar">
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">Show</span>
+                <select id="customLength" class="form-select form-select-sm" style="width: 70px;">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                </select>
+                <span class="text-muted small">entries</span>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <select id="paymentFilter" class="form-select form-select-sm" style="width: 140px;">
+                    <option value="">All Payments</option>
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="bank">Bank</option>
+                    <option value="credit">Credit</option>
+                </select>
+                <select id="statusFilter" class="form-select form-select-sm" style="width: 140px;">
+                    <option value="">All Statuses</option>
+                    <option value="paid">Paid</option>
+                    <option value="due">Due</option>
+                    <option value="return">With Return</option>
+                </select>
+                <div class="custom-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="customSearch" placeholder="Search bill #, customer...">
                 </div>
             </div>
+        </div>
 
-            <h6>Items</h6>
-            <div class="table-responsive">
-                <table class="table table-sm">
-                    <thead>
+        <div class="table-responsive">
+            <table class="table table-hover" id="billsTable" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Bill #</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="billsBody">
+                    <% if (bills.length === 0) { %>
                         <tr>
-                            <th>Product</th>
-                            <th>Type</th>
-                            <th>Qty</th>
-                            <th>Price</th>
-                            <th>Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${items.map(item => `
-                            <tr>
-                                <td>${item.product_name}</td>
-                                <td><span class="badge ${item.item_type === 'sale' ? 'bg-success' : 'bg-danger'}">${item.item_type ? item.item_type.toUpperCase() : 'SALE'}</span></td>
-                                <td>${item.quantity}</td>
-                                <td>${currency}${parseFloat(item.unit_price || 0).toFixed(2)}</td>
-                                <td>${currency}${parseFloat(item.total_price || 0).toFixed(2)}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="row mt-4">
-                <div class="col-md-6 offset-md-6">
-                    <table class="table table-sm">
-                        <tr>
-                            <td><strong>Subtotal:</strong></td>
-                            <td class="text-end">${currency}${parseFloat(bill.subtotal || 0).toFixed(2)}</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Tax:</strong></td>
-                            <td class="text-end">${currency}${parseFloat(bill.tax || 0).toFixed(2)}</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Total Amount:</strong></td>
-                            <td class="text-end"><strong>${currency}${parseFloat(bill.total_amount || 0).toFixed(2)}</strong></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Paid Amount:</strong></td>
-                            <td class="text-end">${currency}${parseFloat(bill.paid_amount || 0).toFixed(2)}</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Due Amount:</strong></td>
-                            <td class="text-end ${parseFloat(bill.due_amount || 0) > 0 ? 'text-danger' : 'text-success'}">
-                                <strong>${currency}${Math.abs(parseFloat(bill.due_amount || 0)).toFixed(2)}</strong>
+                            <td colspan="9" class="text-center text-muted" style="padding:40px;">
+                                <i class="fas fa-inbox" style="font-size:2rem;opacity:.3;display:block;margin-bottom:8px;"></i>
+                                No bills yet — start a sale from the POS
                             </td>
                         </tr>
-                    </table>
+                    <% } %>
+                    <% bills.forEach(b => {
+                        const totalAmt = Number(b.total_amount || 0);
+                        const paidAmt = Number(b.paid_amount || 0);
+                        const dueAmt = Number(b.due_amount || 0);
+                        const changeAmt = Number(b.change_amount || 0);
+                        const hasDue = dueAmt > 0;
+                        const hasReturn = b.return_count && b.return_count > 0;
+                    %>
+                        <tr data-id="<%= b.id %>"
+                            data-payment="<%= (b.payment_method || 'cash').toLowerCase() %>"
+                            data-status="<%= hasDue ? 'due' : 'paid' %>"
+                            data-has-return="<%= hasReturn ? '1' : '0' %>"
+                            data-total="<%= totalAmt %>"
+                            data-due="<%= dueAmt %>">
+                            <td>
+                                <div class="bill-num" onclick="viewBill('<%= b.id %>')">
+                                    <%= b.bill_number %>
+                                </div>
+                                <% if (hasReturn) { %>
+                                    <div style="margin-top:4px;">
+                                        <span class="type-pill return">
+                                            <i class="fas fa-undo" style="font-size:0.55rem;"></i> Return
+                                        </span>
+                                    </div>
+                                <% } %>
+                            </td>
+                            <td>
+                                <div class="fw-bold"><%= b.customer_name || 'Walk-in' %></div>
+                                <% if (b.customer_phone) { %>
+                                    <small class="text-muted"><%= b.customer_phone %></small>
+                                <% } %>
+                            </td>
+                            <td>
+                                <span class="badge badge-info"><%= b.item_count %> items</span>
+                            </td>
+                            <td>
+                                <div class="price-value"><%= shop.currency %> <%= totalAmt.toFixed(2) %></div>
+                                <div class="price-label">Total</div>
+                            </td>
+                            <td>
+                                <div class="price-value"><%= shop.currency %> <%= paidAmt.toFixed(2) %></div>
+                                <div class="price-label"><%= totalAmt < 0 ? 'Refund' : 'Received' %></div>
+                            </td>
+                            <td>
+                                <% if (hasDue) { %>
+                                    <span class="badge badge-danger">Due <%= shop.currency %> <%= dueAmt.toFixed(2) %></span>
+                                <% } else if (changeAmt > 0) { %>
+                                    <span class="badge badge-active">Paid</span>
+                                    <div class="price-label" style="margin-top:3px;">Change: <%= shop.currency %> <%= changeAmt.toFixed(2) %></div>
+                                <% } else { %>
+                                    <span class="badge badge-active">Paid</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <span class="badge badge-<%= (b.payment_method || 'cash') === 'cash' ? 'active' : 'info' %>">
+                                    <%= (b.payment_method || 'cash').toUpperCase() %>
+                                </span>
+                            </td>
+                            <td>
+                                <div><%= new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %></div>
+                                <small class="text-muted"><%= new Date(b.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %></small>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-primary view-bill" data-id="<%= b.id %>" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-outline-secondary reprint-bill" data-id="<%= b.id %>" title="Reprint">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="custom-pagination">
+            <div id="customInfo">Showing 0 to 0 of 0 entries</div>
+            <div class="d-flex gap-2">
+                <button id="btnPrev" class="btn-page"><i class="fas fa-chevron-left"></i> Previous</button>
+                <button id="btnNext" class="btn-page">Next <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== VIEW BILL MODAL ==================== -->
+<div class="modal fade" id="viewBillModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-receipt me-2"></i>Bill Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="viewBillBody">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-2">Loading...</p>
                 </div>
             </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-gradient" id="modalReprintBtn">
+                    <i class="fas fa-print me-1"></i> Reprint
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
-            ${bill.notes ? `
-                <div class="mt-3">
-                    <h6>Notes</h6>
-                    <p>${bill.notes}</p>
+<!-- Print area -->
+<div id="receiptPrint"></div>
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+    const CURRENCY = '<%= shop.currency || "PKR" %>';
+    const SHOP_NAME = '<%= shop.name %>';
+
+    // Header clock (same as Products)
+    function updateDateTime() {
+        const el = document.getElementById('datetime');
+        if (el) el.textContent = new Date().toLocaleDateString('en-IN', {
+            weekday: 'long', year: 'numeric', month: 'long',
+            day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+    }
+    setInterval(updateDateTime, 60000);
+    updateDateTime();
+
+    function esc(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ============================================================
+    // DATATABLE — mirrors Products page pattern
+    // ============================================================
+    let dataTableInstance = null;
+    let currentBillId = null;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        dataTableInstance = $('#billsTable').DataTable({
+            processing: true,
+            searching: false,
+            dom: 'rt',
+            pageLength: 10,
+            order: [[7, 'desc']],
+            columnDefs: [
+                { orderable: false, targets: [8] }
+            ],
+            drawCallback: function () {
+                const info = this.api().page.info();
+                if (info.recordsTotal === 0) {
+                    $('#customInfo').text('Showing 0 to 0 of 0 entries');
+                } else {
+                    $('#customInfo').text(`Showing ${info.start + 1} to ${info.end} of ${info.recordsDisplay} entries`);
+                }
+                $('#btnPrev').prop('disabled', info.page === 0);
+                $('#btnNext').prop('disabled', info.page >= info.pages - 1 || info.pages === 0);
+            }
+        });
+
+        // Toolbar
+        let t;
+        $('#customSearch').on('keyup', function () {
+            clearTimeout(t);
+            t = setTimeout(applyFilters, 300);
+        });
+        $('#paymentFilter, #statusFilter').on('change', applyFilters);
+        $('#customLength').on('change', function () {
+            dataTableInstance.page.len(parseInt($(this).val())).draw();
+        });
+        $('#btnPrev').on('click', () => dataTableInstance.page('previous').draw('page'));
+        $('#btnNext').on('click', () => dataTableInstance.page('next').draw('page'));
+
+        // Row actions
+        $('#billsBody').on('click', '.view-bill', function () { viewBill($(this).data('id')); });
+        $('#billsBody').on('click', '.reprint-bill', function () { reprintBill($(this).data('id')); });
+
+        computeStats();
+    });
+
+    // ============================================================
+    // CUSTOM FILTER — uses row data attributes + DataTables API
+    // ============================================================
+    function applyFilters() {
+        const q = ($('#customSearch').val() || '').toLowerCase().trim();
+        const payment = ($('#paymentFilter').val() || '').toLowerCase();
+        const status = $('#statusFilter').val() || '';
+
+        $.fn.dataTable.ext.search.pop(); // clear previous
+        $.fn.dataTable.ext.search.push((settings, data, dataIndex) => {
+            const row = dataTableInstance.row(dataIndex).node();
+            if (!row) return true;
+
+            const rowPayment = (row.dataset.payment || '').toLowerCase();
+            const rowStatus = row.dataset.status || '';
+            const hasReturn = row.dataset.hasReturn === '1';
+            const text = row.textContent.toLowerCase();
+
+            if (q && !text.includes(q)) return false;
+            if (payment && rowPayment !== payment) return false;
+            if (status === 'paid' && rowStatus !== 'paid') return false;
+            if (status === 'due' && rowStatus !== 'due') return false;
+            if (status === 'return' && !hasReturn) return false;
+
+            return true;
+        });
+
+        dataTableInstance.draw();
+    }
+
+    // ============================================================
+    // STATS
+    // ============================================================
+    function computeStats() {
+        const rows = document.querySelectorAll('#billsBody tr[data-id]');
+        let totalRevenue = 0, totalDue = 0, returnCount = 0;
+        rows.forEach(r => {
+            totalRevenue += parseFloat(r.dataset.total) || 0;
+            totalDue += parseFloat(r.dataset.due) || 0;
+            if (r.dataset.hasReturn === '1') returnCount++;
+        });
+        document.getElementById('statTotalCount').textContent = rows.length;
+        document.getElementById('statTotalRevenue').textContent = totalRevenue.toFixed(2);
+        document.getElementById('statTotalDue').textContent = totalDue.toFixed(2);
+        document.getElementById('statReturnCount').textContent = returnCount;
+    }
+
+    // ============================================================
+    // VIEW BILL MODAL
+    // ============================================================
+    async function viewBill(billId) {
+        currentBillId = billId;
+        const body = document.getElementById('viewBillBody');
+        body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+        $('#viewBillModal').modal('show');
+
+        try {
+            const r = await fetch(`/bills/${billId}/items`);
+            const j = await r.json();
+            if (!j.success) {
+                body.innerHTML = '<div class="alert alert-danger">Bill not found</div>';
+                return;
+            }
+
+            const b = j.bill;
+            const items = b.items || [];
+
+            const totalAmt = Number(b.total_amount || 0);
+            const paidAmt = Number(b.paid_amount || 0);
+            const dueAmt = Number(b.due_amount || 0);
+            const changeAmt = Number(b.change_amount || 0);
+            const discount = Number(b.discount || 0);
+            const subtotal = Number(b.subtotal || 0);
+            const tax = Number(b.tax || 0);
+
+            const salesTotal = items.filter(i => i.type !== 'return')
+                .reduce((s, i) => s + Math.abs(Number(i.total_price || 0)), 0);
+            const returnsTotal = items.filter(i => i.type === 'return')
+                .reduce((s, i) => s + Math.abs(Number(i.total_price || 0)), 0);
+
+            const itemsHtml = items.map(it => {
+                const isReturn = it.type === 'return';
+                const total = Number(it.total_price || 0);
+                return `
+                    <tr class="${isReturn ? 'return-row' : ''}">
+                        <td>
+                            <div class="item-name">${esc(it.product_name || 'Product')}</div>
+                            ${isReturn ? '<div class="item-meta"><span class="type-pill return">Return</span></div>' : ''}
+                        </td>
+                        <td>${it.quantity}</td>
+                        <td style="text-align:right">${CURRENCY} ${Number(it.unit_price || 0).toFixed(2)}</td>
+                        <td style="text-align:right;${isReturn ? 'color:#f59e0b;' : ''}">
+                            ${isReturn ? '−' : ''}${CURRENCY} ${Math.abs(total).toFixed(2)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const isPureReturn = totalAmt < 0;
+            const paidLabel = isPureReturn ? 'Refund Given' : 'Cash Received';
+
+            body.innerHTML = `
+                <div class="vm-top">
+                    <div class="vm-info-card">
+                        <div class="vm-row"><span>Bill #</span><strong>${esc(b.bill_number)}</strong></div>
+                        <div class="vm-row"><span>Date</span><strong>${new Date(b.created_at).toLocaleString('en-IN')}</strong></div>
+                        <div class="vm-row"><span>Payment</span><strong>${esc((b.payment_method || 'cash').toUpperCase())}</strong></div>
+                    </div>
+                    <div class="vm-info-card">
+                        <div class="vm-row"><span>Customer</span><strong>${esc(b.customer_name || 'Walk-in')}</strong></div>
+                        <div class="vm-row"><span>Phone</span><strong>${esc(b.customer_phone || '—')}</strong></div>
+                        <div class="vm-row"><span>Items</span><strong>${items.length}</strong></div>
+                    </div>
                 </div>
-            ` : ''}
+
+                <div class="table-responsive" style="border-radius:10px; margin-bottom:14px;">
+                    <table class="vm-items-table" style="margin-bottom:0;">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Qty</th>
+                                <th style="text-align:right">Price</th>
+                                <th style="text-align:right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>${itemsHtml}</tbody>
+                    </table>
+                </div>
+
+                <div class="vm-totals">
+                    ${returnsTotal > 0 ? `
+                        <div class="row-line"><span>Sales</span><span>${CURRENCY} ${salesTotal.toFixed(2)}</span></div>
+                        <div class="row-line"><span>Returns</span><span style="color:#f59e0b;">−${CURRENCY} ${returnsTotal.toFixed(2)}</span></div>
+                    ` : ''}
+                    <div class="row-line"><span>Subtotal</span><span>${CURRENCY} ${subtotal.toFixed(2)}</span></div>
+                    <div class="row-line"><span>Discount</span><span>${CURRENCY} ${discount.toFixed(2)}</span></div>
+                    <div class="row-line"><span>Tax</span><span>${CURRENCY} ${tax.toFixed(2)}</span></div>
+                    <div class="row-line grand">
+                        <span>${isPureReturn ? 'Refund Total' : 'Total'}</span>
+                        <span class="val">${CURRENCY} ${totalAmt.toFixed(2)}</span>
+                    </div>
+                    <div class="row-line">
+                        <span>${paidLabel}</span>
+                        <span>${CURRENCY} ${paidAmt.toFixed(2)}</span>
+                    </div>
+                    ${changeAmt > 0 ? `
+                        <div class="row-line change">
+                            <span><i class="fas fa-hand-holding-usd"></i> Change</span>
+                            <span>${CURRENCY} ${changeAmt.toFixed(2)}</span>
+                        </div>
+                    ` : ''}
+                    ${dueAmt > 0 ? `
+                        <div class="row-line due">
+                            <span><i class="fas fa-exclamation-circle"></i> Due</span>
+                            <span>${CURRENCY} ${dueAmt.toFixed(2)}</span>
+                        </div>
+                    ` : ''}
+                </div>
+
+                ${b.notes ? `
+                    <div style="margin-top:12px; padding:10px 12px; background:var(--surface-alt); border:1px solid var(--border-color); border-radius:8px; font-size:0.8rem;">
+                        <strong style="color:var(--text-muted); font-size:0.7rem; text-transform:uppercase;">Notes</strong>
+                        <div style="margin-top:4px;">${esc(b.notes)}</div>
+                    </div>
+                ` : ''}
             `;
-
-            // Show modal
-            new bootstrap.Modal(document.getElementById('billDetailsModal')).show();
+        } catch (e) {
+            console.error(e);
+            body.innerHTML = '<div class="alert alert-danger">Failed to load bill details</div>';
         }
+    }
 
-        function printBill(billId) {
-            window.open(`/ALLbills/${billId}/print`, '_blank');
+    $('#modalReprintBtn').on('click', function () {
+        if (currentBillId) {
+            $('#viewBillModal').modal('hide');
+            reprintBill(currentBillId);
         }
+    });
 
-        function addPayment(billId) {
-            const amount = prompt('Enter payment amount:');
-            if (amount && !isNaN(amount) && parseFloat(amount) > 0) {
-                // Implement payment addition logic here
-                alert(`Payment of ${amount} added to bill ${billId}`);
+    // ============================================================
+    // REPRINT
+    // ============================================================
+    async function reprintBill(billId) {
+        try {
+            const r = await fetch(`/bills/${billId}/items`);
+            const j = await r.json();
+            if (!j.success) {
+                alert('Bill not found');
+                return;
             }
-        }
 
-        function deleteBill(billId) {
-            if (confirm('Are you sure you want to delete this bill? This action cannot be undone.')) {
-                fetch(`/ALLbills/${billId}`, {
-                    method: 'DELETE'
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            alert('Bill deleted successfully');
-                            location.reload();
-                        } else {
-                            alert('Error deleting bill: ' + data.message);
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Error deleting bill');
-                    });
-            }
+            const b = j.bill;
+            const items = b.items || [];
+
+            const totalAmt = Number(b.total_amount || 0);
+            const paidAmt = Number(b.paid_amount || 0);
+            const dueAmt = Number(b.due_amount || 0);
+            const changeAmt = Number(b.change_amount || 0);
+            const isPureReturn = totalAmt < 0;
+
+            const line = '--------------------------------';
+            const itemsHtml = items.map(i => {
+                const isReturn = i.type === 'return';
+                const total = Number(i.total_price || 0);
+                return `
+                    <tr>
+                        <td>${esc(i.product_name || 'Item')}${isReturn ? ' (R)' : ''}</td>
+                        <td style="text-align:center">${i.quantity}</td>
+                        <td style="text-align:right">${Number(i.unit_price).toFixed(2)}</td>
+                        <td style="text-align:right;${isReturn ? 'color:#c00;' : ''}">
+                            ${Math.abs(total).toFixed(2)}${isReturn ? ' R' : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const html = `
+                <div style="text-align:center;margin-bottom:8px;">
+                    <div style="font-weight:bold;font-size:15px;">${esc(SHOP_NAME)}</div>
+                    <div>${esc(b.bill_number)}</div>
+                    <div>${new Date(b.created_at).toLocaleString('en-IN')}</div>
+                </div>
+                <div>${line}</div>
+                <div>Customer: ${esc(b.customer_name || 'Walk-in')}</div>
+                ${b.customer_phone ? `<div>Phone: ${esc(b.customer_phone)}</div>` : ''}
+                <div>${line}</div>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                    <thead>
+                        <tr style="border-bottom:1px solid #000;">
+                            <th style="text-align:left">Item</th>
+                            <th style="text-align:center">Qty</th>
+                            <th style="text-align:right">Price</th>
+                            <th style="text-align:right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>${itemsHtml}</tbody>
+                </table>
+                <div>${line}</div>
+                <table style="width:100%;font-size:12px;">
+                    <tr><td>Subtotal</td><td style="text-align:right">${CURRENCY} ${Number(b.subtotal).toFixed(2)}</td></tr>
+                    <tr><td>Discount</td><td style="text-align:right">${CURRENCY} ${Number(b.discount || 0).toFixed(2)}</td></tr>
+                    <tr><td>Tax</td><td style="text-align:right">${CURRENCY} ${Number(b.tax || 0).toFixed(2)}</td></tr>
+                    <tr style="font-weight:bold;font-size:14px;">
+                        <td>${isPureReturn ? 'REFUND TOTAL' : 'TOTAL'}</td>
+                        <td style="text-align:right">${CURRENCY} ${totalAmt.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                        <td>${isPureReturn ? 'Refund Given' : 'Cash Received'}</td>
+                        <td style="text-align:right">${CURRENCY} ${paidAmt.toFixed(2)}</td>
+                    </tr>
+                    ${changeAmt > 0 ? `<tr style="font-weight:bold;"><td>CHANGE</td><td style="text-align:right">${CURRENCY} ${changeAmt.toFixed(2)}</td></tr>` : ''}
+                    ${dueAmt > 0 ? `<tr style="color:#c00;font-weight:bold;"><td>DUE</td><td style="text-align:right">${CURRENCY} ${dueAmt.toFixed(2)}</td></tr>` : ''}
+                </table>
+                <div>${line}</div>
+                <div style="text-align:center;margin-top:8px;">Thank you!</div>
+            `;
+            document.getElementById('receiptPrint').innerHTML = html;
+            window.print();
+        } catch (e) {
+            console.error(e);
+            alert('Failed to load bill');
         }
-    </script>
-</body>
-</html>
+    }
+</script>

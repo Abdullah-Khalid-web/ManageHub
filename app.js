@@ -365,6 +365,19 @@ app.get('/pricing', async (req, res) => {
 
 /* ------------------ ROUTES ------------------ */
 
+const subscriptionRoutes = require('./routes/subscription');
+const { requireSubscription, attachSubscription } = require('./middleware/subscription');
+
+// Subscription routes — must come BEFORE the subscription gate
+app.use('/subscription', subscriptionRoutes);
+
+// Attach subscription info to every request (soft check)
+app.use(attachSubscription);
+
+// Apply subscription gate to all other routes
+// (or apply it selectively to routes that should be gated)
+app.use(requireSubscription);
+
 // Auth routes
 app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/register'));
@@ -386,10 +399,12 @@ app.use('/products', isAuthenticated, mobileReadOnly, checkModuleAccess('invento
 app.use('/bills', isAuthenticated, mobileReadOnly, checkModuleAccess('pos'), require('./routes/bills'));
 app.use('/Allbills', isAuthenticated, mobileReadOnly, checkModuleAccess('pos'), require('./routes/Allbills'));
 app.use('/customer', isAuthenticated, mobileReadOnly, require('./routes/customer'));
+app.use('/customers', isAuthenticated, mobileReadOnly, require('./routes/customer'));
 app.use('/EmpMgmt', isAuthenticated, mobileReadOnly, require('./routes/EmpMgmt'));
 app.use('/branches', isAuthenticated, mobileReadOnly, require('./routes/branches'));
 
 app.use('/alerts', isAuthenticated, checkModuleAccess('inventory'), roleAuth.requirePermissionOrAdmin('inventory.alerts', 'You need inventory access to view stock alerts.'), require('./routes/alerts'));
+app.use('/activity', isAuthenticated, require('./routes/activity'));
 app.use('/raw', isAuthenticated, checkModuleAccess('inventory'), require('./routes/raw'));
 
 app.use('/expenses', isAuthenticated, require('./routes/expenses'));
